@@ -290,7 +290,11 @@ export default function DetectorsAndModelSettingsView({
   const isModelCompatible = useCallback(
     (model: FrigatePlusModel) =>
       currentDetectorType
-        ? model.supportedDetectors.includes(currentDetectorType)
+        ? model.supportedDetectors.includes(
+            currentDetectorType === "hailo_shared"
+              ? "hailo8l"
+              : currentDetectorType,
+          )
         : true,
     [currentDetectorType],
   );

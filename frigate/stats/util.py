@@ -17,6 +17,7 @@ from frigate.const import CACHE_DIR, CLIPS_DIR, RECORD_DIR
 from frigate.data_processing.types import DataProcessorMetrics
 from frigate.object_detection.base import ObjectDetectProcess
 from frigate.types import StatsTrackingTypes
+from frigate.util.hailo_shared import HailoClient
 from frigate.util.services import (
     calculate_shm_requirements,
     get_amd_gpu_stats,
@@ -161,7 +162,30 @@ def get_detector_stats(
             "pid": pid,
         }
 
-        temp = get_detector_temperature(detector_type, {detector_type: current_index})
+        if detector_type == "hailo_shared":
+            try:
+                shared = HailoClient(
+                    detector.detector_config.endpoint, timeout=0.5
+                ).control("status")
+                detector_stat["hailo"] = shared
+                sampled_at = shared.get("sampled_at")
+                fresh = (
+                    isinstance(sampled_at, (int, float))
+                    and time.time() - sampled_at <= 15
+                )
+                temperatures = [
+                    device["temperature"]
+                    for device in shared.get("devices", [])
+                    if fresh and device.get("temperature") is not None
+                ]
+                temp = max(temperatures) if temperatures else None
+            except (OSError, ValueError, RuntimeError):
+                detector_stat["hailo"] = {"online": False}
+                temp = None
+        else:
+            temp = get_detector_temperature(
+                detector_type, {detector_type: current_index}
+            )
 
         if temp is not None:
             detector_stat["temperature"] = round(temp, 1)

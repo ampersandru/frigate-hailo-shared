@@ -21,6 +21,7 @@ from frigate.api import (
     debug_replay,
     event,
     export,
+    hailo,
     media,
     motion_search,
     notification,
@@ -142,6 +143,7 @@ def create_fastapi_app(
     app.include_router(classification.router)
     app.include_router(review.router)
     app.include_router(main_app.router)
+    app.include_router(hailo.router)
     app.include_router(preview.router)
     app.include_router(notification.router)
     app.include_router(export.router)

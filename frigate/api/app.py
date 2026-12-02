@@ -71,6 +71,7 @@ from frigate.util.config import (
     find_config_file,
     redact_credential,
 )
+from frigate.util.hailo_model import plus_detector_type
 from frigate.util.schema import get_config_schema
 from frigate.util.services import (
     Go2rtcStreamIssue,
@@ -1423,7 +1424,9 @@ def plusModels(request: Request, filterByCurrentModelDetector: bool = False):
     modelType = request.app.frigate_config.model.model_type
 
     # current detectorType for comparing to supportedDetectors
-    detectorType = list(request.app.frigate_config.detectors.values())[0].type
+    detectorType = plus_detector_type(
+        list(request.app.frigate_config.detectors.values())[0].type
+    )
 
     validModels = []
 

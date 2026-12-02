@@ -14,6 +14,7 @@ from frigate.comms.event_metadata_updater import (
 from frigate.config import FrigateConfig
 from frigate.const import MODEL_CACHE_DIR
 from frigate.log import suppress_stderr_during
+from frigate.util.hailo_enrichment import HailoClassifierInterpreter
 from frigate.util.image import calculate_region
 
 from ..types import DataProcessorMetrics
@@ -35,12 +36,26 @@ class BirdRealTimeProcessor(RealTimeProcessorApi):
         metrics: DataProcessorMetrics,
     ):
         super().__init__(config, metrics)
-        self.interpreter: Interpreter | None = None
+        self.interpreter: Interpreter | HailoClassifierInterpreter | None = None
         self.sub_label_publisher = sub_label_publisher
         self.tensor_input_details: list[dict[str, Any]] | None = None
         self.tensor_output_details: list[dict[str, Any]] | None = None
         self.detected_birds: dict[str, float] = {}
         self.labelmap: dict[int, str] = {}
+
+        if config.classification.bird.hailo is not None:
+            self.interpreter = HailoClassifierInterpreter(
+                config.classification.bird.hailo
+            )
+            self.tensor_input_details = self.interpreter.get_input_details()
+            self.tensor_output_details = self.interpreter.get_output_details()
+            self.labelmap = dict(enumerate(self.interpreter.labels))
+            background = config.classification.bird.background_index
+            if background is not None and background >= len(self.labelmap):
+                raise ValueError(
+                    "Bird background_index is outside the compiled label map"
+                )
+            return
 
         GITHUB_RAW_ENDPOINT = os.environ.get(
             "GITHUB_RAW_ENDPOINT", "https://raw.githubusercontent.com"
@@ -151,7 +166,7 @@ class BirdRealTimeProcessor(RealTimeProcessorApi):
         probs = res / res.sum(axis=0)
         best_id = int(np.argmax(probs))
 
-        if best_id == 964:
+        if best_id == self.config.classification.bird.background_index:
             logger.debug("No bird classification was detected.")
             return
 
@@ -179,6 +194,16 @@ class BirdRealTimeProcessor(RealTimeProcessorApi):
         """Update bird classification config at runtime."""
         if topic != self.CONFIG_UPDATE_TOPIC:
             return
+
+        if payload.bird.hailo != self.config.classification.bird.hailo:
+            logger.warning("Changing the Hailo bird backend requires a Frigate restart")
+            payload = payload.model_copy(
+                update={
+                    "bird": payload.bird.model_copy(
+                        update={"hailo": self.config.classification.bird.hailo}
+                    )
+                }
+            )
 
         self.config.classification = payload
         logger.debug("Bird classification config updated dynamically")

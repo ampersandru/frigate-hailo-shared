@@ -1,6 +1,6 @@
 {
-  "name": "Frigate",
-  "short_name": "Frigate",
+  "name": "frigate-hailo-shared",
+  "short_name": "Hailo Shared",
   "start_url": "/BASE_PATH/",
   "icons": [
     {

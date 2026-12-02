@@ -1,4 +1,5 @@
 import useSWR from "swr";
+import SharedHailoPanel from "@/components/settings/SharedHailoPanel";
 import { FrigateStats, GpuInfo, GpuStats } from "@/types/stats";
 import { startTransition, useEffect, useMemo, useState } from "react";
 import { useFrigateStats } from "@/api/ws";
@@ -660,6 +661,7 @@ export default function GeneralMetrics({
       />
 
       <div className="scrollbar-container mt-4 flex size-full flex-col overflow-y-auto">
+        <SharedHailoPanel />
         <div className="text-sm font-medium text-muted-foreground">
           {t("general.detector.title")}
         </div>

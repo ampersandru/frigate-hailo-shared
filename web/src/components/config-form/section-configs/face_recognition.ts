@@ -33,6 +33,7 @@ const faceRecognition: SectionConfigOverrides = {
     fieldOrder: [
       "enabled",
       "model_size",
+      "hailo",
       "unknown_score",
       "detection_threshold",
       "recognition_threshold",
@@ -52,7 +53,7 @@ const faceRecognition: SectionConfigOverrides = {
       "blur_confidence_filter",
       "device",
     ],
-    restartRequired: ["enabled", "model_size", "device"],
+    restartRequired: ["enabled", "model_size", "device", "hailo"],
     fieldMessages: [
       {
         key: "model-size-large",
@@ -64,6 +65,7 @@ const faceRecognition: SectionConfigOverrides = {
       },
     ],
     uiSchema: {
+      "ui:field": "SharedHailoFaceField",
       model_size: {
         "ui:options": { size: "xs", enumI18nPrefix: "modelSize" },
       },

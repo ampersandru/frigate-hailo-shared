@@ -1,0 +1,14 @@
+{
+  "object": {
+    "path": "/models/yolov9m-dfc331.hef",
+    "sha256": "0413b72251de908ebe1676e55e93aec2e690de8bf45a712451c4970a68bffff5"
+  },
+  "scrfd": {
+    "path": "/models/scrfd_2.5g-v2.15.hef",
+    "sha256": "7625b68b15655193ce129f292272c0a3948a443e87a93874ab4517d2103ac01a"
+  },
+  "embedding": {
+    "path": "/models/arcface-dfc331.hef",
+    "sha256": "a2a0053262142312ea2b6288521682c235006c78924ec4952584b54184cf2310"
+  }
+}

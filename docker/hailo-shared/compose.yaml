@@ -1,0 +1,54 @@
+name: frigate-hailo-shared
+
+services:
+  hailo-worker:
+    image: frigate-hailo-shared:0.18.3-v6
+    build:
+      context: ../..
+      dockerfile: docker/hailo-shared/Dockerfile
+    entrypoint: ["python3", "-m", "frigate.hailo_shared_worker"]
+    command:
+      - --manifest
+      - /models-manifest.json
+      - --endpoint
+      - /run/hailo-shared/worker.sock
+    devices:
+      - /dev/hailo0:/dev/hailo0
+    volumes:
+      - /mnt/docker/frigate/model_cache/hailo:/models:ro
+      # Same parent cache as Frigate, read-only. Frigate performs Plus downloads.
+      - /mnt/docker/frigate/model_cache:/config/model_cache:ro
+      - ./models.json:/models-manifest.json:ro
+      - hailo-ipc:/run/hailo-shared
+    restart: "on-failure:3"
+    stop_grace_period: 20s
+    healthcheck:
+      test: ["CMD", "python3", "-c", "from pathlib import Path; raise SystemExit(not Path('/run/hailo-shared/worker.sock').is_socket())"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+      start_period: 30s
+
+  frigate-test:
+    profiles: ["integration"]
+    image: frigate-hailo-shared:0.18.3-v6
+    depends_on:
+      hailo-worker:
+        condition: service_healthy
+    shm_size: 512mb
+    devices:
+      - /dev/dri:/dev/dri
+    volumes:
+      - ./lab-config:/config
+      - ./lab-media:/media/frigate
+      - hailo-ipc:/run/hailo-shared
+      - /mnt/docker/frigate/model_cache:/config/model_cache
+    ports:
+      - "127.0.0.1:18971:8971"
+    environment:
+      LIBVA_DRIVER_NAME: iHD
+    restart: "no"
+    stop_grace_period: 20s
+
+volumes:
+  hailo-ipc:

@@ -1,0 +1,37 @@
+# Save as lab-config/config.yml. Replace only the recorded stream source.
+# Use separate config/media volumes. Do not paste over the live configuration.
+mqtt:
+  enabled: false
+detectors:
+  shared_hailo:
+    type: hailo_shared
+    endpoint: /run/hailo-shared/worker.sock
+model:
+  path: /config/model_cache/hailo/yolov9m-dfc331.hef
+  width: 320
+  height: 320
+  input_tensor: nhwc
+  input_pixel_format: rgb
+  input_dtype: int
+  model_type: yolo-generic
+  labelmap_path: /labelmap/coco-80.txt
+face_recognition:
+  enabled: true
+  hailo:
+    endpoint: /run/hailo-shared/worker.sock
+  save_attempts: 20
+objects:
+  track:
+    - person
+cameras:
+  hailo_lab:
+    enabled: true
+    ffmpeg:
+      inputs:
+        # Supply a dedicated lab restream playing a recorded clip with people.
+        - path: rtsp://REPLACE_WITH_LAB_RESTREAM
+          roles: [detect]
+    detect:
+      fps: 5
+    record:
+      enabled: false

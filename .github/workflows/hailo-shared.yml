@@ -1,0 +1,26 @@
+name: Shared Hailo fork checks
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build frontend and run Linux backend checks
+        run: docker build -f docker/hailo-shared/Dockerfile -t frigate-hailo-shared:check .
+      - name: Check model preparation helpers without SDK or hardware
+        run: docker run --rm --entrypoint python3 -v "$PWD:/src:ro" frigate-hailo-shared:check -m unittest discover -s /src/tools/hailo -p 'test_*.py'
+      - name: Export generated configuration and API documentation
+        run: |
+          docker create --name hailo-generated-docs frigate-hailo-shared:check
+          mkdir -p generated/docs/static generated/web/public/locales/en/config
+          docker cp hailo-generated-docs:/opt/frigate/docs/static/frigate-api.yaml generated/docs/static/frigate-api.yaml
+          docker cp hailo-generated-docs:/opt/frigate/web/public/locales/en/config/. generated/web/public/locales/en/config/
+          docker rm hailo-generated-docs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: generated-fork-docs
+          path: generated/

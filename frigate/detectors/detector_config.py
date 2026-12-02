@@ -12,6 +12,7 @@ from pydantic.fields import PrivateAttr
 from frigate.const import DEFAULT_ATTRIBUTE_LABEL_MAP, MODEL_CACHE_DIR
 from frigate.plus import PlusApi
 from frigate.util.builtin import generate_color_palette, load_labels
+from frigate.util.hailo_model import plus_detector_type
 
 logger = logging.getLogger(__name__)
 
@@ -100,6 +101,12 @@ class ModelConfig(BaseModel):
     _all_attributes: list[str] = PrivateAttr()
     _all_attribute_logos: list[str] = PrivateAttr()
     _model_hash: str = PrivateAttr()
+    _plus_model_id: str | None = PrivateAttr(default=None)
+
+    @property
+    def plus_model_id(self) -> str | None:
+        """Identify the downloaded Frigate+ artifact independently of its path."""
+        return self._plus_model_id
 
     @property
     def merged_labelmap(self) -> dict[int, str]:
@@ -146,7 +153,7 @@ class ModelConfig(BaseModel):
         )
 
     def check_and_load_plus_model(
-        self, plus_api: PlusApi, detector: str = None
+        self, plus_api: PlusApi, detector: str | None = None
     ) -> None:
         if not self.path or not self.path.startswith("plus://"):
             return
@@ -155,6 +162,7 @@ class ModelConfig(BaseModel):
         os.makedirs(MODEL_CACHE_DIR, exist_ok=True)
 
         model_id = self.path[7:]
+        self._plus_model_id = model_id
         self.path = os.path.join(MODEL_CACHE_DIR, model_id)
         model_info_path = f"{self.path}.json"
 
@@ -174,7 +182,10 @@ class ModelConfig(BaseModel):
             with open(model_info_path) as f:
                 model_info: dict[str, Any] = json.load(f)
 
-        if detector and detector not in model_info["supportedDetectors"]:
+        if (
+            detector
+            and plus_detector_type(detector) not in model_info["supportedDetectors"]
+        ):
             raise ValueError(f"Model does not support detector type of {detector}")
 
         self.width = model_info["width"]

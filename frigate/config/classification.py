@@ -1,6 +1,7 @@
 from enum import Enum
+from typing import Literal
 
-from pydantic import ConfigDict, Field, field_validator
+from pydantic import ConfigDict, Field, field_validator, model_validator
 
 from .base import FrigateBaseModel
 
@@ -28,6 +29,39 @@ class EnrichmentsDeviceEnum(str, Enum):
 class ModelSizeEnum(str, Enum):
     small = "small"
     large = "large"
+
+
+class FaceModelSizeEnum(str, Enum):
+    small = "small"
+    large = "large"
+    hailo = "hailo"
+
+
+class HailoBirdConfig(FrigateBaseModel):
+    """Select the bird classifier already configured in the shared worker."""
+
+    endpoint: str = Field(
+        default="/run/hailo-shared/worker.sock",
+        min_length=1,
+        title="Shared Hailo socket",
+        description="Local Unix socket of the shared Hailo worker.",
+    )
+    model: str = Field(
+        default="bird_species",
+        pattern=r"^[a-zA-Z0-9_-]{1,64}$",
+        title="Bird model key",
+        description="Bird classifier entry in the worker model manifest.",
+    )
+    sha256: str = Field(
+        pattern=r"^[a-f0-9]{64}$",
+        title="Expected bird HEF SHA256",
+        description="SHA256 of the compiled bird HEF; must match the worker manifest.",
+    )
+    input_layout: Literal["nhwc"] = Field(
+        default="nhwc",
+        title="Bird input layout",
+        description="The bird adapter sends 224x224 RGB uint8 images in NHWC layout.",
+    )
 
 
 class TriggerType(str, Enum):
@@ -75,6 +109,17 @@ class AudioTranscriptionConfig(FrigateBaseModel):
 
 
 class BirdClassificationConfig(FrigateBaseModel):
+    hailo: HailoBirdConfig | None = Field(
+        default=None,
+        title="Hailo bird classifier",
+        description="Use a hash-pinned 224x224 classifier HEF from the shared worker. Requires a compiled model with matching species labels and a Frigate restart.",
+    )
+    background_index: int | None = Field(
+        default=964,
+        ge=0,
+        title="Background class index",
+        description="Class to ignore as not a bird; set null for a model without a background class.",
+    )
     enabled: bool = Field(
         default=False,
         title="Bird classification",
@@ -251,16 +296,31 @@ class CameraSemanticSearchConfig(FrigateBaseModel):
     model_config = ConfigDict(extra="forbid", protected_namespaces=())
 
 
+class HailoFaceConfig(FrigateBaseModel):
+    """Opt in to the experimental shared-worker face backend."""
+
+    endpoint: str = Field(
+        default="/run/hailo-shared/worker.sock",
+        title="Shared Hailo socket",
+        description="Local socket of the experimental SCRFD and embedding worker.",
+    )
+
+
 class FaceRecognitionConfig(FrigateBaseModel):
+    hailo: HailoFaceConfig | None = Field(
+        default=None,
+        title="Experimental Hailo face backend",
+        description="Advanced socket settings for the Hailo face model. Models and hashes are configured in the shared worker manifest.",
+    )
     enabled: bool = Field(
         default=False,
         title="Enable face recognition",
         description="Enable or disable face recognition for all cameras; can be overridden per-camera.",
     )
-    model_size: ModelSizeEnum = Field(
-        default=ModelSizeEnum.small,
+    model_size: FaceModelSizeEnum = Field(
+        default=FaceModelSizeEnum.small,
         title="Model size",
-        description="Model size to use for face embeddings (small/large); larger may require GPU.",
+        description="Choose small or large for native face recognition, or hailo for the shared SCRFD and MobileFaceNet backend.",
     )
     unknown_score: float = Field(
         title="Unknown score threshold",
@@ -311,6 +371,15 @@ class FaceRecognitionConfig(FrigateBaseModel):
         title="Device",
         description="This is an override, to target a specific device. See https://onnxruntime.ai/docs/execution-providers/ for more information",
     )
+
+    @model_validator(mode="after")
+    def select_face_backend(self):
+        """Preserve v5 Hailo configuration and support the unified model selector."""
+        if self.hailo is not None:
+            self.model_size = FaceModelSizeEnum.hailo
+        elif self.model_size == FaceModelSizeEnum.hailo:
+            self.hailo = HailoFaceConfig()
+        return self
 
 
 class CameraFaceRecognitionConfig(FrigateBaseModel):

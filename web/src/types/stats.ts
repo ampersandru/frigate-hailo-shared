@@ -1,3 +1,5 @@
+import { SharedHailoStats } from "./hailo";
+
 export interface FrigateStats {
   cameras: { [camera_name: string]: CameraStats };
   cpu_usages: { [pid: string]: CpuStats };
@@ -41,6 +43,7 @@ export type CpuStats = {
 };
 
 export type DetectorStats = {
+  hailo?: SharedHailoStats | { online: false };
   detection_start: number;
   inference_speed: number;
   pid: number;

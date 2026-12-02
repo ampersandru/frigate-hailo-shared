@@ -1,0 +1,10 @@
+.git
+web/node_modules
+web/dist
+web/.npm
+**/__pycache__
+**/*.pyc
+docker/hailo-shared/lab-config
+docker/hailo-shared/lab-media
+core
+*.db

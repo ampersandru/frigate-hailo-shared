@@ -1906,7 +1906,8 @@
   },
   "modelSize": {
     "small": "Small",
-    "large": "Large"
+    "large": "Large",
+    "hailo": "Hailo"
   },
   "configMessages": {
     "review": {

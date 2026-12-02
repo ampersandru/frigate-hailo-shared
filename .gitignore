@@ -24,6 +24,13 @@ core
 .idea/*
 .ipynb_checkpoints
 
+# Model binaries have separate licenses; publish only after provenance review.
+*.hef
+*.har
+*.onnx
+*.tflite
+*.keras
+
 # Auto-generated Docker Compose Generator config files
 docs/src/components/DockerComposeGenerator/config/devices.ts
 docs/src/components/DockerComposeGenerator/config/hardware.ts

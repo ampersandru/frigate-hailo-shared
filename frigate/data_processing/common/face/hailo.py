@@ -1,0 +1,141 @@
+"""Experimental SCRFD and MobileFaceNet client with an in-memory face gallery."""
+
+import logging
+import os
+import queue
+import threading
+import time
+
+import cv2
+import numpy as np
+
+from frigate.config import FrigateConfig
+from frigate.const import FACE_DIR
+from frigate.data_processing.common.face.model import (
+    FaceRecognizer,
+    build_class_mean,
+    similarity_to_confidence,
+)
+from frigate.util.hailo_face import align_scrfd, validate_image
+from frigate.util.hailo_shared import HailoClient
+
+logger = logging.getLogger(__name__)
+
+
+class HailoFaceRecognizer(FaceRecognizer):
+    """Keep model-specific vectors in memory and use SCRFD alignment throughout."""
+
+    def __init__(self, config: FrigateConfig):
+        self.config = config
+        if config.face_recognition.hailo is None:
+            raise ValueError("The experimental Hailo face backend is not configured")
+        self.client = HailoClient(config.face_recognition.hailo.endpoint)
+        self.mean_embs: dict[str, np.ndarray] = {}
+        self.pending: queue.Queue | None = None
+        self.generation = 0
+        self.retry_after = 0.0
+        self.lock = threading.Lock()
+
+    def detect(self, image: np.ndarray, threshold: float):
+        """Return the largest detected face and its aligned RGB crop."""
+        validate_image(image)
+        faces = self.client.request("face", image, threshold=threshold)
+        if faces.ndim != 2 or faces.shape[1] != 15 or not np.isfinite(faces).all():
+            raise ValueError("Invalid shared Hailo face response")
+        if not len(faces):
+            return None
+        face = max(faces, key=lambda row: (row[2] - row[0]) * (row[3] - row[1]))
+        aligned = align_scrfd(image, face[5:].reshape(5, 2))
+        rgb = cv2.cvtColor(aligned, cv2.COLOR_BGR2RGB)
+        return tuple(face[:4].astype(int)), rgb
+
+    def clear(self) -> None:
+        """Invalidate pending work as well as the current gallery."""
+        with self.lock:
+            self.mean_embs = {}
+            self.generation += 1
+            self.retry_after = 0.0
+
+    def _embedding(self, rgb: np.ndarray) -> np.ndarray:
+        embedding = self.client.request("embedding", rgb)
+        if embedding.shape != (512,) or not np.isfinite(embedding).all():
+            raise ValueError("Invalid shared Hailo embedding response")
+        norm = np.linalg.norm(embedding)
+        if norm < 1e-9:
+            raise ValueError("Zero shared Hailo embedding")
+        return embedding / norm
+
+    def build(self) -> None:
+        """Build the gallery in the background without importing HailoRT here."""
+        if self.pending is not None:
+            try:
+                generation, gallery = self.pending.get_nowait()
+            except queue.Empty:
+                return
+            self.pending = None
+            with self.lock:
+                if generation == self.generation:
+                    self.mean_embs = gallery
+                    self.retry_after = time.monotonic() + 30
+            return
+        if time.monotonic() < self.retry_after:
+            return
+        result_queue = queue.Queue(maxsize=1)
+        self.pending = result_queue
+        generation = self.generation
+
+        def build_gallery():
+            gallery = {}
+            try:
+                for person in sorted(os.listdir(FACE_DIR)):
+                    folder = os.path.join(FACE_DIR, person)
+                    if person == "train" or not os.path.isdir(folder):
+                        continue
+                    embeddings = []
+                    for filename in sorted(os.listdir(folder)):
+                        image = cv2.imread(os.path.join(folder, filename))
+                        if image is None:
+                            continue
+                        detected = self.detect(image, 0.5)
+                        if detected is not None:
+                            embeddings.append(self._embedding(detected[1]))
+                    if embeddings:
+                        gallery[person] = build_class_mean(embeddings)
+            except (OSError, ValueError, RuntimeError):
+                logger.exception("Unable to build the experimental Hailo face gallery")
+                gallery = {}
+            finally:
+                result_queue.put((generation, gallery))
+
+        threading.Thread(
+            target=build_gallery, name="hailo-face-gallery", daemon=True
+        ).start()
+
+    def classify_aligned(self, rgb: np.ndarray, original: np.ndarray):
+        """Classify a face already aligned with the SCRFD landmarks."""
+        embedding = self._embedding(rgb)
+        if not self.mean_embs:
+            self.build()
+            if not self.mean_embs:
+                return "unknown", 0.0
+        label, confidence = "", 0.0
+        with self.lock:
+            gallery = dict(self.mean_embs)
+        for name, mean in gallery.items():
+            cosine = float(np.dot(embedding, mean) / max(np.linalg.norm(mean), 1e-9))
+            candidate = similarity_to_confidence(cosine)
+            if candidate > confidence:
+                label, confidence = name, candidate
+        reduction = self.get_blur_confidence_reduction(original)
+        return label, max(0, round(confidence - reduction, 2))
+
+    def classify(self, face_image: np.ndarray):
+        """Detect and align gallery/reprocessing crops before embedding them."""
+        try:
+            detected = self.detect(face_image, 0.5)
+            if detected is None:
+                return None
+            return self.classify_aligned(detected[1], face_image)
+        except (OSError, ValueError, RuntimeError):
+            logger.exception("Experimental Hailo face recognition unavailable")
+            return None

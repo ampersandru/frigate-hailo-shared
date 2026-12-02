@@ -2,7 +2,97 @@
   <img align="center" alt="logo" src="docs/static/img/branding/frigate.png">
 </p>
 
-# Frigate NVR™ - Realtime Object Detection for IP Cameras
+# frigate-hailo-shared
+
+An independent fork of Frigate 0.18.3 that shares one Hailo device across object
+detection (including compatible Frigate+ models), face detection/recognition, and
+optional bird classification. This is not an official Frigate release or an
+endorsement by Frigate, Inc. The upstream MIT license and copyright are retained.
+
+- Face settings offer **Small**, **Large**, and **Hailo**. Hailo reveals advanced
+  socket options and uses SCRFD/MobileFaceNet configured in the shared worker.
+- Bird classification keeps its native backend by default. Enable classification,
+  then enable **Use Hailo** to reveal model/socket/hash options.
+- LPR and custom object/state classifiers use unmodified native implementations.
+- The worker is currently a separate service. Requests are scheduled on one
+  device; this does not claim physically parallel execution or deep pipelining.
+
+Start with [installation and migration](docs/hailo-shared.md). Review
+[model licenses and redistribution](MODEL_LICENSES.md) before distributing HEFs.
+See [building face and bird HEFs](docs/building-hailo-models.md) for Model Zoo
+commands, calibration/compiler helpers, and the remaining bird-converter source
+requirement.
+Model binaries are not included. Images are built locally from
+`docker/hailo-shared/Dockerfile`; no public registry image is implied.
+
+## Requirements
+
+- A Linux Docker host with a supported Hailo device exposed as `/dev/hailo0`.
+  The demonstrated setup uses Hailo-8 and driver/firmware/HailoRT 4.21.0. Models
+  must target the exact device and be compatible with the installed runtime.
+- User-supplied, licensed HEFs: a compatible object model, SCRFD 2.5G, and
+  MobileFaceNet. Bird classification additionally needs a compatible 965-class
+  bird HEF and ordered labels. No model binaries or credentials are included.
+- Two services using the same fork image: Frigate and the worker. Only the worker
+  opens the accelerator; both share its writable Unix-socket/state volume.
+- An existing object HEF in the worker manifest before startup. For Frigate+,
+  acquire the correct Hailo variant using your own account, and share the parent
+  model cache read-only with the worker. The worker needs no Frigate+ API key.
+
+## Getting started
+
+1. Read [installation and migration](docs/hailo-shared.md), including the v5
+   cleanup instructions if upgrading. Back up a working installation first.
+2. Obtain/build the required HEFs under their original licenses. Populate
+   `docker/hailo-shared/models.json` with the real worker-visible paths and SHA256
+   values; the supplied manifest is a template, not a model downloader.
+3. Build locally:
+
+   ```bash
+   docker build -f docker/hailo-shared/Dockerfile \
+     -t frigate-hailo-shared:0.18.3-v6 .
+   ```
+
+4. Adapt the [two-service Compose example](docker/hailo-shared/compose.yaml).
+   Preserve your storage, secrets, ports, project name, and restart policy. Do
+   not start two Frigate instances against the same database or two Hailo owners.
+5. Configure object detection with `type: hailo_shared`. In face settings choose
+   **Hailo** and review its advanced socket options. For birds, enable bird
+   classification, then enable **Use Hailo** and select the loaded worker model.
+   Bird Hailo acceleration is off by default. Restart Frigate after backend changes.
+6. Check cameras, detections, model counters, chip telemetry, and real model
+   outputs. Unsupported power readings can be unavailable. A loaded HEF or a
+   correct fixture prediction alone is not a live-camera accuracy guarantee.
+
+The Hailo worker remains a separate service. It schedules multiple models but
+does not implement a deep pipelined object queue. LPR, custom object/state
+classification, semantic-search embeddings, and transcription retain their native
+backends. This fork does not provide an automatic model compiler or a public
+prebuilt container image.
+
+## Model builds and remaining reproducibility work
+
+[The build guide](docs/building-hailo-models.md) includes pinned Model Zoo face
+recipes plus calibration, compilation, and bird-manifest helpers. DFC is a
+separately obtained Hailo SDK; the build machine need not own the card.
+
+The original bird TFLite converter and `build_v2.py` have not yet been supplied.
+The bird guide is therefore complete from a prepared ONNX, not yet an end-to-end
+TFLite rebuild. An embedding-source discrepancy also remains to be resolved from
+the original build artifacts. See the [exact source bundle to request from
+Hermes](docs/hermes-build-source-request.md); no private calibration data or model
+weights are needed for that source review.
+
+## Validation and contribution status
+
+Local checks cover the worker, model identities, UI forms, build helpers, and the
+production web build. Linux-only tests and generated API/configuration docs must
+also pass in the image build before release. The manual **Shared Hailo fork
+checks** workflow builds the image and exports `generated-fork-docs` for review
+and committing. Hardware/model compatibility beyond the demonstrated setup needs
+separate validation. Historical native teardown issues are not claimed fixed.
+
+## Upstream project information
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 
