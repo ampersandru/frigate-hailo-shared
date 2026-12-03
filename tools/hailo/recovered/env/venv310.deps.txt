@@ -1,0 +1,5 @@
+# Hailo DFC environment — proprietary Hailo SDK wheels excluded from this bundle
+# python 3.10.22
+[info] No GPU chosen and no suitable GPU found, falling back to CPU.
+[warning] Cannot use graphviz, so no visualizations will be created
+# hailo_sdk_client 3.34.0

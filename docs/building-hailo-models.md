@@ -6,13 +6,14 @@ private skills, NAS addresses, Docker manager, or calibration files. Review
 [model licenses](../MODEL_LICENSES.md) before downloading, using, or redistributing
 weights. Building a HEF yourself does not remove the source model's license.
 
-**Reproducibility status:** the face-model route below uses official Model Zoo
-configurations and the included calibration/compiler helpers. It has not been
-executed with DFC on this fork author's Windows workstation. The bird compilation
-stage is supplied, but the original TFLite-to-ONNX converter and graph-rewrite
-scripts are not yet in this repository. An outside user cannot reproduce the
-reported bird HEF from TFLite using these notes alone. The missing material is
-listed explicitly below instead of inventing a conversion command.
+**Reproducibility status:** recovered source scripts, environment records, and
+compiler logs are now included in [tools/hailo/recovered](../tools/hailo/recovered).
+They have been inspected, not executed with DFC here. The supplied bundle README
+contains commands and verification claims that its scripts do not implement.
+Read the [audit](../tools/hailo/recovered/README.md) before using those files.
+Prepared-ONNX compilation is supported by the maintained helpers below. A clean
+TFLite-to-HEF reproduction remains incomplete; do not treat historical results as
+new validation.
 
 ## 1. Build and runtime prerequisites
 
@@ -123,19 +124,41 @@ variant, input size, score activation, or landmark ordering requires adapter wor
 
 ## 4. Face embedding: provenance correction and supported route
 
-The original proof identifies the deployed SHA256 beginning `a2a00532` as
-**MobileFaceNet**, with output `arcface/fc1`. Later recovered notes attribute that
-same filename/hash to Frigate's baseline `arcface.onnx` and
-`features_BatchNormalization`. Those are conflicting provenance claims. A generic
-filename such as `arcface-dfc331.hef` does not resolve the conflict.
+The recovered build-host records link source `arcface.onnx` SHA256
+`ec639a0429b4819130d1405a2d3b38beaa4cc4a6c5bd9cf48b94fdf65461de83`
+to HEF SHA256
+`a2a0053262142312ea2b6288521682c235006c78924ec4952584b54184cf2310`.
+The bundle identifies this as Frigate's baseline PReLU ResNet ArcFace, not
+MobileFaceNet. Its separate MobileFaceNet artifact has SHA256
+`3c13c23b72fef261c998a31a3628bbe8b223ffbbfd4ed405b797f7c27d948adf`.
+These are supplied build-host records, not binary hashes recaptured by this fork.
+Output names alone do not establish model identity or architecture.
 
-Do not publish the baseline-ArcFace recipe as the recipe for that exact deployed
-HEF without the source/checkpoint hash, build script/log, and resulting HEF
-metadata. Earlier experiments with another ArcFace encoder also suffered severe
-quantization degradation; a 512-element output alone is not identity validation.
+The pinned Frigate source downloads baseline ArcFace from
+`https://github.com/NickM-27/facenet-onnx/releases/download/v1.0/arcface.onnx`.
+Verify the downloaded hash against the source hash above before attributing a
+build to it. The recovered `embedding/compile_arcface.py` bakes `(x/127.5)-1`
+and sanitizes node names. It accepts environment variables SRC/CLEAN/CALIB_DIR/OUT,
+not path options. To prepare only (in an SDK environment):
 
-For the MobileFaceNet backend described by this fork, use the official
-`arcface_mobilefacenet` configuration:
+```bash
+SRC="$BUILD_DIR/arcface.onnx" CLEAN="$BUILD_DIR/arcface_clean.onnx" \
+  python "$FORK_DIR/tools/hailo/recovered/embedding/compile_arcface.py" parse
+# Reuse the checked, already-aligned RGB calibration array from section 2.
+python "$FORK_DIR/tools/hailo/compile_model.py" \
+  --onnx "$BUILD_DIR/arcface_clean.onnx" --network arcface \
+  --hw-arch hailo8 --input-size 112 \
+  --calibration "$BUILD_DIR/face-calib.npy" \
+  --output "$BUILD_DIR/artifacts/arcface.hef"
+```
+
+This command sequence has not been run here and does not promise byte-identical
+output. Do not add another normalization script to the baked graph. The historical
+compiler logs show 64 calibration samples and level-0 optimization, not a universal
+64-sample SDK cap or successful accuracy recovery. Validate embeddings separately.
+
+Alternatively, use the official `arcface_mobilefacenet` configuration below.
+This builds a different encoder, not the exact historical artifact:
 
 ```bash
 mkdir -p "$BUILD_DIR/mobilefacenet"
@@ -157,7 +180,7 @@ enrollment images; embeddings from different encoders cannot be mixed.
 
 ## 5. Bird species: recovered recipe and missing conversion artifacts
 
-The source is Google's [965-class bird TFLite model](https://github.com/google-coral/test_data/blob/master/mobilenet_v2_1.0_224_inat_bird_quant.tflite)
+Native Frigate downloads Google's [965-class bird TFLite model](https://github.com/google-coral/test_data/blob/master/mobilenet_v2_1.0_224_inat_bird_quant.tflite)
 and [ordered labels](https://github.com/google-coral/test_data/blob/master/inat_bird_labels.txt).
 Native Frigate downloads these as `bird.tflite` and `birdmap.txt`. If you already
 enabled native bird classification, copy those files from your model cache.
@@ -182,12 +205,38 @@ graph-rewrite script (`build_v2.py`) to:
    checker and numerical reference comparisons. DFC later exposes its input in
    NHWC; no extra hand-added input transpose should be assumed necessary.
 
-Before calling this a reproducible bird source build, the repository still needs
-the original TFLite-to-ONNX converter name/version and invocation, `build_v2.py`,
-its imported helpers, dependency lock/version list, and the numerical comparison
-script. These files were referenced in the supplied report but not attached.
-The checkpoint license and input/output hashes should accompany them. Do not
-substitute an arbitrary `tflite2onnx` command and claim it recreates that graph.
+The recovered `bird/build_v2.py` is now available, but starts from
+`bird_float.onnx`, not TFLite. It reads/writes fixed names in the working directory
+and accepts no CLI paths. The bundle does not supply the invocation that produced
+that intermediate ONNX. Its claimed Q/DQ weight dequantization is not implemented
+in this script: it bypasses paired Q/DQ and drops remaining quantization nodes.
+Do not use it on an arbitrary converter graph without checking all constants and
+validating numerical behavior.
+
+The supplied converter freeze records tflite2onnx 0.4.1 and associated packages.
+It lacks TensorFlow, which the historical reference harness imports. That harness
+also omits a batch dimension, compares mismatched output semantics, and accepts
+an empty image glob as MAXDIFF=0. It is preserved for provenance, not recommended
+as a working gate. The ONNX-to-ONNX 40-image test establishes layout equivalence
+only, not equivalence to TFLite.
+
+For investigation in an isolated working directory, with an independently
+obtained and verified intermediate graph:
+
+```bash
+mkdir -p "$BUILD_DIR/bird-conversion"
+cd "$BUILD_DIR/bird-conversion"
+cp /path/to/verified/bird_float.onnx ./bird_float.onnx
+python "$FORK_DIR/tools/hailo/recovered/bird/build_v2.py"
+# Produces bird_v2.onnx: NCHW uint8, normalization baked, 965 logits.
+# Stop here unless an independent, nonempty reference comparison passes.
+```
+
+Do not also run `bake_preproc.py`: `build_v2.py` already inserts preprocessing.
+The native Frigate source also identifies `inat_bird_labels.txt` at the linked
+Coral repository. This supplies a candidate source and label map, not proof that
+they match the deleted `birds_V1.tflite` used historically. Pin the downloaded
+revision and compute both SHA256 values before compiling or constructing labels.
 
 Once a prepared, checked `bird_v2.onnx` is available, this compilation command is
 self-contained with the included helper and licensed SDK:
@@ -282,12 +331,20 @@ models and real output, then select Hailo for face and/or bird in the UI and res
 Frigate. See [installation and rollback](hailo-shared.md) for exact configuration
 and service ownership requirements. Keep known-good files available for rollback.
 
-## Missing items to request from the original build author
+## Remaining evidence and limits
 
-To close the bird-conversion gap and resolve embedding provenance, request a
-source-only bundle containing the actual converter command/version,
-`build_v2.py`, `compile_bird.py`, `validate_bird.py`, `compile_arcface.py`, imported
-helpers, dependency versions, source ONNX/TFLite hashes, and relevant parse/compile
-logs. Do not include private face/bird datasets, credentials, or licensed SDK
-binaries. Scripts should accept command-line paths and contain no private host
-addresses. Model weights themselves are not necessary to review those scripts.
+The source-only bundle closes the missing-script request, but not a clean rebuild.
+See [the focused follow-up request](hermes-build-source-request.md). In particular:
+
+- Recover the command producing `bird_float.onnx`, plus source TFLite and ordered
+  label hashes. Do not invent a converter invocation from a package name.
+- Re-capture deployed HEF hashes and metadata using installed `hailortcli parse-hef`.
+  The local bird build targets Hailo-8; the report calls the deployed artifact
+  `bird_species_v1.hef` for Hailo-8L. Neither filename nor rename proves retargeting.
+- Record the actual SCRFD build command/Model Zoo commit and complete SDK package
+  inventory. The recipe above is a proposed reproducible route, not a recovered log.
+- Establish weight-specific redistribution terms. The bundle's statement that
+  Frigate's code license covers its downloaded models is not sufficient.
+
+No models were rebuilt, hardware accessed, or production services changed while
+incorporating this source bundle.

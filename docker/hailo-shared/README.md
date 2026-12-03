@@ -15,7 +15,7 @@ service names, storage mounts, credentials, and database ownership when upgradin
 Only the worker owns /dev/hailo0. Both services share its socket volume and the
 same parent model cache (read-only in the worker for Frigate+ downloads).
 
-Supported Hailo workloads: objects, SCRFD/MobileFaceNet faces, and optional bird
+Supported Hailo workloads: objects, SCRFD/face-embedding faces, and optional bird
 species classification. LPR and custom object/state classification remain native.
 The manifest uses user-supplied model files with verified hashes. No model binary
 or public prebuilt image is distributed by this source checkout.

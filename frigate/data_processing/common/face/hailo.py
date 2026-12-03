@@ -1,4 +1,4 @@
-"""Experimental SCRFD and MobileFaceNet client with an in-memory face gallery."""
+"""Experimental SCRFD and face-embedding client with an in-memory face gallery."""
 
 import logging
 import os

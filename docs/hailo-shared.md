@@ -2,7 +2,7 @@
 
 This independent fork targets Frigate 0.18.3, upstream commit
 `a19e23ae2dd3dd1082bf82a0ad5d2b62a5813676`. It adds a single-owner Hailo worker,
-object detection with compatible Frigate+ model selection, SCRFD/MobileFaceNet face
+object detection with compatible Frigate+ model selection, SCRFD/face-embedding face
 recognition, optional bird classification, and chip/model telemetry.
 
 LPR and custom object/state classification are native Frigate implementations.

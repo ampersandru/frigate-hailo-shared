@@ -1,0 +1,2831 @@
+prepared (normalize+bake) -> <WORKDIR>/arcface_clean.onnx
+[info] Translation started on ONNX model arcface
+[info] Restored ONNX model arcface (completion time: 00:00:01.16)
+[info] Extracted ONNXRuntime meta-data for Hailo model (completion time: 00:00:03.60)
+[info] Start nodes mapped from original model: 'data': 'arcface/input_layer1'.
+[info] End nodes mapped from original model: 'features_BatchNormalization'.
+[info] Translation completed on ONNX model arcface (completion time: 00:00:05.35)
+PARSED. state: hailo_model
+calib array: 200 images
+[info] Found model with 3 input channels, using real RGB images for calibration instead of sampling random data.
+[info] Starting Model Optimization
+[warning] Reducing optimization level to 0 (the accuracy won't be optimized and compression won't be used) because there's less data than the recommended amount (1024), and there's no available GPU
+[warning] Running model optimization with zero level of optimization is not recommended for production use and might lead to suboptimal accuracy results
+[info] Model received quantization params from the hn
+[info] MatmulDecompose skipped
+[info] Starting Mixed Precision
+[info] Model Optimization Algorithm Mixed Precision is done (completion time is 00:00:01.39)
+[info] LayerNorm Decomposition skipped
+[info] Starting Statistics Collector
+[info] Using dataset with 64 entries for calibration
+Calibration:   0%|          | 0/64 [00:00<?, ?entries/s]Calibration:   2%|▏         | 1/64 [00:52<55:05, 52.47s/entries]Calibration:   3%|▎         | 2/64 [00:52<22:28, 21.74s/entries]Calibration:   5%|▍         | 3/64 [00:52<12:06, 11.90s/entries]Calibration:   6%|▋         | 4/64 [00:53<07:15,  7.26s/entries]Calibration:   8%|▊         | 5/64 [00:53<04:36,  4.69s/entries]Calibration:   9%|▉         | 6/64 [00:53<03:02,  3.14s/entries]Calibration:  11%|█         | 7/64 [00:53<02:02,  2.16s/entries]Calibration:  12%|█▎        | 8/64 [00:53<01:24,  1.51s/entries]Calibration:  14%|█▍        | 9/64 [00:53<00:59,  1.08s/entries]Calibration:  16%|█▌        | 10/64 [00:53<00:42,  1.26entries/s]Calibration:  17%|█▋        | 11/64 [00:53<00:31,  1.69entries/s]Calibration:  19%|█▉        | 12/64 [00:54<00:23,  2.18entries/s]Calibration:  20%|██        | 13/64 [00:54<00:18,  2.71entries/s]Calibration:  22%|██▏       | 14/64 [00:54<00:19,  2.62entries/s]Calibration:  23%|██▎       | 15/64 [00:54<00:17,  2.87entries/s]Calibration:  25%|██▌       | 16/64 [00:55<00:16,  2.92entries/s]Calibration:  27%|██▋       | 17/64 [00:55<00:14,  3.30entries/s]Calibration:  28%|██▊       | 18/64 [00:55<00:12,  3.54entries/s]Calibration:  30%|██▉       | 19/64 [00:55<00:11,  3.79entries/s]Calibration:  31%|███▏      | 20/64 [00:56<00:10,  4.13entries/s]Calibration:  33%|███▎      | 21/64 [00:56<00:09,  4.57entries/s]Calibration:  34%|███▍      | 22/64 [00:56<00:08,  4.90entries/s]Calibration:  36%|███▌      | 23/64 [00:56<00:08,  4.96entries/s]Calibration:  38%|███▊      | 24/64 [00:56<00:07,  5.14entries/s]Calibration:  39%|███▉      | 25/64 [00:57<00:07,  5.28entries/s]Calibration:  41%|████      | 26/64 [00:57<00:07,  5.30entries/s]Calibration:  42%|████▏     | 27/64 [00:57<00:07,  4.75entries/s]Calibration:  44%|████▍     | 28/64 [00:57<00:07,  4.62entries/s]Calibration:  45%|████▌     | 29/64 [00:57<00:07,  4.62entries/s]Calibration:  47%|████▋     | 30/64 [00:58<00:07,  4.59entries/s]Calibration:  48%|████▊     | 31/64 [00:58<00:06,  4.87entries/s]Calibration:  50%|█████     | 32/64 [00:58<00:06,  5.07entries/s]Calibration:  52%|█████▏    | 33/64 [00:58<00:06,  5.15entries/s]Calibration:  53%|█████▎    | 34/64 [00:58<00:05,  5.10entries/s]Calibration:  55%|█████▍    | 35/64 [00:59<00:05,  5.20entries/s]Calibration:  56%|█████▋    | 36/64 [00:59<00:05,  5.32entries/s]Calibration:  58%|█████▊    | 37/64 [00:59<00:05,  5.37entries/s]Calibration:  59%|█████▉    | 38/64 [00:59<00:04,  5.33entries/s]Calibration:  61%|██████    | 39/64 [00:59<00:05,  4.95entries/s]Calibration:  62%|██████▎   | 40/64 [01:00<00:04,  5.26entries/s]Calibration:  64%|██████▍   | 41/64 [01:00<00:04,  5.50entries/s]Calibration:  66%|██████▌   | 42/64 [01:00<00:03,  6.05entries/s]Calibration:  67%|██████▋   | 43/64 [01:00<00:03,  6.50entries/s]Calibration:  69%|██████▉   | 44/64 [01:00<00:02,  6.85entries/s]Calibration:  70%|███████   | 45/64 [01:00<00:02,  7.10entries/s]Calibration:  72%|███████▏  | 46/64 [01:00<00:02,  7.27entries/s]Calibration:  73%|███████▎  | 47/64 [01:00<00:02,  7.39entries/s]Calibration:  75%|███████▌  | 48/64 [01:01<00:02,  7.58entries/s]Calibration:  77%|███████▋  | 49/64 [01:01<00:01,  7.66entries/s]Calibration:  78%|███████▊  | 50/64 [01:01<00:01,  7.74entries/s]Calibration:  80%|███████▉  | 51/64 [01:01<00:01,  7.82entries/s]Calibration:  81%|████████▏ | 52/64 [01:01<00:01,  7.88entries/s]Calibration:  83%|████████▎ | 53/64 [01:01<00:01,  7.86entries/s]Calibration:  84%|████████▍ | 54/64 [01:01<00:01,  7.81entries/s]Calibration:  86%|████████▌ | 55/64 [01:01<00:01,  7.86entries/s]Calibration:  88%|████████▊ | 56/64 [01:02<00:01,  7.80entries/s]Calibration:  89%|████████▉ | 57/64 [01:02<00:00,  7.77entries/s]Calibration:  91%|█████████ | 58/64 [01:02<00:00,  7.83entries/s]Calibration:  92%|█████████▏| 59/64 [01:02<00:00,  7.88entries/s]Calibration:  94%|█████████▍| 60/64 [01:02<00:00,  7.83entries/s]Calibration:  95%|█████████▌| 61/64 [01:02<00:00,  7.84entries/s]Calibration:  97%|█████████▋| 62/64 [01:02<00:00,  7.87entries/s]Calibration:  98%|█████████▊| 63/64 [01:03<00:00,  7.89entries/s]Calibration: 100%|██████████| 64/64 [01:03<00:00,  7.80entries/s]Calibration: 100%|██████████| 64/64 [01:03<00:00,  7.80entries/s]Calibration: 100%|██████████| 64/64 [01:03<00:00,  1.01entries/s]
+[info] Model Optimization Algorithm Statistics Collector is done (completion time is 00:01:06.90)
+[info] Starting Fix zp_comp Encoding
+[info] Model Optimization Algorithm Fix zp_comp Encoding is done (completion time is 00:00:00.00)
+[info] Matmul Equalization skipped
+[info] Starting MatmulDecomposeFix
+[info] Model Optimization Algorithm MatmulDecomposeFix is done (completion time is 00:00:00.00)
+[info] No shifts available for layer arcface/conv27/conv_op, using max shift instead. delta=0.2381
+[info] No shifts available for layer arcface/conv27/conv_op, using max shift instead. delta=0.1191
+[info] No shifts available for layer arcface/conv29/conv_op, using max shift instead. delta=0.1304
+[info] No shifts available for layer arcface/conv29/conv_op, using max shift instead. delta=0.0652
+[info] No shifts available for layer arcface/conv27/conv_op, using max shift instead. delta=0.1191
+[info] No shifts available for layer arcface/conv31/conv_op, using max shift instead. delta=0.1699
+[info] No shifts available for layer arcface/conv31/conv_op, using max shift instead. delta=0.0850
+[info] No shifts available for layer arcface/conv29/conv_op, using max shift instead. delta=0.0652
+[info] No shifts available for layer arcface/conv33/conv_op, using max shift instead. delta=1.1274
+[info] No shifts available for layer arcface/conv33/conv_op, using max shift instead. delta=0.5637
+[info] No shifts available for layer arcface/conv31/conv_op, using max shift instead. delta=0.0850
+[info] No shifts available for layer arcface/conv35/conv_op, using max shift instead. delta=1.8250
+[info] No shifts available for layer arcface/conv35/conv_op, using max shift instead. delta=0.9125
+[info] No shifts available for layer arcface/conv33/conv_op, using max shift instead. delta=0.5637
+[info] No shifts available for layer arcface/conv40/conv_op, using max shift instead. delta=1.4954
+[info] No shifts available for layer arcface/conv40/conv_op, using max shift instead. delta=0.7477
+[info] No shifts available for layer arcface/conv42/conv_op, using max shift instead. delta=1.1596
+[info] No shifts available for layer arcface/conv42/conv_op, using max shift instead. delta=0.5798
+[info] No shifts available for layer arcface/conv40/conv_op, using max shift instead. delta=0.7477
+[info] No shifts available for layer arcface/conv44/conv_op, using max shift instead. delta=0.2033
+[info] No shifts available for layer arcface/conv44/conv_op, using max shift instead. delta=0.1016
+[info] No shifts available for layer arcface/conv42/conv_op, using max shift instead. delta=0.5798
+[info] No shifts available for layer arcface/conv54/conv_op, using max shift instead. delta=1.1526
+[info] No shifts available for layer arcface/conv54/conv_op, using max shift instead. delta=0.5763
+[info] No shifts available for layer arcface/conv56/conv_op, using max shift instead. delta=1.3026
+[info] No shifts available for layer arcface/conv56/conv_op, using max shift instead. delta=0.6513
+[info] No shifts available for layer arcface/conv54/conv_op, using max shift instead. delta=0.5763
+[info] No shifts available for layer arcface/conv57_normalization2318/conv_op, using max shift instead. delta=0.0749
+[info] No shifts available for layer arcface/conv57_normalization2318/conv_op, using max shift instead. delta=0.0375
+[info] No shifts available for layer arcface/conv58/conv_op, using max shift instead. delta=1.3710
+[info] No shifts available for layer arcface/conv58/conv_op, using max shift instead. delta=0.6855
+[info] No shifts available for layer arcface/conv57_normalization2318/conv_op, using max shift instead. delta=0.0375
+[info] No shifts available for layer arcface/conv56/conv_op, using max shift instead. delta=0.6513
+[info] No shifts available for layer arcface/conv60/conv_op, using max shift instead. delta=0.7277
+[info] No shifts available for layer arcface/conv60/conv_op, using max shift instead. delta=0.3638
+[info] No shifts available for layer arcface/conv58/conv_op, using max shift instead. delta=0.6855
+[info] No shifts available for layer arcface/conv62/conv_op, using max shift instead. delta=1.1991
+[info] No shifts available for layer arcface/conv62/conv_op, using max shift instead. delta=0.5996
+[info] No shifts available for layer arcface/conv60/conv_op, using max shift instead. delta=0.3638
+[info] No shifts available for layer arcface/conv64/conv_op, using max shift instead. delta=2.0286
+[info] No shifts available for layer arcface/conv64/conv_op, using max shift instead. delta=1.0143
+[info] No shifts available for layer arcface/conv62/conv_op, using max shift instead. delta=0.5996
+[info] No shifts available for layer arcface/conv66/conv_op, using max shift instead. delta=1.3117
+[info] No shifts available for layer arcface/conv66/conv_op, using max shift instead. delta=0.6559
+[info] No shifts available for layer arcface/conv64/conv_op, using max shift instead. delta=1.0143
+[info] No shifts available for layer arcface/conv68/conv_op, using max shift instead. delta=1.8355
+[info] No shifts available for layer arcface/conv68/conv_op, using max shift instead. delta=0.9178
+[info] No shifts available for layer arcface/conv66/conv_op, using max shift instead. delta=0.6558
+[info] No shifts available for layer arcface/conv70/conv_op, using max shift instead. delta=1.3841
+[info] No shifts available for layer arcface/conv70/conv_op, using max shift instead. delta=0.6920
+[info] No shifts available for layer arcface/conv68/conv_op, using max shift instead. delta=0.9178
+[info] No shifts available for layer arcface/conv72/conv_op, using max shift instead. delta=1.7190
+[info] No shifts available for layer arcface/conv72/conv_op, using max shift instead. delta=0.8595
+[info] No shifts available for layer arcface/conv70/conv_op, using max shift instead. delta=0.6920
+[info] No shifts available for layer arcface/conv74/conv_op, using max shift instead. delta=1.8712
+[info] No shifts available for layer arcface/conv74/conv_op, using max shift instead. delta=0.9356
+[info] No shifts available for layer arcface/conv72/conv_op, using max shift instead. delta=0.8595
+[info] No shifts available for layer arcface/conv76/conv_op, using max shift instead. delta=1.9151
+[info] No shifts available for layer arcface/conv76/conv_op, using max shift instead. delta=0.9576
+[info] No shifts available for layer arcface/conv74/conv_op, using max shift instead. delta=0.9356
+[info] No shifts available for layer arcface/conv78/conv_op, using max shift instead. delta=2.0780
+[info] No shifts available for layer arcface/conv78/conv_op, using max shift instead. delta=1.0390
+[info] No shifts available for layer arcface/conv76/conv_op, using max shift instead. delta=0.9576
+[info] No shifts available for layer arcface/conv80/conv_op, using max shift instead. delta=1.3509
+[info] No shifts available for layer arcface/conv80/conv_op, using max shift instead. delta=0.6755
+[info] No shifts available for layer arcface/conv78/conv_op, using max shift instead. delta=1.0390
+[info] No shifts available for layer arcface/conv82/conv_op, using max shift instead. delta=0.9053
+[info] No shifts available for layer arcface/conv82/conv_op, using max shift instead. delta=0.4527
+[info] No shifts available for layer arcface/conv80/conv_op, using max shift instead. delta=0.6755
+[info] No shifts available for layer arcface/conv84/conv_op, using max shift instead. delta=1.3821
+[info] No shifts available for layer arcface/conv84/conv_op, using max shift instead. delta=0.6910
+[info] No shifts available for layer arcface/conv82/conv_op, using max shift instead. delta=0.4527
+[info] No shifts available for layer arcface/conv86/conv_op, using max shift instead. delta=0.8144
+[info] No shifts available for layer arcface/conv86/conv_op, using max shift instead. delta=0.4072
+[info] No shifts available for layer arcface/conv84/conv_op, using max shift instead. delta=0.6910
+[info] No shifts available for layer arcface/conv88/conv_op, using max shift instead. delta=0.7213
+[info] No shifts available for layer arcface/conv88/conv_op, using max shift instead. delta=0.3607
+[info] No shifts available for layer arcface/conv86/conv_op, using max shift instead. delta=0.4072
+[info] No shifts available for layer arcface/conv90/conv_op, using max shift instead. delta=0.4568
+[info] No shifts available for layer arcface/conv90/conv_op, using max shift instead. delta=0.2284
+[info] No shifts available for layer arcface/conv88/conv_op, using max shift instead. delta=0.3607
+[info] No shifts available for layer arcface/conv92/conv_op, using max shift instead. delta=0.6860
+[info] No shifts available for layer arcface/conv92/conv_op, using max shift instead. delta=0.3430
+[info] No shifts available for layer arcface/conv90/conv_op, using max shift instead. delta=0.2284
+[info] Finetune encoding skipped
+[info] Bias Correction skipped
+[info] Adaround skipped
+[info] Quantization-Aware Fine-Tuning skipped
+[info] Layer Noise Analysis skipped
+[info] Model Optimization is done
+OPTIMIZED. state: quantized_model
+[info] To achieve optimal performance, set the compiler_optimization_level to "max" by adding performance_param(compiler_optimization_level=max) to the model script. Note that this may increase compilation time.
+[info] Loading network parameters
+[info] Starting Hailo allocation and compilation flow
+[info] Building optimization options for network layers...
+[info] Successfully built optimization options - 40s 846ms
+[info] Trying to compile the network in a single context
+[info] Single context flow failed: Recoverable single context error
+[info] Building optimization options for network layers...
+[info] Successfully built optimization options - 40s 182ms
+[info] Using Multi-context flow
+[info] Resources optimization params: max_control_utilization=60%, max_compute_utilization=60%, max_compute_16bit_utilization=60%, max_memory_utilization (weights)=60%, max_input_aligner_utilization=60%, max_apu_utilization=60%
+[info] Finding the best partition to contexts...
+[info] Found valid partition to 6 contexts
+
+[info] Iteration #25 - 6 contexts,
+[info] Searching for a better partition...
+[info] Found valid partition to 6 contexts, Performance improved by 21.5%
+
+[info] Iteration #30 - 6 contexts,
+[info] Searching for a better partition...
+[info] Found valid partition to 6 contexts, Performance improved by 1.6%
+
+[info] Iteration #36 - 6 contexts,
+[info] Searching for a better partition...
+[info] Found valid partition to 6 contexts, Performance improved by 19.6%
+
+[info] Iteration #42 - 6 contexts,
+[info] Searching for a better partition...
+[info] Found valid partition to 6 contexts, Performance improved by 0.4%
+
+[info] Iteration #44 - 6 contexts,
+[info] Searching for a better partition...
+[info] Found valid partition to 6 contexts, Performance improved by 6.6%
+
+[info] Iteration #46 - 6 contexts,
+[info] Searching for a better partition...
+[info] Found valid partition to 6 contexts, Performance improved by 1.2%
+
+[info] Iteration #52 - 6 contexts,
+[info] Searching for a better partition...
+[info] Found valid partition to 6 contexts, Performance improved by 5.0%
+
+[info] Iteration #65 - 6 contexts,
+[info] Searching for a better partition...
+[info] Found valid partition to 6 contexts, Performance improved by 9.3%
+
+[info] Iteration #73 - 6 contexts,
+[info] Searching for a better partition...
+[info] Found valid partition to 6 contexts, Performance improved by 0.0%
+
+[info] Iteration #75 - 6 contexts,
+[info] Searching for a better partition...
+[info] Found valid partition to 6 contexts, Performance improved by 1.0%
+
+[info] Iteration #77 - 6 contexts,
+[info] Searching for a better partition...
+[info] Found valid partition to 6 contexts, Performance improved by 1.4%
+
+[info] Iteration #112 - 6 contexts,
+[info] Searching for a better partition...
+[info] Found valid partition to 6 contexts, Performance improved by 3.3%
+
+[info] Iteration #126 - 6 contexts,
+[info] Searching for a better partition...
+[info] Found valid partition to 6 contexts, Performance improved by 0.0%
+
+[info] Iteration #128 - 6 contexts,
+[info] Searching for a better partition...
+[info] Found valid partition to 6 contexts, Performance improved by 0.9%
+
+[info] Iteration #130 - 6 contexts,
+[info] Searching for a better partition...
+[info] Found valid partition to 7 contexts, Performance improved by 0.9%
+
+[info] Iteration #151 - 7 contexts,
+[info] Searching for a better partition...
+[<==>....................................] 
+[info] Partition to contexts finished successfully
+[info] Partitioner finished after 212 iterations, Time it took: 15m 30s 416ms
+[info] Applying selected partition to 7 contexts...
+[info] Validating layers feasibility
+[info] input_layer1: Pass
+[info] conv1_normalization2210_sdc: Pass
+[info] conv3_ws: Pass
+[info] conv1_normalization2210_sd1: Pass
+[info] conv3_normalization211: Pass
+[info] conv2: Pass
+[info] batch_norm1: Pass
+[info] conv3_sd1: Pass
+[info] conv4_ws: Pass
+[info] conv1_relu208: Pass
+[info] normalization1: Pass
+[info] conv1_normalization207: Pass
+[info] conv4_sdc: Pass
+[info] conv4_sd1: Pass
+[info] conv3_sdc: Pass
+[info] conv3_relu212: Pass
+[info] conv3_sd2: Pass
+[info] conv3_normalization2214_sd0: Pass
+[info] batch_norm2: Pass
+[info] conv5_relu216: Pass
+[info] conv1: Pass
+[info] conv3_normalization2214_sd1: Pass
+[info] ew_add1: Pass
+[info] conv3_sd0: Pass
+[info] conv5_normalization2218: Pass
+[info] conv1_normalization2210_sd0: Pass
+[info] conv3_normalization2214_sdc: Pass
+[info] batch_norm3: Pass
+[info] conv4_sd0: Pass
+[info] conv5: Pass
+[info] conv5_normalization215: Pass
+[info] conv9_d1: Pass
+[info] conv7_normalization219: Pass
+[info] conv6: Pass
+[info] conv7_relu220: Pass
+[info] conv9_relu224: Pass
+[info] conv9_dc: Pass
+[info] conv10: Pass
+[info] batch_norm5: Pass
+[info] conv7: Pass
+[info] ew_add4: Pass
+[info] conv9_normalization223: Pass
+[info] batch_norm4: Pass
+[info] conv7_normalization2222: Pass
+[info] batch_norm9: Pass
+[info] batch_norm8: Pass
+[info] conv20: Pass
+[info] conv12_normalization227: Pass
+[info] conv12_normalization2230: Pass
+[info] conv8: Pass
+[info] conv16_normalization235: Pass
+[info] conv18_normalization239: Pass
+[info] conv15: Pass
+[info] conv11: Pass
+[info] conv17: Pass
+[info] arcface_arcface_context_0_to_arcface_context_1_13790: Pass
+[info] conv12: Pass
+[info] auto_reshape_from_input_layer1_to_normalization1: Pass
+[info] conv12_relu228: Pass
+[info] conv14_relu232: Pass
+[info] conv9_d0: Pass
+[info] conv21: Pass
+[info] conv16_relu236: Pass
+[info] conv20_normalization2246: Pass
+[info] conv20_normalization243: Pass
+[info] conv9_normalization2226: Pass
+[info] conv18: Pass
+[info] conv14: Pass
+[info] batch_norm7: Pass
+[info] conv13: Pass
+[info] conv18_relu240: Pass
+[info] conv20_relu244: Pass
+[info] conv16: Pass
+[info] batch_norm6: Pass
+[info] conv19: Pass
+[info] conv14_normalization231: Pass
+[info] conv18_normalization2242: Pass
+[info] conv16_normalization2238: Pass
+[info] conv14_normalization2234: Pass
+[info] batch_norm13: Pass
+[info] conv24: Pass
+[info] conv26_normalization2258: Pass
+[info] conv26_normalization255: Pass
+[info] batch_norm11: Pass
+[info] batch_norm12: Pass
+[info] conv26_relu256: Pass
+[info] conv24_normalization2254: Pass
+[info] batch_norm16: Pass
+[info] conv24_normalization251: Pass
+[info] conv24_relu252: Pass
+[info] conv22: Pass
+[info] batch_norm10: Pass
+[info] arcface_arcface_context_1_to_arcface_context_2_13796: Pass
+[info] conv22_relu248: Pass
+[info] conv33: Pass
+[info] conv37_relu276: Pass
+[info] conv32_relu268: Pass
+[info] conv27: Pass
+[info] conv22_normalization247: Pass
+[info] conv30_normalization263: Pass
+[info] conv25: Pass
+[info] conv28: Pass
+[info] conv23: Pass
+[info] batch_norm17: Pass
+[info] arcface_arcface_context_1_to_arcface_context_2_13793: Pass
+[info] conv28_relu260: Pass
+[info] conv37_normalization2278: Pass
+[info] conv45_normalization2294: Pass
+[info] conv32_normalization267: Pass
+[info] conv43: Pass
+[info] ew_add17: Pass
+[info] conv22_normalization2250: Pass
+[info] conv38: Pass
+[info] conv34_normalization271: Pass
+[info] arcface_arcface_context_0_to_arcface_context_1_13791: Pass
+[info] conv34: Pass
+[info] arcface_arcface_context_0_to_arcface_context_1_13792: Pass
+[info] batch_norm18: Pass
+[info] batch_norm22: Pass
+[info] conv29: Pass
+[info] conv30_normalization2266: Pass
+[info] conv26: Pass
+[info] conv28_normalization259: Pass
+[info] conv34_normalization2274: Pass
+[info] conv39_relu280: Pass
+[info] conv39: Pass
+[info] conv41: Pass
+[info] conv37_d1: Pass
+[info] batch_norm14: Pass
+[info] conv30_relu264: Pass
+[info] batch_norm19: Pass
+[info] conv37_d0: Pass
+[info] batch_norm21: Pass
+[info] conv40: Pass
+[info] conv39_normalization279: Pass
+[info] batch_norm20: Pass
+[info] conv36: Pass
+[info] conv43_relu288: Pass
+[info] conv30: Pass
+[info] conv45_normalization291: Pass
+[info] conv43_normalization2290: Pass
+[info] conv34_relu272: Pass
+[info] conv45_relu292: Pass
+[info] conv41_normalization283: Pass
+[info] conv41_normalization2286: Pass
+[info] conv28_normalization2262: Pass
+[info] conv43_normalization287: Pass
+[info] batch_norm15: Pass
+[info] conv37_normalization275: Pass
+[info] conv35: Pass
+[info] conv31: Pass
+[info] conv32: Pass
+[info] conv41_relu284: Pass
+[info] conv45: Pass
+[info] conv32_normalization2270: Pass
+[info] conv37_dc: Pass
+[info] conv39_normalization2282: Pass
+[info] conv42: Pass
+[info] conv44: Pass
+[info] conv46: Pass
+[info] conv48_dc: Pass
+[info] conv50_dc: Pass
+[info] batch_norm23: Pass
+[info] conv49_normalization2302: Pass
+[info] conv49_relu300: Pass
+[info] conv48_d1: Pass
+[info] conv47_normalization295: Pass
+[info] conv50_d1: Pass
+[info] conv47_relu296: Pass
+[info] conv49_normalization299: Pass
+[info] batch_norm24: Pass
+[info] conv51_relu304: Pass
+[info] conv51_normalization2306: Pass
+[info] conv47_normalization2298: Pass
+[info] conv50_d0: Pass
+[info] conv48_d0: Pass
+[info] conv51: Pass
+[info] conv52_d0: Pass
+[info] conv53_relu308: Pass
+[info] batch_norm25: Pass
+[info] conv53_normalization307: Pass
+[info] conv55_normalization2314: Pass
+[info] conv52_dc: Pass
+[info] conv53_normalization2310: Pass
+[info] conv55_normalization311: Pass
+[info] conv59_normalization2322: Pass
+[info] conv47: Pass
+[info] conv61_relu324: Pass
+[info] conv57_normalization2318: Pass
+[info] batch_norm29: Pass
+[info] conv49: Pass
+[info] conv51_normalization303: Pass
+[info] batch_norm27: Pass
+[info] conv57_relu316: Pass
+[info] conv55: Pass
+[info] conv57_normalization315: Pass
+[info] conv52_d1: Pass
+[info] batch_norm28: Pass
+[info] conv55_relu312: Pass
+[info] conv61: Pass
+[info] conv63_normalization327: Pass
+[info] batch_norm26: Pass
+[info] conv59: Pass
+[info] conv61_normalization323: Pass
+[info] batch_norm30: Pass
+[info] conv53: Pass
+[info] arcface_arcface_context_2_to_arcface_context_3_13801: Pass
+[info] conv59_normalization319: Pass
+[info] batch_norm31: Pass
+[info] conv56: Pass
+[info] conv63_normalization2330: Pass
+[info] arcface_arcface_context_1_to_arcface_context_2_13794: Pass
+[info] conv63: Pass
+[info] batch_norm32: Pass
+[info] arcface_arcface_context_2_to_arcface_context_3_13798: Pass
+[info] conv65_normalization331: Pass
+[info] conv63_relu328: Pass
+[info] conv61_normalization2326: Pass
+[info] conv59_relu320: Pass
+[info] conv66_d1: Pass
+[info] conv57: Pass
+[info] arcface_arcface_context_1_to_arcface_context_2_13797: Pass
+[info] conv65_relu332: Pass
+[info] conv66_d0: Pass
+[info] conv65_normalization2334: Pass
+[info] conv66_dc: Pass
+[info] conv65: Pass
+[info] conv60: Pass
+[info] conv54: Pass
+[info] conv62: Pass
+[info] conv58: Pass
+[info] conv64: Pass
+[info] conv69_normalization339: Pass
+[info] conv67_relu336: Pass
+[info] conv69_relu340: Pass
+[info] conv69_normalization2342: Pass
+[info] batch_norm35: Pass
+[info] conv68_dc: Pass
+[info] conv72_dc: Pass
+[info] conv67_normalization2338: Pass
+[info] batch_norm34: Pass
+[info] batch_norm33: Pass
+[info] conv67_normalization335: Pass
+[info] conv71_normalization2346: Pass
+[info] conv70_dc: Pass
+[info] conv73_normalization2350: Pass
+[info] conv68_d1: Pass
+[info] conv68_d0: Pass
+[info] conv71: Pass
+[info] conv73_normalization347: Pass
+[info] conv70_d1: Pass
+[info] conv69: Pass
+[info] conv72_d0: Pass
+[info] batch_norm36: Pass
+[info] conv72_d1: Pass
+[info] conv70_d0: Pass
+[info] conv77_relu356: Pass
+[info] conv75_normalization351: Pass
+[info] conv77_normalization2358: Pass
+[info] conv75_normalization2354: Pass
+[info] conv77_normalization355: Pass
+[info] conv71_normalization343: Pass
+[info] batch_norm37: Pass
+[info] conv75_relu352: Pass
+[info] conv73: Pass
+[info] conv73_relu348: Pass
+[info] conv67: Pass
+[info] batch_norm38: Pass
+[info] arcface_arcface_context_2_to_arcface_context_3_13802: Pass
+[info] arcface_arcface_context_2_to_arcface_context_3_13799: Pass
+[info] conv83_normalization367: Pass
+[info] conv81_relu364: Pass
+[info] conv77: Pass
+[info] batch_norm40: Pass
+[info] conv79_normalization2362: Pass
+[info] conv83_relu368: Pass
+[info] batch_norm39: Pass
+[info] conv79_relu360: Pass
+[info] conv81_normalization363: Pass
+[info] arcface_arcface_context_3_to_arcface_context_4_13806: Pass
+[info] conv79_normalization359: Pass
+[info] conv82_d1: Pass
+[info] conv81_normalization2366: Pass
+[info] conv79: Pass
+[info] conv82_dc: Pass
+[info] conv78_dc: Pass
+[info] conv86_d1: Pass
+[info] conv76: Pass
+[info] conv82_d0: Pass
+[info] conv85_normalization2374: Pass
+[info] conv85_normalization371: Pass
+[info] conv75: Pass
+[info] conv86_dc: Pass
+[info] conv78_d1: Pass
+[info] conv71_relu344: Pass
+[info] conv86_d0: Pass
+[info] conv83: Pass
+[info] conv78_d0: Pass
+[info] batch_norm41: Pass
+[info] conv83_normalization2370: Pass
+[info] arcface_arcface_context_3_to_arcface_context_4_13803: Pass
+[info] conv81: Pass
+[info] batch_norm42: Pass
+[info] conv85_relu372: Pass
+[info] conv85: Pass
+[info] conv80: Pass
+[info] conv74: Pass
+[info] conv84: Pass
+[info] conv89_normalization379: Pass
+[info] conv87_normalization2378: Pass
+[info] conv91_normalization2386: Pass
+[info] conv89_d0: Pass
+[info] conv91_relu384: Pass
+[info] conv87_d0: Pass
+[info] batch_norm45: Pass
+[info] conv91_d0: Pass
+[info] conv92_d0: Pass
+[info] conv91_d1: Pass
+[info] conv94_d1: Pass
+[info] conv89_relu380: Pass
+[info] conv95_normalization391: Pass
+[info] batch_norm44: Pass
+[info] conv87_normalization375: Pass
+[info] conv89_dc: Pass
+[info] conv87_relu376: Pass
+[info] batch_norm46: Pass
+[info] conv98_d3: Pass
+[info] conv100_dc: Pass
+[info] conv100_normalization399: Pass
+[info] batch_norm43: Pass
+[info] conv89_normalization2382: Pass
+[info] conv90_d1: Pass
+[info] conv100_normalization2402: Pass
+[info] conv87_dc: Pass
+[info] conv93_d1: Pass
+[info] conv91_normalization383: Pass
+[info] conv97: Pass
+[info] conv88_dc: Pass
+[info] conv91_dc: Pass
+[info] conv88_d1: Pass
+[info] conv96_dc: Pass
+[info] conv98_normalization2398: Pass
+[info] conv88_d0: Pass
+[info] conv95_relu392: Pass
+[info] conv93_dc: Pass
+[info] conv93_normalization2390: Pass
+[info] conv98_d1: Pass
+[info] conv94_d0: Pass
+[info] conv92_dc: Pass
+[info] conv95_d1: Pass
+[info] conv92_d1: Pass
+[info] conv98_relu396: Pass
+[info] conv95_normalization2394: Pass
+[info] conv93_relu388: Pass
+[info] conv96_d0: Pass
+[info] conv90_dc: Pass
+[info] conv98_d2: Pass
+[info] arcface_arcface_context_4_to_arcface_context_5_13809: Pass
+[info] conv89_d1: Pass
+[info] conv87_d1: Pass
+[info] conv93_d0: Pass
+[info] conv93_normalization387: Pass
+[info] conv95_dc: Pass
+[info] batch_norm48: Pass
+[info] conv90_d0: Pass
+[info] batch_norm47: Pass
+[info] conv99_dc: Pass
+[info] conv100_relu400: Pass
+[info] conv95_d0: Pass
+[info] arcface_arcface_context_3_to_arcface_context_4_13804: Pass
+[info] conv98_normalization395: Pass
+[info] arcface_arcface_context_4_to_arcface_context_5_13813: Pass
+[info] conv94_dc: Pass
+[info] arcface_arcface_context_3_to_arcface_context_4_13807: Pass
+[info] conv98_dc: Pass
+[info] conv98_d0: Pass
+[info] ew_add47: Pass
+[info] concat_f_from_conv98_d0-2_to_conv98_dc: Pass
+[info] conv96_d1: Pass
+[info] conv99_d0: Pass
+[info] conv100_d1: Pass
+[info] conv99_d1: Pass
+[info] conv100_d0: Pass
+[info] conv102_normalization403: Pass
+[info] conv102_relu404: Pass
+[info] conv101_dc: Pass
+[info] batch_norm49: Pass
+[info] concat_f_from_conv101_d0-1_to_conv101_dc: Pass
+[info] conv102_normalization2406: Pass
+[info] batch_norm50: Pass
+[info] conv102_dc: Pass
+[info] conv101_d0: Pass
+[info] arcface_arcface_context_5_to_arcface_context_6_13825: Pass
+[info] arcface_arcface_context_5_to_arcface_context_6_13821: Pass
+[info] arcface_arcface_context_5_to_arcface_context_6_13819: Pass
+[info] sh_from_batch_norm50_to_fc1_d0-3_11: Pass
+[info] arcface_arcface_context_5_to_arcface_context_6_13823: Pass
+[info] arcface_arcface_context_5_to_arcface_context_6_13817: Pass
+[info] sh_from_batch_norm50_to_sh_from_batch_norm50_to_fc1_d0-3_11_sh_from_batch_norm50_to_fc1_d4-7_12_sh_from_batch_norm50_14: Pass
+[info] conv101_d2: Pass
+[info] arcface_arcface_context_4_to_arcface_context_5_13810: Pass
+[info] conv103_dc: Pass
+[info] arcface_arcface_context_5_to_arcface_context_6_13827: Pass
+[info] arcface_arcface_context_5_to_arcface_context_6_13833: Pass
+[info] sh_from_batch_norm50_to_fc1_d4-7_12: Pass
+[info] fc1_d6: Pass
+[info] arcface_arcface_context_5_to_arcface_context_6_13829: Pass
+[info] arcface_arcface_context_4_to_arcface_context_5_13814: Pass
+[info] sh_from_batch_norm50_to_fc1_d8-10_13: Pass
+[info] arcface_arcface_context_5_to_arcface_context_6_13831: Pass
+[info] fc1_d4: Pass
+[info] fc1_d7: Pass
+[info] sh_from_sh_from_sh_from_batch_norm50_to_fc1_d0-3_11_to_fc1_d0-2_13844_to_fc1_d0-1_13846: Pass
+[info] sh_from_sh_from_batch_norm50_to_fc1_d4-7_12_to_fc1_d4-6_13845: Pass
+[info] fc1_d2: Pass
+[info] fc1_d5: Pass
+[info] fc1_d0: Pass
+[info] sh_from_sh_from_batch_norm50_to_fc1_d0-3_11_to_fc1_d0-2_13844: Pass
+[info] sh_from_sh_from_sh_from_batch_norm50_to_fc1_d4-7_12_to_fc1_d4-6_13845_to_fc1_d4-5_13847: Pass
+[info] conv101_d1: Pass
+[info] fc1_d1: Pass
+[info] fc1_d3: Pass
+[info] conv103_d1: Pass
+[info] conv103_d0: Pass
+[info] conv102_d0: Pass
+[info] conv102_d1: Pass
+[info] fc1_d8_d2: Pass
+[info] fc1_d8_d1: Pass
+[info] fc1_dc: Pass
+[info] concat_f_from_concat_f_from_fc1_d0-2_to_fc1_dc_concat_f_from_fc1_d3-5_to_fc1_dc_concat_f_from_fc1_d6-8_to_fc1_dc_to_fc1: Pass
+[info] fc1_d8_dc: Pass
+[info] fc1_d9_d0: Pass
+[info] concat_f_from_fc1_d0-2_to_fc1_dc: Pass
+[info] fc1_d9_d4: Pass
+[info] concat_f_from_fc1_d8_d0_fc1_d8_d1_fc1_d8_d2_to_fc1_d8_dc: Pass
+[info] fc1_d8_d0: Pass
+[info] fc1_d8_d5: Pass
+[info] sh_from_sh_from_batch_norm50_to_fc1_d8-10_13_to_fc1_d9_d0_fc1_d9_d1_fc1_d9_d2_fc1_d9_d3_116: Pass
+[info] concat_f_from_fc1_d9-10_to_fc1_dc: Pass
+[info] fc1_d9_d1: Pass
+[info] fc1_d9_dc: Pass
+[info] output_layer1: Pass
+[info] fc1_d9_d3: Pass
+[info] concat_f_from_fc1_d9_d0_fc1_d9_d1_fc1_d9_d2_to_fc1_d9_dc: Pass
+[info] fc1_d8_d4: Pass
+[info] fc1_d9_d5: Pass
+[info] concat_f_from_fc1_d3-5_to_fc1_dc: Pass
+[info] sh_from_sh_from_batch_norm50_to_fc1_d8-10_13_to_fc1_d8_d0_fc1_d8_d1_fc1_d8_d2_fc1_d8_d3_115: Pass
+[info] concat_f_from_fc1_d8_d3_fc1_d8_d4_fc1_d8_d5_to_fc1_d8_dc: Pass
+[info] concat_f_from_fc1_d9_d3_fc1_d9_d4_fc1_d9_d5_to_fc1_d9_dc: Pass
+[info] concat_f_from_fc1_d6-8_to_fc1_dc: Pass
+[info] fc1_d9_d2: Pass
+[info] arcface_arcface_context_5_to_arcface_context_6_13820: Pass
+[info] fc1_d10_d0: Pass
+[info] fc1_d8_d3: Pass
+[info] fc1_d10_dc: Pass
+[info] fc1_d10_d2: Pass
+[info] arcface_arcface_context_5_to_arcface_context_6_13822: Pass
+[info] arcface_arcface_context_5_to_arcface_context_6_13818: Pass
+[info] fc1_d10_d1: Pass
+[info] arcface_arcface_context_5_to_arcface_context_6_13826: Pass
+[info] arcface_arcface_context_5_to_arcface_context_6_13824: Pass
+[info] arcface_arcface_context_5_to_arcface_context_6_13830: Pass
+[info] arcface_arcface_context_5_to_arcface_context_6_13832: Pass
+[info] concat_f_from_fc1_d10_d0_fc1_d10_d1_fc1_d10_d2_to_fc1_d10_dc: Pass
+[info] arcface_arcface_context_5_to_arcface_context_6_13828: Pass
+[info] arcface_arcface_context_5_to_arcface_context_6_13834: Pass
+[info] sh_from_arcface_arcface_context_5_to_arcface_context_6_13834_to_fc1_d9_d5_sh_from_sh_from_batch_norm50_to_fc1_d8-_13849: Pass
+[info] sh_from_arcface_arcface_context_5_to_arcface_context_6_13834_to_fc1_d8_d4_fc1_d8_d5_sh_from_sh_from_batch_norm50__13848: Pass
+[info] fc1_d10_d3: Pass
+[info] Layers feasibility validated successfully
+[info] Running resources allocation (mapping) flow, time per context: 59m 59s
+
+
+[info] Context:0/0 Iteration 0: Mapping prepost...          
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0  *          *          *          *          *          *          *          *          V       
+ worker1                                                                                                  
+ worker2                                                                                                  
+ worker3                                                                                                  
+
+  00:00
+[info] Context:0/6 Iteration 0: Trying parallel splits...   
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0                                                                                                  
+ worker1                                                                                                  
+ worker2                                                                                                  
+ worker3                                                                                                  
+
+  00:00
+[info] Context:0/6 Iteration 0: Trying parallel splits...   
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0                                                                                                  
+ worker1                                                                                                  
+ worker2                                                                                                  
+ worker3  *          *          *          *          *          *          *          *          V       
+
+  00:00
+[info] Context:0/6 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0  *          *          *          *          *          *          *          *          V       
+ worker1                                                                                                  
+ worker2                                                                                                  
+ worker3  *          *          *          *          *          *          *          *          V       
+
+  00:00
+[info] Context:0/6 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0  *          *          *          *          *          *          *          *          V       
+ worker1  *          *          *          *          *          *          *          *          V       
+ worker2                                                                                                  
+ worker3  *          *          *          *          *          *          *          *          V       
+
+  00:00
+[info] Context:0/6 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0  *          *          *          *          *          *          *          *          V       
+ worker1  *          *          *          *          *          *          *          *          V       
+ worker2                                                                                                  
+ worker3  *          *          *          *          *          *          *          *          V       
+
+  00:01
+[info] Context:0/6 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0  *          *          *          *          *          *          *          *          V       
+ worker1  *          *          *          *          *          *          *          *          V       
+ worker2                                                                                                  
+ worker3  *          *          *          *          *          *          *          *          V       
+
+  00:01
+[info] Context:0/6 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0  *          V          *          *          *          *          *          *          V       
+ worker1  *          *          *          *          *          *          *          *          V       
+ worker2                                                                                                  
+ worker3  *          *          *          *          *          *          *          *          V       
+
+  00:01
+[info] Context:0/6 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0  *          V          V          *          *          *          *          *          V       
+ worker1  *          *          *          *          *          *          *          *          V       
+ worker2                                                                                                  
+ worker3  *          *          *          *          *          *          *          *          V       
+
+  00:01
+[info] Context:0/6 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0  V          V          V          *          *          *          *          *          V       
+ worker1  *          *          *          *          *          *          *          *          V       
+ worker2                                                                                                  
+ worker3  *          *          *          *          *          *          *          *          V       
+
+  00:01
+[info] Context:0/6 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0  V          V          V          *          *          *          *          *          V       
+ worker1  *          *          *          *          *          *          *          *          V       
+ worker2                                                                                                  
+ worker3  V          *          V          *          *          *          *          *          V       
+
+  00:01
+[info] Context:0/6 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0  V          V          V          *          *          *          *          *          V       
+ worker1  *          *          *          *          *          *          *          *          V       
+ worker2                                                                                                  
+ worker3  V          *          V          *          *          *          *          *          V       
+
+  00:01
+[info] Context:0/6 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0  V          V          V          *          *          *          *          *          V       
+ worker1  *          *          *          V          V          *          *          V          V       
+ worker2                                                                                                  
+ worker3  V          *          V          *          *          *          *          *          V       
+
+  00:01
+[info] Context:0/6 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0  V          V          V          *          *          *          *          *          V       
+ worker1  *          *          V          V          V          *          V          V          V       
+ worker2                                                                                                  
+ worker3  V          *          V          *          *          *          *          *          V       
+
+  00:01
+[info] Context:0/6 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0  V          V          V          *          *          *          *          *          V       
+ worker1  *          V          V          V          V          *          V          V          V       
+ worker2                                                                                                  
+ worker3  V          *          V          *          *          *          *          *          V       
+
+  00:01
+[info] Context:0/6 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0  V          V          V          *          *          V          *          *          V       
+ worker1  *          V          V          V          V          *          V          V          V       
+ worker2                                                                                                  
+ worker3  V          *          V          *          *          *          *          *          V       
+
+  00:01
+[info] Context:0/6 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0  V          V          V          V          V          V          *          *          V       
+ worker1  *          V          V          V          V          *          V          V          V       
+ worker2                                                                                                  
+ worker3  V          *          V          *          *          *          *          *          V       
+
+  00:01
+[info] Context:0/6 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0  V          V          V          V          V          V          *          *          V       
+ worker1  V          V          V          V          V          *          V          V          V       
+ worker2                                                                                                  
+ worker3  V          *          V          *          *          *          *          *          V       
+
+  00:01
+[info] Context:0/6 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0  V          V          V          V          V          V          *          *          V       
+ worker1  V          V          V          V          V          *          V          V          V       
+ worker2                                                                                                  
+ worker3  V          *          V          *          *          *          *          *          V       
+
+  00:01
+[info] Context:0/6 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0  V          V          V          V          V          V          *          *          V       
+ worker1  V          V          V          V          V          *          V          V          V       
+ worker2                                                                                                  
+ worker3  V          *          V          *          *          *          *          *          V       
+
+  00:01
+[info] Context:0/6 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0  V          V          V          V          V          V          *          *          V       
+ worker1  V          V          V          V          V          *          V          V          V       
+ worker2                                                                                                  
+ worker3  V          *          V          *          *          *          *          *          V       
+
+  00:01
+[info] Context:0/6 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0  V          V          V          V          V          V          *          *          V       
+ worker1  V          V          V          V          V          *          V          V          V       
+ worker2                                                                                                  
+ worker3  V          *          V          *          *          *          *          *          V       
+
+  00:01
+[info] Context:0/6 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0  V          V          V          V          V          V          *          *          V       
+ worker1  V          V          V          V          V          *          V          V          V       
+ worker2                                                                                                  
+ worker3  V          *          V          *          *          *          *          *          V       
+
+  00:01
+[info] Context:0/6 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0  V          V          V          V          V          V          *          *          V       
+ worker1  V          V          V          V          V          *          V          V          V       
+ worker2                                                                                                  
+ worker3  V          *          V          *          *          *          *          *          V       
+
+  00:01
+[info] Context:0/6 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0  V          V          V          V          V          V          *          *          V       
+ worker1  V          V          V          V          V          *          V          V          V       
+ worker2  *          *          *          *          *          *          *          *          V       
+ worker3  V          *          V          *          *          *          *          *          V       
+
+  00:01
+[info] Context:0/6 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0  V          V          V          V          V          V          *          *          V       
+ worker1  V          V          V          V          V          *          V          V          V       
+ worker2  *          *          *          *          *          *          *          *          V       
+ worker3  V          *          V          *          *          *          *          *          V       
+
+  00:01
+[info] Context:0/6 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0  V          V          V          V          V          V          *          *          V       
+ worker1  V          V          V          V          V          *          V          V          V       
+ worker2  V          *          *          *          *          *          *          V          V       
+ worker3  V          *          V          *          *          *          *          *          V       
+
+  00:01
+[info] Context:0/6 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0  V          V          V          V          V          V          *          *          V       
+ worker1  V          V          V          V          V          *          V          V          V       
+ worker2  V          V          *          *          *          *          V          V          V       
+ worker3  V          *          V          *          *          *          *          *          V       
+
+  00:01
+[info] Context:0/6 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0  V          V          V          V          V          V          *          *          V       
+ worker1  V          V          V          V          V          *          V          V          V       
+ worker2  V          V          *          *          *          *          V          V          V       
+ worker3  V          *          V          *          *          *          *          *          V       
+
+  00:01
+[info] Context:0/6 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0  V          V          V          V          V          V          *          *          V       
+ worker1  V          V          V          V          V          *          V          V          V       
+ worker2  V          V          *          *          *          *          V          V          V       
+ worker3  V          *          V          *          *          *          *          *          V       
+
+  00:01
+[info] Context:0/6 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0  V          V          V          V          V          V          *          *          V       
+ worker1  V          V          V          V          V          *          V          V          V       
+ worker2  V          V          *          *          *          V          V          V          V       
+ worker3  V          *          V          *          *          *          *          *          V       
+
+  00:01
+[info] Context:0/6 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0  V          V          V          V          V          V          V          *          V       
+ worker1  V          V          V          V          V          *          V          V          V       
+ worker2  V          V          *          *          *          V          V          V          V       
+ worker3  V          *          V          *          *          *          *          *          V       
+
+  00:02
+[info] Context:0/6 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0  V          V          V          V          V          V          V          *          V       
+ worker1  V          V          V          V          V          *          V          V          V       
+ worker2  V          V          *          *          *          V          V          V          V       
+ worker3  V          *          V          V          V          *          *          *          V       
+
+  00:02
+[info] Context:0/6 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0  V          V          V          V          V          V          V          *          V       
+ worker1  V          V          V          V          V          V          V          V          V       
+ worker2  V          V          *          *          *          V          V          V          V       
+ worker3  V          *          V          V          V          *          *          *          V       
+
+  00:02
+[info] Context:0/6 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0  V          V          V          V          V          V          V          *          V       
+ worker1  V          V          V          V          V          V          V          V          V       
+ worker2  V          V          *          V          *          V          V          V          V       
+ worker3  V          *          V          V          V          *          *          *          V       
+
+  00:02
+[info] Context:0/6 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0  V          V          V          V          V          V          V          *          V       
+ worker1  V          V          V          V          V          V          V          V          V       
+ worker2  V          V          *          V          *          V          V          V          V       
+ worker3  V          *          V          V          V          *          V          *          V       
+
+  00:02
+[info] Context:0/6 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0  V          V          V          V          V          V          V          *          V       
+ worker1  V          V          V          V          V          V          V          V          V       
+ worker2  V          V          V          V          *          V          V          V          V       
+ worker3  V          *          V          V          V          *          V          *          V       
+
+  00:03
+[info] Context:0/6 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0  V          V          V          V          V          V          V          *          V       
+ worker1  V          V          V          V          V          V          V          V          V       
+ worker2  V          V          V          V          V          V          V          V          V       
+ worker3  V          *          V          V          V          *          V          *          V       
+
+  00:03
+
+
+[info] Context:1/6 Iteration 0: Trying parallel splits...   
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0                                                                                                  
+ worker1                                                                                                  
+ worker2                                                                                                  
+ worker3                                                                                                  
+
+  00:04
+[info] Context:1/6 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0  *          *          *          *          *          *          *          *          V       
+ worker1                                                                                                  
+ worker2                                                                                                  
+ worker3                                                                                                  
+
+  00:04
+[info] Context:1/6 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0  *          *          *          *          *          *          *          *          V       
+ worker1                                                                                                  
+ worker2  *          *          *          *          *          *          *          *          V       
+ worker3                                                                                                  
+
+  00:04
+[info] Context:1/6 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0  *          *          *          *          *          *          *          *          V       
+ worker1                                                                                                  
+ worker2  *          *          *          *          *          *          *          *          V       
+ worker3                                                                                                  
+
+  00:04
+[info] Context:1/6 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0  *          *          *          *          *          V          V          *          V       
+ worker1                                                                                                  
+ worker2  *          *          *          *          *          *          *          *          V       
+ worker3                                                                                                  
+
+  00:04
+[info] Context:1/6 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0  *          *          *          *          *          V          V          *          V       
+ worker1                                                                                                  
+ worker2  *          *          *          *          *          *          *          *          V       
+ worker3                                                                                                  
+
+  00:04
+[info] Context:1/6 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0  *          *          *          V          *          V          V          *          V       
+ worker1                                                                                                  
+ worker2  *          *          *          *          *          *          *          *          V       
+ worker3                                                                                                  
+
+  00:05
+[info] Context:1/6 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0  *          *          *          V          *          V          V          *          V       
+ worker1                                                                                                  
+ worker2  *          *          *          *          *          *          *          *          V       
+ worker3                                                                                                  
+
+  00:05
+[info] Context:1/6 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0  V          *          *          V          *          V          V          *          V       
+ worker1                                                                                                  
+ worker2  *          *          *          *          *          *          *          *          V       
+ worker3                                                                                                  
+
+  00:05
+[info] Context:1/6 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0  V          *          *          V          *          V          V          *          V       
+ worker1  *          *          *          *          *          *          *          *          V       
+ worker2  *          *          *          *          *          *          *          *          V       
+ worker3                                                                                                  
+
+  00:05
+[info] Context:1/6 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0  V          *          *          V          *          V          V          *          V       
+ worker1  *          *          *          *          *          *          *          *          V       
+ worker2  *          *          *          *          *          *          *          *          V       
+ worker3                                                                                                  
+
+  00:05
+[info] Context:1/6 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0  V          *          *          V          *          V          V          *          V       
+ worker1  *          *          *          *          *          *          *          V          V       
+ worker2  *          *          *          *          *          *          *          *          V       
+ worker3                                                                                                  
+
+  00:05
+[info] Context:1/6 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0  V          *          *          V          *          V          V          *          V       
+ worker1  *          *          *          *          V          *          *          V          V       
+ worker2  *          *          *          *          *          *          *          *          V       
+ worker3                                                                                                  
+
+  00:05
+[info] Context:1/6 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0  V          *          *          V          *          V          V          *          V       
+ worker1  *          *          V          *          V          *          *          V          V       
+ worker2  *          *          *          *          *          *          *          *          V       
+ worker3                                                                                                  
+
+  00:05
+[info] Context:1/6 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0  V          *          *          V          *          V          V          *          V       
+ worker1  *          *          V          *          V          *          V          V          V       
+ worker2  *          *          *          *          *          *          *          *          V       
+ worker3                                                                                                  
+
+  00:05
+[info] Context:1/6 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0  V          *          V          V          *          V          V          *          V       
+ worker1  *          *          V          *          V          *          V          V          V       
+ worker2  *          *          *          *          *          *          *          *          V       
+ worker3                                                                                                  
+
+  00:05
+[info] Context:1/6 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0  V          *          V          V          *          V          V          *          V       
+ worker1  *          *          V          *          V          *          V          V          V       
+ worker2  *          *          *          *          *          *          *          *          V       
+ worker3  *          *          *          *          *          *          *          *          V       
+
+  00:05
+[info] Context:1/6 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0  V          *          V          V          *          V          V          *          V       
+ worker1  *          *          V          *          V          *          V          V          V       
+ worker2  *          *          *          *          *          *          *          *          V       
+ worker3  *          *          *          *          *          *          *          *          V       
+
+  00:06
+[info] Context:1/6 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0  V          *          V          V          *          V          V          *          V       
+ worker1  *          *          V          *          V          *          V          V          V       
+ worker2  *          *          *          *          *          *          *          *          V       
+ worker3  *          *          *          *          *          *          V          *          V       
+
+  00:06
+[info] Context:1/6 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0  V          *          V          V          *          V          V          *          V       
+ worker1  *          *          V          *          V          *          V          V          V       
+ worker2  *          *          *          *          *          *          *          *          V       
+ worker3  V          *          *          V          *          *          V          *          V       
+
+  00:06
+[info] Context:1/6 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0  V          *          V          V          *          V          V          *          V       
+ worker1  *          *          V          *          V          *          V          V          V       
+ worker2  *          *          *          *          *          *          *          *          V       
+ worker3  V          *          V          V          V          *          V          V          V       
+
+  00:06
+[info] Context:1/6 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0  V          *          V          V          *          V          V          *          V       
+ worker1  *          *          V          *          V          *          V          V          V       
+ worker2  *          *          *          *          *          *          *          *          V       
+ worker3  V          V          V          V          V          *          V          V          V       
+
+  00:06
+[info] Context:1/6 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0  V          *          V          V          *          V          V          *          V       
+ worker1  *          *          V          *          V          *          V          V          V       
+ worker2  *          *          *          *          *          *          *          *          V       
+ worker3  V          V          V          V          V          *          V          V          V       
+
+  00:06
+[info] Context:1/6 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0  V          *          V          V          *          V          V          *          V       
+ worker1  *          *          V          *          V          *          V          V          V       
+ worker2  *          *          *          *          *          *          *          *          V       
+ worker3  V          V          V          V          V          *          V          V          V       
+
+  00:06
+[info] Context:1/6 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0  V          *          V          V          *          V          V          *          V       
+ worker1  *          *          V          *          V          *          V          V          V       
+ worker2  *          *          *          *          *          *          *          *          V       
+ worker3  V          V          V          V          V          *          V          V          V       
+
+  00:06
+[info] Context:1/6 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0  V          *          V          V          *          V          V          *          V       
+ worker1  *          *          V          *          V          V          V          V          V       
+ worker2  *          *          *          *          *          *          *          *          V       
+ worker3  V          V          V          V          V          *          V          V          V       
+
+  00:06
+[info] Context:1/6 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0  V          *          V          V          V          V          V          *          V       
+ worker1  *          *          V          *          V          V          V          V          V       
+ worker2  *          *          *          *          *          *          *          *          V       
+ worker3  V          V          V          V          V          *          V          V          V       
+
+  00:06
+[info] Context:1/6 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0  V          *          V          V          V          V          V          V          V       
+ worker1  *          *          V          *          V          V          V          V          V       
+ worker2  *          *          *          *          *          *          *          *          V       
+ worker3  V          V          V          V          V          *          V          V          V       
+
+  00:06
+[info] Context:1/6 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0  V          *          V          V          V          V          V          V          V       
+ worker1  V          *          V          *          V          V          V          V          V       
+ worker2  *          *          *          *          *          *          *          *          V       
+ worker3  V          V          V          V          V          *          V          V          V       
+
+  00:07
+[info] Context:1/6 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0  V          *          V          V          V          V          V          V          V       
+ worker1  V          *          V          V          V          V          V          V          V       
+ worker2  *          *          *          *          *          *          *          *          V       
+ worker3  V          V          V          V          V          *          V          V          V       
+
+  00:07
+[info] Context:1/6 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0  V          *          V          V          V          V          V          V          V       
+ worker1  V          *          V          V          V          V          V          V          V       
+ worker2  *          *          *          *          *          *          *          *          V       
+ worker3  V          V          V          V          V          V          V          V          V       
+
+  00:08
+[info] Context:1/6 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0  V          V          V          V          V          V          V          V          V       
+ worker1  V          *          V          V          V          V          V          V          V       
+ worker2  *          *          *          *          *          *          *          *          V       
+ worker3  V          V          V          V          V          V          V          V          V       
+
+  00:14
+
+
+[info] Context:2/6 Iteration 0: Trying parallel splits...   
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0                                                                                                  
+ worker1                                                                                                  
+ worker2                                                                                                  
+ worker3                                                                                                  
+
+  00:14
+[info] Context:2/6 Iteration 0: Trying parallel splits...   
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0                                                                                                  
+ worker1  *          *          *          *          *          *          *          *          V       
+ worker2                                                                                                  
+ worker3                                                                                                  
+
+  00:14
+[info] Context:2/6 Iteration 0: Trying parallel splits...   
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0                                                                                                  
+ worker1  *          *          *          *          *          *          *          *          V       
+ worker2                                                                                                  
+ worker3  *          *          *          *          *          *          *          *          V       
+
+  00:14
+[info] Context:2/6 Iteration 0: Trying parallel splits...   
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0                                                                                                  
+ worker1  *          *          *          *          *          *          *          *          V       
+ worker2  *          *          *          *          *          *          *          *          V       
+ worker3  *          *          *          *          *          *          *          *          V       
+
+  00:15
+[info] Context:2/6 Iteration 0: Trying parallel splits...   
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0                                                                                                  
+ worker1  *          *          *          *          *          *          *          *          V       
+ worker2  *          *          *          *          *          *          *          *          V       
+ worker3  *          *          *          *          *          *          *          *          V       
+
+  00:15
+[info] Context:2/6 Iteration 0: Trying parallel splits...   
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0                                                                                                  
+ worker1  *          V          *          *          *          *          *          *          V       
+ worker2  *          *          *          *          *          *          *          *          V       
+ worker3  *          *          *          *          *          *          *          *          V       
+
+  00:15
+[info] Context:2/6 Iteration 0: Trying parallel splits...   
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0                                                                                                  
+ worker1  *          V          *          V          *          *          *          *          V       
+ worker2  *          *          *          *          *          *          *          *          V       
+ worker3  *          *          *          *          *          *          *          *          V       
+
+  00:15
+[info] Context:2/6 Iteration 0: Trying parallel splits...   
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0                                                                                                  
+ worker1  *          V          *          V          *          *          V          *          V       
+ worker2  *          *          *          *          *          *          *          *          V       
+ worker3  *          *          *          *          *          *          *          *          V       
+
+  00:15
+[info] Context:2/6 Iteration 0: Trying parallel splits...   
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0                                                                                                  
+ worker1  *          V          *          V          *          *          V          *          V       
+ worker2  *          *          *          *          *          *          *          *          V       
+ worker3  *          *          *          *          *          *          *          *          V       
+
+  00:15
+[info] Context:2/6 Iteration 0: Trying parallel splits...   
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0                                                                                                  
+ worker1  *          V          *          V          *          *          V          *          V       
+ worker2  *          *          *          *          *          *          *          *          V       
+ worker3  V          *          *          *          *          *          *          *          V       
+
+  00:15
+[info] Context:2/6 Iteration 0: Trying parallel splits...   
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0                                                                                                  
+ worker1  *          V          *          V          *          *          V          *          V       
+ worker2  *          *          *          *          *          *          *          *          V       
+ worker3  V          V          *          *          *          *          *          *          V       
+
+  00:15
+[info] Context:2/6 Iteration 0: Trying parallel splits...   
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0                                                                                                  
+ worker1  *          V          *          V          *          *          V          *          V       
+ worker2  *          *          *          *          *          *          *          *          V       
+ worker3  V          V          *          *          *          *          V          *          V       
+
+  00:15
+[info] Context:2/6 Iteration 0: Trying parallel splits...   
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0                                                                                                  
+ worker1  *          V          *          V          *          *          V          *          V       
+ worker2  *          *          *          *          *          *          *          *          V       
+ worker3  V          V          *          *          *          V          V          *          V       
+
+  00:15
+[info] Context:2/6 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0  *          *          *          *          *          *          *          *          V       
+ worker1  *          V          *          V          *          *          V          *          V       
+ worker2  *          *          *          *          *          *          *          *          V       
+ worker3  V          V          *          *          *          V          V          *          V       
+
+  00:15
+[info] Context:2/6 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0  *          *          *          *          *          *          *          *          V       
+ worker1  *          V          *          V          *          *          V          *          V       
+ worker2  *          *          *          *          *          *          *          *          V       
+ worker3  V          V          *          *          *          V          V          *          V       
+
+  00:17
+[info] Context:2/6 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0  *          *          *          *          *          *          *          *          V       
+ worker1  *          V          *          V          *          *          V          *          V       
+ worker2  *          *          *          *          V          *          *          *          V       
+ worker3  V          V          *          *          *          V          V          *          V       
+
+  00:17
+[info] Context:2/6 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0  *          *          *          *          *          *          *          *          V       
+ worker1  *          V          *          V          *          *          V          *          V       
+ worker2  *          *          *          V          V          *          *          *          V       
+ worker3  V          V          *          *          *          V          V          *          V       
+
+  00:17
+[info] Context:2/6 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0  *          *          *          *          *          *          *          *          V       
+ worker1  *          V          *          V          *          *          V          *          V       
+ worker2  *          *          V          V          V          *          *          *          V       
+ worker3  V          V          *          *          *          V          V          *          V       
+
+  00:17
+[info] Context:2/6 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0  *          *          *          *          *          *          *          *          V       
+ worker1  *          V          *          V          *          *          V          *          V       
+ worker2  *          *          V          V          V          *          *          *          V       
+ worker3  V          V          *          *          *          V          V          *          V       
+
+  00:17
+[info] Context:2/6 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0  *          *          *          *          *          *          *          *          V       
+ worker1  *          V          *          V          *          *          V          *          V       
+ worker2  *          *          V          V          V          *          *          *          V       
+ worker3  V          V          *          *          *          V          V          *          V       
+
+  00:17
+[info] Context:2/6 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0  *          *          *          *          *          *          V          *          V       
+ worker1  *          V          *          V          *          *          V          *          V       
+ worker2  *          *          V          V          V          *          *          *          V       
+ worker3  V          V          *          *          *          V          V          *          V       
+
+  00:17
+[info] Context:2/6 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0  *          *          *          V          *          V          V          V          V       
+ worker1  *          V          *          V          *          *          V          *          V       
+ worker2  *          *          V          V          V          *          *          *          V       
+ worker3  V          V          *          *          *          V          V          *          V       
+
+  00:17
+[info] Context:2/6 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0  *          *          *          V          *          V          V          V          V       
+ worker1  *          V          *          V          *          *          V          *          V       
+ worker2  *          *          V          V          V          *          *          *          V       
+ worker3  V          V          *          *          *          V          V          *          V       
+
+  00:17
+[info] Context:2/6 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0  *          *          *          V          *          V          V          V          V       
+ worker1  *          V          *          V          *          *          V          *          V       
+ worker2  V          *          V          V          V          *          V          *          V       
+ worker3  V          V          *          *          *          V          V          *          V       
+
+  00:17
+[info] Context:2/6 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0  *          *          *          V          *          V          V          V          V       
+ worker1  *          V          *          V          *          *          V          V          V       
+ worker2  V          *          V          V          V          *          V          *          V       
+ worker3  V          V          *          *          *          V          V          *          V       
+
+  00:17
+[info] Context:2/6 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0  *          *          *          V          *          V          V          V          V       
+ worker1  *          V          *          V          *          *          V          V          V       
+ worker2  V          V          V          V          V          *          V          *          V       
+ worker3  V          V          *          *          *          V          V          *          V       
+
+  00:17
+[info] Context:2/6 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0  *          *          *          V          *          V          V          V          V       
+ worker1  *          V          *          V          *          *          V          V          V       
+ worker2  V          V          V          V          V          *          V          *          V       
+ worker3  V          V          *          *          *          V          V          *          V       
+
+  00:17
+[info] Context:2/6 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0  *          *          *          V          *          V          V          V          V       
+ worker1  *          V          *          V          *          *          V          V          V       
+ worker2  V          V          V          V          V          *          V          *          V       
+ worker3  V          V          *          *          *          V          V          *          V       
+
+  00:17
+[info] Context:2/6 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0  *          *          *          V          *          V          V          V          V       
+ worker1  *          V          *          V          *          *          V          V          V       
+ worker2  V          V          V          V          V          *          V          *          V       
+ worker3  V          V          *          V          *          V          V          V          V       
+
+  00:17
+[info] Context:2/6 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0  *          *          *          V          *          V          V          V          V       
+ worker1  *          V          *          V          *          *          V          V          V       
+ worker2  V          V          V          V          V          *          V          *          V       
+ worker3  V          V          *          V          V          V          V          V          V       
+
+  00:17
+[info] Context:2/6 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0  *          *          *          V          *          V          V          V          V       
+ worker1  V          V          *          V          *          *          V          V          V       
+ worker2  V          V          V          V          V          *          V          *          V       
+ worker3  V          V          *          V          V          V          V          V          V       
+
+  00:17
+[info] Context:2/6 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0  *          V          *          V          *          V          V          V          V       
+ worker1  V          V          *          V          *          *          V          V          V       
+ worker2  V          V          V          V          V          *          V          *          V       
+ worker3  V          V          *          V          V          V          V          V          V       
+
+  00:18
+[info] Context:2/6 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0  V          V          *          V          *          V          V          V          V       
+ worker1  V          V          *          V          *          *          V          V          V       
+ worker2  V          V          V          V          V          *          V          *          V       
+ worker3  V          V          *          V          V          V          V          V          V       
+
+  00:18
+[info] Context:2/6 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0  V          V          *          V          V          V          V          V          V       
+ worker1  V          V          *          V          *          *          V          V          V       
+ worker2  V          V          V          V          V          *          V          *          V       
+ worker3  V          V          *          V          V          V          V          V          V       
+
+  00:18
+[info] Context:2/6 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0  V          V          *          V          V          V          V          V          V       
+ worker1  V          V          *          V          *          *          V          V          V       
+ worker2  V          V          V          V          V          *          V          *          V       
+ worker3  V          V          V          V          V          V          V          V          V       
+
+  00:19
+[info] Context:2/6 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0  V          V          V          V          V          V          V          V          V       
+ worker1  V          V          *          V          *          *          V          V          V       
+ worker2  V          V          V          V          V          *          V          *          V       
+ worker3  V          V          V          V          V          V          V          V          V       
+
+  00:19
+[info] Context:2/6 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0  V          V          V          V          V          V          V          V          V       
+ worker1  V          V          *          V          V          *          V          V          V       
+ worker2  V          V          V          V          V          *          V          *          V       
+ worker3  V          V          V          V          V          V          V          V          V       
+
+  00:20
+[info] Context:2/6 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0  V          V          V          V          V          V          V          V          V       
+ worker1  V          V          V          V          V          *          V          V          V       
+ worker2  V          V          V          V          V          *          V          *          V       
+ worker3  V          V          V          V          V          V          V          V          V       
+
+  00:21
+[info] Context:2/6 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0  V          V          V          V          V          V          V          V          V       
+ worker1  V          V          V          V          V          *          V          V          V       
+ worker2  V          V          V          V          V          V          V          *          V       
+ worker3  V          V          V          V          V          V          V          V          V       
+
+  00:21
+[info] Context:2/6 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0  V          V          V          V          V          V          V          V          V       
+ worker1  V          V          V          V          V          *          V          V          V       
+ worker2  V          V          V          V          V          V          V          V          V       
+ worker3  V          V          V          V          V          V          V          V          V       
+
+  00:23
+
+
+[info] Context:3/6 Iteration 0: Trying parallel splits...   
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0                                                                                                  
+ worker1                                                                                                  
+ worker2                                                                                                  
+ worker3                                                                                                  
+
+  00:23
+[info] Context:3/6 Iteration 0: Trying parallel splits...   
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0                                                                                                  
+ worker1                                                                                                  
+ worker2  *          *          *          *          *          *          *          *          V       
+ worker3                                                                                                  
+
+  00:23
+[info] Context:3/6 Iteration 0: Trying parallel splits...   
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0                                                                                                  
+ worker1  *          *          *          *          *          *          *          *          V       
+ worker2  *          *          *          *          *          *          *          *          V       
+ worker3                                                                                                  
+
+  00:23
+[info] Context:3/6 Iteration 0: Trying parallel splits...   
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0                                                                                                  
+ worker1  *          *          *          *          *          *          *          *          V       
+ worker2  *          *          *          *          *          *          *          *          V       
+ worker3                                                                                                  
+
+  00:23
+[info] Context:3/6 Iteration 0: Trying parallel splits...   
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0                                                                                                  
+ worker1  *          *          *          *          *          *          *          *          V       
+ worker2  *          *          *          *          *          *          *          *          V       
+ worker3  *          *          *          *          *          *          *          *          V       
+
+  00:23
+[info] Context:3/6 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0  *          *          *          *          *          *          *          *          V       
+ worker1  *          *          *          *          *          *          *          *          V       
+ worker2  *          *          *          *          *          *          *          *          V       
+ worker3  *          *          *          *          *          *          *          *          V       
+
+  00:24
+[info] Context:3/6 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0  *          V          *          *          *          *          *          *          V       
+ worker1  *          *          *          *          *          *          *          *          V       
+ worker2  *          *          *          *          *          *          *          *          V       
+ worker3  *          *          *          *          *          *          *          *          V       
+
+  00:24
+[info] Context:3/6 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0  *          V          *          *          *          *          *          *          V       
+ worker1  *          *          *          *          *          *          *          *          V       
+ worker2  *          *          *          *          *          *          *          *          V       
+ worker3  *          *          *          *          *          *          *          *          V       
+
+  00:24
+[info] Context:3/6 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0  *          V          *          *          *          *          *          *          V       
+ worker1  *          *          *          *          *          *          *          *          V       
+ worker2  V          *          *          *          *          *          *          *          V       
+ worker3  *          *          *          *          *          *          *          *          V       
+
+  00:24
+[info] Context:3/6 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0  *          V          *          *          *          *          *          *          V       
+ worker1  *          *          *          *          *          *          *          *          V       
+ worker2  V          *          *          *          *          V          *          *          V       
+ worker3  *          *          *          *          *          *          *          *          V       
+
+  00:24
+[info] Context:3/6 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0  *          V          *          *          *          *          *          *          V       
+ worker1  *          *          *          *          *          *          *          *          V       
+ worker2  V          *          *          *          *          V          *          V          V       
+ worker3  *          *          *          *          *          *          *          *          V       
+
+  00:24
+[info] Context:3/6 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0  *          V          *          *          *          *          *          *          V       
+ worker1  *          *          *          *          *          *          *          *          V       
+ worker2  V          *          *          *          *          V          *          V          V       
+ worker3  *          *          *          *          *          *          *          *          V       
+
+  00:24
+[info] Context:3/6 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0  *          V          *          *          *          *          *          *          V       
+ worker1  *          *          *          *          *          *          *          *          V       
+ worker2  V          *          *          *          *          V          *          V          V       
+ worker3  *          *          *          *          *          *          *          *          V       
+
+  00:24
+[info] Context:3/6 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0  *          V          *          *          *          *          *          *          V       
+ worker1  V          *          *          *          *          *          *          *          V       
+ worker2  V          *          *          *          *          V          *          V          V       
+ worker3  *          *          *          *          *          *          *          *          V       
+
+  00:24
+[info] Context:3/6 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0  *          V          *          *          *          *          *          *          V       
+ worker1  V          *          *          *          *          *          *          V          V       
+ worker2  V          *          *          *          *          V          *          V          V       
+ worker3  *          *          *          *          *          *          *          *          V       
+
+  00:24
+[info] Context:3/6 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0  *          V          *          *          *          *          *          *          V       
+ worker1  V          *          *          *          *          *          V          V          V       
+ worker2  V          *          *          *          *          V          *          V          V       
+ worker3  *          *          *          *          *          *          *          *          V       
+
+  00:24
+[info] Context:3/6 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0  *          V          *          *          *          *          *          *          V       
+ worker1  V          *          *          V          *          *          V          V          V       
+ worker2  V          *          *          *          *          V          *          V          V       
+ worker3  *          *          *          *          *          *          *          *          V       
+
+  00:24
+[info] Context:3/6 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0  *          V          *          *          *          *          *          *          V       
+ worker1  V          *          *          V          *          *          V          V          V       
+ worker2  V          *          *          *          *          V          *          V          V       
+ worker3  *          *          *          *          *          *          *          *          V       
+
+  00:24
+[info] Context:3/6 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0  *          V          *          *          *          *          *          *          V       
+ worker1  V          *          *          V          *          *          V          V          V       
+ worker2  V          *          *          *          *          V          *          V          V       
+ worker3  *          *          *          *          *          *          *          *          V       
+
+  00:24
+[info] Context:3/6 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0  *          V          *          *          *          *          *          *          V       
+ worker1  V          *          *          V          *          *          V          V          V       
+ worker2  V          *          *          *          *          V          *          V          V       
+ worker3  *          *          *          *          *          *          *          *          V       
+
+  00:24
+[info] Context:3/6 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0  *          V          *          *          *          *          *          *          V       
+ worker1  V          *          *          V          *          *          V          V          V       
+ worker2  V          *          *          *          *          V          *          V          V       
+ worker3  *          *          *          *          *          *          *          *          V       
+
+  00:24
+[info] Context:3/6 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0  *          V          *          *          *          *          *          *          V       
+ worker1  V          *          *          V          *          *          V          V          V       
+ worker2  V          *          *          *          *          V          *          V          V       
+ worker3  *          *          *          *          *          *          *          *          V       
+
+  00:24
+[info] Context:3/6 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0  *          V          *          *          *          *          *          *          V       
+ worker1  V          *          *          V          *          *          V          V          V       
+ worker2  V          *          *          *          *          V          *          V          V       
+ worker3  V          V          *          V          *          *          V          V          V       
+
+  00:24
+[info] Context:3/6 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0  *          V          *          *          *          *          *          *          V       
+ worker1  V          *          *          V          *          *          V          V          V       
+ worker2  V          *          V          *          *          V          *          V          V       
+ worker3  V          V          *          V          *          *          V          V          V       
+
+  00:24
+[info] Context:3/6 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0  *          V          *          *          *          *          *          *          V       
+ worker1  V          *          *          V          V          *          V          V          V       
+ worker2  V          *          V          *          *          V          *          V          V       
+ worker3  V          V          *          V          *          *          V          V          V       
+
+  00:24
+[info] Context:3/6 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0  *          V          V          *          V          *          *          *          V       
+ worker1  V          *          *          V          V          *          V          V          V       
+ worker2  V          *          V          *          *          V          *          V          V       
+ worker3  V          V          *          V          *          *          V          V          V       
+
+  00:24
+[info] Context:3/6 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0  *          V          V          *          V          *          *          *          V       
+ worker1  V          *          *          V          V          *          V          V          V       
+ worker2  V          *          V          *          *          V          V          V          V       
+ worker3  V          V          *          V          *          *          V          V          V       
+
+  00:26
+[info] Context:3/6 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0  *          V          V          *          V          *          *          *          V       
+ worker1  V          *          *          V          V          *          V          V          V       
+ worker2  V          V          V          *          *          V          V          V          V       
+ worker3  V          V          *          V          *          *          V          V          V       
+
+  00:27
+[info] Context:3/6 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0  *          V          V          *          V          *          *          *          V       
+ worker1  V          *          *          V          V          V          V          V          V       
+ worker2  V          V          V          *          *          V          V          V          V       
+ worker3  V          V          *          V          *          *          V          V          V       
+
+  00:27
+[info] Context:3/6 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0  *          V          V          *          V          *          *          *          V       
+ worker1  V          *          *          V          V          V          V          V          V       
+ worker2  V          V          V          *          V          V          V          V          V       
+ worker3  V          V          *          V          *          *          V          V          V       
+
+  00:27
+[info] Context:3/6 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0  *          V          V          *          V          *          *          *          V       
+ worker1  V          *          *          V          V          V          V          V          V       
+ worker2  V          V          V          *          V          V          V          V          V       
+ worker3  V          V          *          V          *          V          V          V          V       
+
+  00:27
+[info] Context:3/6 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0  *          V          V          *          V          *          *          *          V       
+ worker1  V          *          V          V          V          V          V          V          V       
+ worker2  V          V          V          *          V          V          V          V          V       
+ worker3  V          V          *          V          *          V          V          V          V       
+
+  00:27
+[info] Context:3/6 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0  *          V          V          *          V          *          *          *          V       
+ worker1  V          V          V          V          V          V          V          V          V       
+ worker2  V          V          V          *          V          V          V          V          V       
+ worker3  V          V          *          V          *          V          V          V          V       
+
+  00:27
+[info] Context:3/6 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0  *          V          V          *          V          *          *          *          V       
+ worker1  V          V          V          V          V          V          V          V          V       
+ worker2  V          V          V          V          V          V          V          V          V       
+ worker3  V          V          *          V          *          V          V          V          V       
+
+  00:27
+[info] Context:3/6 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0  V          V          V          *          V          *          *          *          V       
+ worker1  V          V          V          V          V          V          V          V          V       
+ worker2  V          V          V          V          V          V          V          V          V       
+ worker3  V          V          *          V          *          V          V          V          V       
+
+  00:27
+[info] Context:3/6 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0  V          V          V          *          V          *          *          *          V       
+ worker1  V          V          V          V          V          V          V          V          V       
+ worker2  V          V          V          V          V          V          V          V          V       
+ worker3  V          V          *          V          V          V          V          V          V       
+
+  00:27
+[info] Context:3/6 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0  V          V          V          *          V          *          *          V          V       
+ worker1  V          V          V          V          V          V          V          V          V       
+ worker2  V          V          V          V          V          V          V          V          V       
+ worker3  V          V          *          V          V          V          V          V          V       
+
+  00:28
+[info] Context:3/6 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0  V          V          V          *          V          *          V          V          V       
+ worker1  V          V          V          V          V          V          V          V          V       
+ worker2  V          V          V          V          V          V          V          V          V       
+ worker3  V          V          *          V          V          V          V          V          V       
+
+  00:30
+[info] Context:3/6 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0  V          V          V          *          V          *          V          V          V       
+ worker1  V          V          V          V          V          V          V          V          V       
+ worker2  V          V          V          V          V          V          V          V          V       
+ worker3  V          V          V          V          V          V          V          V          V       
+
+  00:30
+[info] Context:3/6 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0  V          V          V          V          V          *          V          V          V       
+ worker1  V          V          V          V          V          V          V          V          V       
+ worker2  V          V          V          V          V          V          V          V          V       
+ worker3  V          V          V          V          V          V          V          V          V       
+
+  00:31
+
+
+[info] Context:4/6 Iteration 0: Trying parallel splits...   
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0                                                                                                  
+ worker1                                                                                                  
+ worker2                                                                                                  
+ worker3                                                                                                  
+
+  00:35
+[info] Context:4/6 Iteration 0: Trying parallel splits...   
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0                                                                                                  
+ worker1  *          *          *          *          *          *          *          *          V       
+ worker2                                                                                                  
+ worker3                                                                                                  
+
+  00:36
+[info] Context:4/6 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0  *          *          *          *          *          *          *          *          V       
+ worker1  *          *          *          *          *          *          *          *          V       
+ worker2                                                                                                  
+ worker3                                                                                                  
+
+  00:36
+[info] Context:4/6 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0  *          *          *          *          *          *          *          *          V       
+ worker1  *          *          *          *          *          *          *          *          V       
+ worker2                                                                                                  
+ worker3                                                                                                  
+
+  00:36
+[info] Context:4/6 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0  *          *          *          *          *          *          *          *          V       
+ worker1  *          *          *          *          *          *          *          *          V       
+ worker2                                                                                                  
+ worker3                                                                                                  
+
+  00:36
+[info] Context:4/6 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0  *          *          *          *          *          *          *          *          V       
+ worker1  *          *          *          *          *          *          *          *          V       
+ worker2  *          *          *          *          *          *          *          *          V       
+ worker3                                                                                                  
+
+  00:36
+[info] Context:4/6 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0  *          *          *          *          *          V          *          V          V       
+ worker1  *          *          *          *          *          *          *          *          V       
+ worker2  *          *          *          *          *          *          *          *          V       
+ worker3                                                                                                  
+
+  00:36
+[info] Context:4/6 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0  *          *          V          *          *          V          *          V          V       
+ worker1  *          *          *          *          *          *          *          *          V       
+ worker2  *          *          *          *          *          *          *          *          V       
+ worker3                                                                                                  
+
+  00:36
+[info] Context:4/6 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0  V          V          V          *          *          V          *          V          V       
+ worker1  *          *          *          *          *          *          *          *          V       
+ worker2  *          *          *          *          *          *          *          *          V       
+ worker3                                                                                                  
+
+  00:36
+[info] Context:4/6 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0  V          V          V          *          *          V          *          V          V       
+ worker1  *          *          *          *          *          *          *          *          V       
+ worker2  *          *          *          *          *          *          *          *          V       
+ worker3                                                                                                  
+
+  00:36
+[info] Context:4/6 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0  V          V          V          *          *          V          *          V          V       
+ worker1  *          *          *          *          *          *          *          *          V       
+ worker2  *          *          *          *          *          *          *          *          V       
+ worker3                                                                                                  
+
+  00:36
+[info] Context:4/6 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0  V          V          V          *          *          V          *          V          V       
+ worker1  V          *          *          *          *          *          *          *          V       
+ worker2  *          *          *          *          *          *          *          *          V       
+ worker3                                                                                                  
+
+  00:36
+[info] Context:4/6 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0  V          V          V          *          *          V          *          V          V       
+ worker1  V          *          *          *          *          *          *          *          V       
+ worker2  *          *          *          *          *          *          *          *          V       
+ worker3                                                                                                  
+
+  00:36
+[info] Context:4/6 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0  V          V          V          *          *          V          *          V          V       
+ worker1  V          *          *          *          *          *          *          *          V       
+ worker2  *          *          *          V          *          *          *          *          V       
+ worker3                                                                                                  
+
+  00:36
+[info] Context:4/6 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0  V          V          V          *          *          V          *          V          V       
+ worker1  V          *          *          *          *          *          *          *          V       
+ worker2  V          *          *          V          *          *          *          V          V       
+ worker3                                                                                                  
+
+  00:36
+[info] Context:4/6 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0  V          V          V          *          *          V          *          V          V       
+ worker1  V          *          *          *          *          *          *          *          V       
+ worker2  V          *          *          V          *          V          *          V          V       
+ worker3                                                                                                  
+
+  00:36
+[info] Context:4/6 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0  V          V          V          *          *          V          *          V          V       
+ worker1  V          *          *          *          *          *          *          *          V       
+ worker2  V          *          *          V          *          V          *          V          V       
+ worker3                                                                                                  
+
+  00:36
+[info] Context:4/6 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0  V          V          V          *          *          V          *          V          V       
+ worker1  V          *          *          *          *          *          *          *          V       
+ worker2  V          *          *          V          *          V          *          V          V       
+ worker3  *          *          *          *          *          *          *          *          V       
+
+  00:37
+[info] Context:4/6 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0  V          V          V          *          *          V          *          V          V       
+ worker1  V          *          *          *          *          *          *          *          V       
+ worker2  V          *          *          V          *          V          *          V          V       
+ worker3  *          *          *          *          *          *          *          *          V       
+
+  00:37
+[info] Context:4/6 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0  V          V          V          *          *          V          *          V          V       
+ worker1  V          *          *          *          *          *          *          *          V       
+ worker2  V          *          *          V          *          V          *          V          V       
+ worker3  *          *          *          *          V          *          *          *          V       
+
+  00:37
+[info] Context:4/6 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0  V          V          V          *          *          V          *          V          V       
+ worker1  V          *          *          *          *          *          *          *          V       
+ worker2  V          *          *          V          *          V          *          V          V       
+ worker3  *          *          V          V          V          *          *          *          V       
+
+  00:37
+[info] Context:4/6 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0  V          V          V          *          *          V          *          V          V       
+ worker1  V          *          *          *          *          *          *          *          V       
+ worker2  V          *          *          V          *          V          *          V          V       
+ worker3  *          *          V          V          V          *          *          *          V       
+
+  00:37
+[info] Context:4/6 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0  V          V          V          *          *          V          *          V          V       
+ worker1  V          *          *          *          *          *          *          *          V       
+ worker2  V          *          *          V          *          V          *          V          V       
+ worker3  *          *          V          V          V          *          *          V          V       
+
+  00:37
+[info] Context:4/6 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0  V          V          V          V          *          V          *          V          V       
+ worker1  V          *          *          *          *          *          *          *          V       
+ worker2  V          *          *          V          *          V          *          V          V       
+ worker3  *          *          V          V          V          *          *          V          V       
+
+  00:38
+[info] Context:4/6 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0  V          V          V          V          *          V          *          V          V       
+ worker1  V          *          *          *          *          *          *          *          V       
+ worker2  V          V          *          V          *          V          *          V          V       
+ worker3  *          *          V          V          V          *          *          V          V       
+
+  00:38
+[info] Context:4/6 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0  V          V          V          V          *          V          *          V          V       
+ worker1  V          *          *          *          V          *          *          *          V       
+ worker2  V          V          *          V          *          V          *          V          V       
+ worker3  *          *          V          V          V          *          *          V          V       
+
+  00:38
+[info] Context:4/6 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0  V          V          V          V          *          V          *          V          V       
+ worker1  V          *          *          *          V          *          *          *          V       
+ worker2  V          V          *          V          *          V          V          V          V       
+ worker3  *          *          V          V          V          *          *          V          V       
+
+  00:38
+[info] Context:4/6 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0  V          V          V          V          *          V          *          V          V       
+ worker1  V          *          *          *          V          *          *          *          V       
+ worker2  V          V          *          V          *          V          V          V          V       
+ worker3  *          V          V          V          V          *          *          V          V       
+
+  00:39
+[info] Context:4/6 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0  V          V          V          V          *          V          *          V          V       
+ worker1  V          *          *          *          V          *          *          *          V       
+ worker2  V          V          *          V          *          V          V          V          V       
+ worker3  V          V          V          V          V          *          *          V          V       
+
+  00:39
+[info] Context:4/6 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0  V          V          V          V          *          V          *          V          V       
+ worker1  V          *          *          *          V          *          *          *          V       
+ worker2  V          V          *          V          *          V          V          V          V       
+ worker3  V          V          V          V          V          *          V          V          V       
+
+  00:39
+[info] Context:4/6 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0  V          V          V          V          *          V          *          V          V       
+ worker1  V          *          *          *          V          *          *          *          V       
+ worker2  V          V          *          V          V          V          V          V          V       
+ worker3  V          V          V          V          V          *          V          V          V       
+
+  00:39
+[info] Context:4/6 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0  V          V          V          V          *          V          V          V          V       
+ worker1  V          *          *          *          V          *          *          *          V       
+ worker2  V          V          *          V          V          V          V          V          V       
+ worker3  V          V          V          V          V          *          V          V          V       
+
+  00:39
+[info] Context:4/6 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0  V          V          V          V          *          V          V          V          V       
+ worker1  V          *          *          *          V          *          *          *          V       
+ worker2  V          V          V          V          V          V          V          V          V       
+ worker3  V          V          V          V          V          *          V          V          V       
+
+  00:41
+[info] Context:4/6 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0  V          V          V          V          *          V          V          V          V       
+ worker1  V          *          *          *          V          *          V          *          V       
+ worker2  V          V          V          V          V          V          V          V          V       
+ worker3  V          V          V          V          V          *          V          V          V       
+
+  00:41
+[info] Context:4/6 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0  V          V          V          V          *          V          V          V          V       
+ worker1  V          *          V          *          V          *          V          *          V       
+ worker2  V          V          V          V          V          V          V          V          V       
+ worker3  V          V          V          V          V          *          V          V          V       
+
+  00:43
+[info] Context:4/6 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0  V          V          V          V          *          V          V          V          V       
+ worker1  V          *          V          V          V          *          V          *          V       
+ worker2  V          V          V          V          V          V          V          V          V       
+ worker3  V          V          V          V          V          *          V          V          V       
+
+  00:45
+[info] Context:4/6 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0  V          V          V          V          *          V          V          V          V       
+ worker1  V          *          V          V          V          X          V          *          V       
+ worker2  V          V          V          V          V          V          V          V          V       
+ worker3  V          V          V          V          V          *          V          V          V       
+
+  01:00
+[info] Context:4/6 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0  V          V          V          V          *          V          V          V          V       
+ worker1  V          *          V          V          V          X          V          *          V       
+ worker2  V          V          V          V          V          V          V          V          V       
+ worker3  V          V          V          V          V          X          V          V          V       
+
+  01:09
+[info] Context:4/6 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0  V          V          V          V          X          V          V          V          V       
+ worker1  V          *          V          V          V          X          V          *          V       
+ worker2  V          V          V          V          V          V          V          V          V       
+ worker3  V          V          V          V          V          X          V          V          V       
+
+  01:09
+
+
+[info] Context:5/6 Iteration 0: Trying parallel splits...   
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0                                                                                                  
+ worker1                                                                                                  
+ worker2                                                                                                  
+ worker3                                                                                                  
+
+  01:42
+[info] Context:5/6 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0  *          *          *          *          *          *          *          *          V       
+ worker1                                                                                                  
+ worker2                                                                                                  
+ worker3                                                                                                  
+
+  01:42
+[info] Context:5/6 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0  *          *          *          *          *          *          *          *          V       
+ worker1                                                                                                  
+ worker2  *          *          *          *          *          *          *          *          V       
+ worker3                                                                                                  
+
+  01:42
+[info] Context:5/6 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0  *          *          *          *          *          *          *          *          V       
+ worker1  *          *          *          *          *          *          *          *          V       
+ worker2  *          *          *          *          *          *          *          *          V       
+ worker3                                                                                                  
+
+  01:42
+[info] Context:5/6 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0  *          *          *          *          *          *          *          *          V       
+ worker1  *          *          *          *          *          *          *          *          V       
+ worker2  *          *          *          *          *          *          *          *          V       
+ worker3  *          *          *          *          *          *          *          V          V       
+
+  01:42
+[info] Context:5/6 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0  *          *          *          *          *          *          *          *          V       
+ worker1  *          *          *          *          *          *          *          *          V       
+ worker2  *          *          *          V          *          *          V          *          V       
+ worker3  *          *          *          *          *          *          *          V          V       
+
+  01:42
+[info] Context:5/6 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0  *          *          *          *          *          *          *          *          V       
+ worker1  *          *          *          *          *          *          *          *          V       
+ worker2  *          *          *          V          *          *          V          *          V       
+ worker3  *          *          *          *          *          *          *          V          V       
+
+  01:42
+[info] Context:5/6 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0  *          *          *          *          *          *          *          *          V       
+ worker1  *          *          *          *          *          *          *          *          V       
+ worker2  V          V          *          V          *          *          V          *          V       
+ worker3  *          *          *          *          *          *          *          V          V       
+
+  01:42
+[info] Context:5/6 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0  *          *          *          *          *          *          *          *          V       
+ worker1  *          *          *          *          *          *          *          *          V       
+ worker2  V          V          *          V          *          *          V          *          V       
+ worker3  *          *          *          *          *          *          *          V          V       
+
+  01:42
+[info] Context:5/6 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0  *          V          X          *          *          *          *          *          V       
+ worker1  *          *          *          *          *          *          *          *          V       
+ worker2  V          V          *          V          *          *          V          *          V       
+ worker3  *          *          *          *          *          *          *          V          V       
+
+  01:42
+[info] Context:5/6 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0  *          V          X          *          *          *          *          *          V       
+ worker1  *          *          *          *          *          *          *          *          V       
+ worker2  V          V          *          V          *          *          V          *          V       
+ worker3  *          *          *          *          *          *          *          V          V       
+
+  01:42
+[info] Context:5/6 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0  *          V          X          *          *          *          *          *          V       
+ worker1  *          *          *          *          *          *          *          *          V       
+ worker2  V          V          *          V          *          *          V          *          V       
+ worker3  *          *          *          *          *          *          *          V          V       
+
+  01:42
+[info] Context:5/6 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0  *          V          X          *          *          *          *          *          V       
+ worker1  *          *          *          *          *          *          *          *          V       
+ worker2  V          V          *          V          V          *          V          *          V       
+ worker3  *          *          *          *          *          *          *          V          V       
+
+  01:42
+[info] Context:5/6 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0  *          V          X          *          *          *          *          *          V       
+ worker1  *          *          *          *          *          *          *          *          V       
+ worker2  V          V          *          V          V          *          V          *          V       
+ worker3  *          *          *          *          *          *          *          V          V       
+
+  01:42
+[info] Context:5/6 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0  *          V          X          *          *          *          *          *          V       
+ worker1  *          *          *          *          *          *          *          *          V       
+ worker2  V          V          *          V          V          *          V          *          V       
+ worker3  *          *          *          *          *          *          *          V          V       
+
+  01:42
+[info] Context:5/6 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0  *          V          X          *          *          *          *          *          V       
+ worker1  *          *          *          *          *          *          *          *          V       
+ worker2  V          V          *          V          V          *          V          *          V       
+ worker3  *          *          *          *          *          *          *          V          V       
+
+  01:42
+[info] Context:5/6 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0  *          V          X          *          *          *          *          *          V       
+ worker1  *          *          *          *          *          *          *          *          V       
+ worker2  V          V          *          V          V          *          V          *          V       
+ worker3  *          *          *          *          *          *          *          V          V       
+
+  01:42
+[info] Context:5/6 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0  V          V          X          *          *          *          *          *          V       
+ worker1  *          *          *          *          *          *          *          *          V       
+ worker2  V          V          *          V          V          *          V          *          V       
+ worker3  *          *          *          *          *          *          *          V          V       
+
+  01:42
+[info] Context:5/6 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0  V          V          X          *          *          *          *          *          V       
+ worker1  *          *          *          *          *          *          *          *          V       
+ worker2  V          V          *          V          V          *          V          *          V       
+ worker3  *          *          *          *          *          *          *          V          V       
+
+  01:42
+[info] Context:5/6 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0  V          V          X          *          *          *          *          *          V       
+ worker1  *          *          *          *          *          *          *          *          V       
+ worker2  V          V          *          V          V          *          V          *          V       
+ worker3  *          *          *          *          *          *          *          V          V       
+
+  01:42
+[info] Context:5/6 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0  V          V          X          *          *          *          *          *          V       
+ worker1  *          *          *          *          *          *          *          *          V       
+ worker2  V          V          *          V          V          *          V          *          V       
+ worker3  *          V          V          *          *          V          *          V          V       
+
+  01:42
+[info] Context:5/6 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0  V          V          X          *          *          V          *          *          V       
+ worker1  *          *          *          *          *          *          *          *          V       
+ worker2  V          V          *          V          V          *          V          *          V       
+ worker3  *          V          V          *          *          V          *          V          V       
+
+  01:42
+[info] Context:5/6 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0  V          V          X          *          *          V          *          *          V       
+ worker1  *          *          *          *          *          *          *          *          V       
+ worker2  V          V          *          V          V          *          V          *          V       
+ worker3  *          V          V          *          V          V          *          V          V       
+
+  01:43
+[info] Context:5/6 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0  V          V          X          *          *          V          V          *          V       
+ worker1  *          *          *          *          *          *          *          *          V       
+ worker2  V          V          *          V          V          *          V          *          V       
+ worker3  *          V          V          *          V          V          *          V          V       
+
+  01:43
+[info] Context:5/6 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0  V          V          X          *          *          V          V          *          V       
+ worker1  *          *          *          *          *          *          *          *          V       
+ worker2  V          V          *          V          V          *          V          *          V       
+ worker3  *          V          V          V          V          V          *          V          V       
+
+  01:43
+[info] Context:5/6 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0  V          V          X          *          *          V          V          *          V       
+ worker1  *          *          *          *          *          *          *          *          V       
+ worker2  V          V          *          V          V          *          V          V          V       
+ worker3  *          V          V          V          V          V          *          V          V       
+
+  01:43
+[info] Context:5/6 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0  V          V          X          *          *          V          V          *          V       
+ worker1  *          *          *          *          *          *          *          *          V       
+ worker2  V          V          *          V          V          V          V          V          V       
+ worker3  *          V          V          V          V          V          *          V          V       
+
+  01:43
+[info] Context:5/6 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0  V          V          X          *          *          V          V          *          V       
+ worker1  *          *          *          *          *          *          *          *          V       
+ worker2  V          V          *          V          V          V          V          V          V       
+ worker3  V          V          V          V          V          V          *          V          V       
+
+  01:44
+[info] Context:5/6 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0  V          V          X          *          *          V          V          *          V       
+ worker1  *          *          *          *          *          *          *          *          V       
+ worker2  V          V          V          V          V          V          V          V          V       
+ worker3  V          V          V          V          V          V          *          V          V       
+
+  01:44
+[info] Context:5/6 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0  V          V          X          *          *          V          V          *          V       
+ worker1  *          *          *          *          *          *          *          *          V       
+ worker2  V          V          V          V          V          V          V          V          V       
+ worker3  V          V          V          V          V          V          V          V          V       
+
+  01:44
+[info] Context:5/6 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0  V          V          X          *          V          V          V          *          V       
+ worker1  *          *          *          *          *          *          *          *          V       
+ worker2  V          V          V          V          V          V          V          V          V       
+ worker3  V          V          V          V          V          V          V          V          V       
+
+  01:44
+
+
+[info] Context:6/6 Iteration 0: Trying parallel splits...   
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0                                                                                                  
+ worker1                                                                                                  
+ worker2                                                                                                  
+ worker3                                                                                                  
+
+  01:46
+[info] Context:6/6 Iteration 0: Trying parallel splits...   
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0                                                                                                  
+ worker1                                                                                                  
+ worker2                                                                                                  
+ worker3  *          *          *          *          *          *          *          *          V       
+
+  01:46
+[info] Context:6/6 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0  *          *          *          *          *          *          *          *          V       
+ worker1                                                                                                  
+ worker2                                                                                                  
+ worker3  *          *          *          *          *          *          *          *          V       
+
+  01:46
+[info] Context:6/6 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0  *          *          *          *          *          *          *          *          V       
+ worker1                                                                                                  
+ worker2                                                                                                  
+ worker3  *          *          *          *          *          *          *          *          V       
+
+  01:46
+[info] Context:6/6 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0  *          *          *          *          *          *          *          *          V       
+ worker1                                                                                                  
+ worker2                                                                                                  
+ worker3  *          *          *          *          *          *          *          *          V       
+
+  01:46
+[info] Context:6/6 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0  *          *          *          *          *          *          *          *          V       
+ worker1                                                                                                  
+ worker2                                                                                                  
+ worker3  *          *          *          *          *          *          *          *          V       
+
+  01:46
+[info] Context:6/6 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0  *          *          *          *          *          *          *          *          V       
+ worker1  *          *          *          *          *          *          *          *          V       
+ worker2                                                                                                  
+ worker3  *          *          *          *          *          *          *          *          V       
+
+  01:46
+[info] Context:6/6 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0  *          *          *          *          *          *          *          *          V       
+ worker1  *          *          *          *          *          *          *          *          V       
+ worker2                                                                                                  
+ worker3  *          *          *          *          *          *          *          *          V       
+
+  01:46
+[info] Context:6/6 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0  *          V          *          *          *          *          V          V          V       
+ worker1  *          *          *          *          *          *          *          *          V       
+ worker2                                                                                                  
+ worker3  *          *          *          *          *          *          *          *          V       
+
+  01:46
+[info] Context:6/6 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0  *          V          *          V          V          *          V          V          V       
+ worker1  *          *          *          *          *          *          *          *          V       
+ worker2                                                                                                  
+ worker3  *          *          *          *          *          *          *          *          V       
+
+  01:46
+[info] Context:6/6 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0  V          V          V          V          V          V          V          V          V       
+ worker1  *          *          *          *          *          *          *          *          V       
+ worker2                                                                                                  
+ worker3  *          *          *          *          *          *          *          *          V       
+
+  01:46
+[info] Context:6/6 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0  V          V          V          V          V          V          V          V          V       
+ worker1  *          *          *          *          *          *          *          *          V       
+ worker2                                                                                                  
+ worker3  *          *          *          *          *          *          *          *          V       
+
+  01:46
+[info] Context:6/6 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0  V          V          V          V          V          V          V          V          V       
+ worker1  *          *          *          *          *          *          *          *          V       
+ worker2                                                                                                  
+ worker3  *          *          *          *          *          *          *          *          V       
+
+  01:46
+[info] Context:6/6 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0  V          V          V          V          V          V          V          V          V       
+ worker1  *          *          *          *          *          *          *          *          V       
+ worker2                                                                                                  
+ worker3  *          *          *          *          *          *          *          *          V       
+
+  01:46
+[info] Context:6/6 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0  V          V          V          V          V          V          V          V          V       
+ worker1  *          *          *          *          *          *          *          *          V       
+ worker2                                                                                                  
+ worker3  *          *          *          *          *          *          *          *          V       
+
+  01:46
+[info] Context:6/6 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0  V          V          V          V          V          V          V          V          V       
+ worker1  *          *          *          *          *          *          *          *          V       
+ worker2                                                                                                  
+ worker3  *          *          *          *          *          *          *          *          V       
+
+  01:46
+[info] Context:6/6 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0  V          V          V          V          V          V          V          V          V       
+ worker1  *          *          *          *          *          *          *          *          V       
+ worker2                                                                                                  
+ worker3  *          *          *          *          *          *          *          *          V       
+
+  01:46
+[info] Context:6/6 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0  V          V          V          V          V          V          V          V          V       
+ worker1  *          *          *          *          *          *          *          *          V       
+ worker2                                                                                                  
+ worker3  *          *          *          *          *          *          *          *          V       
+
+  01:46
+[info] Context:6/6 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0  V          V          V          V          V          V          V          V          V       
+ worker1  *          *          *          *          *          *          *          *          V       
+ worker2                                                                                                  
+ worker3  *          *          *          *          *          *          *          *          V       
+
+  01:46
+[info] Context:6/6 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0  V          V          V          V          V          V          V          V          V       
+ worker1  *          *          *          *          *          *          *          *          V       
+ worker2                                                                                                  
+ worker3  *          *          *          *          V          *          *          *          V       
+
+  01:46
+[info] Context:6/6 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0  V          V          V          V          V          V          V          V          V       
+ worker1  *          *          *          *          *          *          *          *          V       
+ worker2                                                                                                  
+ worker3  *          *          *          *          V          *          *          *          V       
+
+  01:46
+[info] Context:6/6 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0  V          V          V          V          V          V          V          V          V       
+ worker1  *          *          *          *          *          *          *          *          V       
+ worker2                                                                                                  
+ worker3  *          *          *          *          V          *          *          *          V       
+
+  01:46
+[info] Context:6/6 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0  V          V          V          V          V          V          V          V          V       
+ worker1  *          *          *          *          *          *          *          *          V       
+ worker2                                                                                                  
+ worker3  *          *          *          *          V          *          *          *          V       
+
+  01:46
+[info] Context:6/6 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0  V          V          V          V          V          V          V          V          V       
+ worker1  *          *          *          *          *          *          *          *          V       
+ worker2                                                                                                  
+ worker3  *          *          *          *          V          *          *          *          V       
+
+  01:46
+[info] Context:6/6 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0  V          V          V          V          V          V          V          V          V       
+ worker1  *          *          *          *          *          *          *          *          V       
+ worker2                                                                                                  
+ worker3  *          *          V          *          V          *          *          *          V       
+
+  01:47
+[info] Context:6/6 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0  V          V          V          V          V          V          V          V          V       
+ worker1  *          *          *          *          *          *          *          *          V       
+ worker2                                                                                                  
+ worker3  *          *          V          *          V          V          *          *          V       
+
+  01:48
+[info] Context:6/6 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0  V          V          V          V          V          V          V          V          V       
+ worker1  *          *          *          *          *          *          *          *          V       
+ worker2  V          V          V          V          V          V          *          V          V       
+ worker3  *          *          V          *          V          V          *          *          V       
+
+  01:48
+[info] Context:6/6 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  cluster_5  cluster_6  cluster_7  prepost 
+ worker0  V          V          V          V          V          V          V          V          V       
+ worker1  *          *          *          *          *          *          *          *          V       
+ worker2  V          V          V          V          V          V          V          V          V       
+ worker3  *          *          V          *          V          V          *          *          V       
+
+  01:48
+
+[info] arcface_context_0 (arcface_context_0):
+Iterations: 4
+Reverts on cluster mapping: 0
+Reverts on inter-cluster connectivity: 0
+Reverts on pre-mapping validation: 0
+Reverts on split failed: 0
+[info] arcface_context_1 (arcface_context_1):
+Iterations: 4
+Reverts on cluster mapping: 0
+Reverts on inter-cluster connectivity: 0
+Reverts on pre-mapping validation: 0
+Reverts on split failed: 0
+[info] arcface_context_2 (arcface_context_2):
+Iterations: 4
+Reverts on cluster mapping: 0
+Reverts on inter-cluster connectivity: 0
+Reverts on pre-mapping validation: 0
+Reverts on split failed: 0
+[info] arcface_context_3 (arcface_context_3):
+Iterations: 4
+Reverts on cluster mapping: 0
+Reverts on inter-cluster connectivity: 0
+Reverts on pre-mapping validation: 0
+Reverts on split failed: 0
+[info] arcface_context_4 (arcface_context_4):
+Iterations: 4
+Reverts on cluster mapping: 2
+Reverts on inter-cluster connectivity: 0
+Reverts on pre-mapping validation: 0
+Reverts on split failed: 0
+[info] arcface_context_5 (arcface_context_5):
+Iterations: 4
+Reverts on cluster mapping: 1
+Reverts on inter-cluster connectivity: 0
+Reverts on pre-mapping validation: 1
+Reverts on split failed: 0
+[info] arcface_context_6 (arcface_context_6):
+Iterations: 4
+Reverts on cluster mapping: 0
+Reverts on inter-cluster connectivity: 0
+Reverts on pre-mapping validation: 0
+Reverts on split failed: 0
+[info] arcface_context_0 utilization: 
+[info] +-----------+---------------------+---------------------+--------------------+
+[info] | Cluster   | Control Utilization | Compute Utilization | Memory Utilization |
+[info] +-----------+---------------------+---------------------+--------------------+
+[info] | cluster_0 | 81.3%               | 64.1%               | 46.9%              |
+[info] | cluster_1 | 12.5%               | 3.1%                | 7%                 |
+[info] | cluster_2 | 43.8%               | 32.8%               | 25%                |
+[info] | cluster_3 | 75%                 | 71.9%               | 64.8%              |
+[info] | cluster_4 | 100%                | 79.7%               | 74.2%              |
+[info] | cluster_5 | 68.8%               | 31.3%               | 37.5%              |
+[info] | cluster_6 | 93.8%               | 67.2%               | 51.6%              |
+[info] +-----------+---------------------+---------------------+--------------------+
+[info] | Total     | 59.4%               | 43.8%               | 38.4%              |
+[info] +-----------+---------------------+---------------------+--------------------+
+[info] arcface_context_1 utilization: 
+[info] +-----------+---------------------+---------------------+--------------------+
+[info] | Cluster   | Control Utilization | Compute Utilization | Memory Utilization |
+[info] +-----------+---------------------+---------------------+--------------------+
+[info] | cluster_0 | 100%                | 68.8%               | 64.8%              |
+[info] | cluster_1 | 93.8%               | 100%                | 97.7%              |
+[info] | cluster_2 | 68.8%               | 50%                 | 71.1%              |
+[info] | cluster_3 | 50%                 | 34.4%               | 32%                |
+[info] | cluster_4 | 75%                 | 73.4%               | 93.8%              |
+[info] | cluster_5 | 6.3%                | 1.6%                | 2.3%               |
+[info] | cluster_6 | 25%                 | 6.3%                | 10.2%              |
+[info] | cluster_7 | 62.5%               | 59.4%               | 95.3%              |
+[info] +-----------+---------------------+---------------------+--------------------+
+[info] | Total     | 60.2%               | 49.2%               | 58.4%              |
+[info] +-----------+---------------------+---------------------+--------------------+
+[info] arcface_context_2 utilization: 
+[info] +-----------+---------------------+---------------------+--------------------+
+[info] | Cluster   | Control Utilization | Compute Utilization | Memory Utilization |
+[info] +-----------+---------------------+---------------------+--------------------+
+[info] | cluster_0 | 56.3%               | 54.7%               | 85.9%              |
+[info] | cluster_1 | 56.3%               | 57.8%               | 96.1%              |
+[info] | cluster_2 | 100%                | 54.7%               | 85.2%              |
+[info] | cluster_3 | 37.5%               | 25%                 | 34.4%              |
+[info] | cluster_4 | 56.3%               | 57.8%               | 93.8%              |
+[info] | cluster_5 | 37.5%               | 28.1%               | 41.4%              |
+[info] | cluster_6 | 43.8%               | 29.7%               | 44.5%              |
+[info] | cluster_7 | 37.5%               | 35.9%               | 50%                |
+[info] +-----------+---------------------+---------------------+--------------------+
+[info] | Total     | 53.1%               | 43%                 | 66.4%              |
+[info] +-----------+---------------------+---------------------+--------------------+
+[info] arcface_context_3 utilization: 
+[info] +-----------+---------------------+---------------------+--------------------+
+[info] | Cluster   | Control Utilization | Compute Utilization | Memory Utilization |
+[info] +-----------+---------------------+---------------------+--------------------+
+[info] | cluster_0 | 87.5%               | 62.5%               | 93.8%              |
+[info] | cluster_1 | 12.5%               | 14.1%               | 22.7%              |
+[info] | cluster_2 | 68.8%               | 43.8%               | 63.3%              |
+[info] | cluster_3 | 100%                | 75%                 | 96.9%              |
+[info] | cluster_4 | 37.5%               | 39.1%               | 60.2%              |
+[info] | cluster_6 | 62.5%               | 64.1%               | 97.7%              |
+[info] | cluster_7 | 81.3%               | 60.9%               | 95.3%              |
+[info] +-----------+---------------------+---------------------+--------------------+
+[info] | Total     | 56.3%               | 44.9%               | 66.2%              |
+[info] +-----------+---------------------+---------------------+--------------------+
+[info] arcface_context_4 utilization: 
+[info] +-----------+---------------------+---------------------+--------------------+
+[info] | Cluster   | Control Utilization | Compute Utilization | Memory Utilization |
+[info] +-----------+---------------------+---------------------+--------------------+
+[info] | cluster_0 | 43.8%               | 29.7%               | 58.6%              |
+[info] | cluster_1 | 56.3%               | 40.6%               | 69.5%              |
+[info] | cluster_2 | 68.8%               | 65.6%               | 97.7%              |
+[info] | cluster_3 | 25%                 | 6.3%                | 7.8%               |
+[info] | cluster_4 | 62.5%               | 68.8%               | 100%               |
+[info] | cluster_5 | 62.5%               | 50%                 | 60.9%              |
+[info] | cluster_6 | 87.5%               | 79.7%               | 95.3%              |
+[info] | cluster_7 | 37.5%               | 20.3%               | 27.3%              |
+[info] +-----------+---------------------+---------------------+--------------------+
+[info] | Total     | 55.5%               | 45.1%               | 64.6%              |
+[info] +-----------+---------------------+---------------------+--------------------+
+[info] arcface_context_5 utilization: 
+[info] +-----------+---------------------+---------------------+--------------------+
+[info] | Cluster   | Control Utilization | Compute Utilization | Memory Utilization |
+[info] +-----------+---------------------+---------------------+--------------------+
+[info] | cluster_0 | 25%                 | 20.3%               | 64.1%              |
+[info] | cluster_1 | 12.5%               | 9.4%                | 65.6%              |
+[info] | cluster_2 | 37.5%               | 34.4%               | 92.2%              |
+[info] | cluster_3 | 6.3%                | 4.7%                | 32.8%              |
+[info] | cluster_4 | 31.3%               | 21.9%               | 71.1%              |
+[info] | cluster_5 | 18.8%               | 29.7%               | 98.4%              |
+[info] | cluster_6 | 18.8%               | 4.7%                | 4.7%               |
+[info] | cluster_7 | 50%                 | 26.6%               | 78.9%              |
+[info] +-----------+---------------------+---------------------+--------------------+
+[info] | Total     | 25%                 | 18.9%               | 63.5%              |
+[info] +-----------+---------------------+---------------------+--------------------+
+[info] arcface_context_6 utilization: 
+[info] +-----------+---------------------+---------------------+--------------------+
+[info] | Cluster   | Control Utilization | Compute Utilization | Memory Utilization |
+[info] +-----------+---------------------+---------------------+--------------------+
+[info] | cluster_0 | 56.3%               | 14.1%               | 43%                |
+[info] | cluster_1 | 6.3%                | 1.6%                | 17.2%              |
+[info] | cluster_2 | 43.8%               | 10.9%               | 46.9%              |
+[info] | cluster_3 | 18.8%               | 4.7%                | 8.6%               |
+[info] | cluster_4 | 31.3%               | 7.8%                | 23.4%              |
+[info] | cluster_5 | 37.5%               | 9.4%                | 70.3%              |
+[info] | cluster_6 | 6.3%                | 1.6%                | 7.8%               |
+[info] | cluster_7 | 12.5%               | 3.1%                | 5.5%               |
+[info] +-----------+---------------------+---------------------+--------------------+
+[info] | Total     | 26.6%               | 6.6%                | 27.8%              |
+[info] +-----------+---------------------+---------------------+--------------------+
+[info] Successful Mapping (allocation time: 20m 49s)
+[info] Compiling kernels of arcface_context_0...
+[info] Compiling kernels of arcface_context_1...
+[info] Compiling kernels of arcface_context_2...
+[info] Compiling kernels of arcface_context_3...
+[info] Compiling kernels of arcface_context_4...
+[info] Compiling kernels of arcface_context_5...
+[info] Compiling kernels of arcface_context_6...
+[info] Bandwidth of model inputs: 0.287109 Mbps, outputs: 0.00390625 Mbps (for a single frame)
+[info] Bandwidth of DDR buffers: 0.0 Mbps (for a single frame)
+[info] Bandwidth of inter context tensors: 8.04492 Mbps (for a single frame)
+[info] Building HEF...
+[info] Successful Compilation (compilation time: 53s)
+COMPILED. state: compiled_model
+WROTE arcface.hef 53554611
+EXIT=0

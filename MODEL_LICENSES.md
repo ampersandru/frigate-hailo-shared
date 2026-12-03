@@ -11,9 +11,11 @@ being publicly downloadable.
 
 ## Face detector and embedding models
 
-The demonstrated face pipeline uses `scrfd_2.5g-v2.15.hef` and the MobileFaceNet
+The demonstrated face pipeline uses `scrfd_2.5g-v2.15.hef` and the face-embedding
 artifact locally named `arcface-dfc331.hef`. The filename is not sufficient to
-identify the underlying weights' license.
+identify the underlying weights' license. Recovered build-host records link its
+reported hash to baseline ArcFace, not MobileFaceNet; this has not been rebuilt
+locally. See the build guide's provenance audit.
 
 [InsightFace's licensing statement](https://github.com/deepinsight/insightface#license)
 distinguishes MIT-licensed code from pretrained models/training data available for
@@ -34,8 +36,10 @@ References: [SCRFD configuration](https://github.com/hailo-ai/hailo_model_zoo/bl
 
 ## Bird model
 
-The reported bird HEF was converted from Google's Coral test-data
-`mobilenet_v2_1.0_224_inat_bird_quant.tflite`, with 965 ordered labels. The
+Native Frigate downloads Google's Coral test-data
+`mobilenet_v2_1.0_224_inat_bird_quant.tflite`, with 965 ordered labels. The recovered
+bird source was deleted, so its identity with that download has not been
+hash-verified. The
 [source repository](https://github.com/google-coral/test_data) is licensed under
 [Apache-2.0](https://github.com/google-coral/test_data/blob/master/LICENSE), with
 [additional asset notices](https://github.com/google-coral/test_data/blob/master/COPYRIGHT).

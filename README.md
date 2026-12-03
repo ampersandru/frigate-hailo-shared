@@ -10,7 +10,7 @@ optional bird classification. This is not an official Frigate release or an
 endorsement by Frigate, Inc. The upstream MIT license and copyright are retained.
 
 - Face settings offer **Small**, **Large**, and **Hailo**. Hailo reveals advanced
-  socket options and uses SCRFD/MobileFaceNet configured in the shared worker.
+  socket options and uses SCRFD/face-embedding configured in the shared worker.
 - Bird classification keeps its native backend by default. Enable classification,
   then enable **Use Hailo** to reveal model/socket/hash options.
 - LPR and custom object/state classifiers use unmodified native implementations.
@@ -20,8 +20,8 @@ endorsement by Frigate, Inc. The upstream MIT license and copyright are retained
 Start with [installation and migration](docs/hailo-shared.md). Review
 [model licenses and redistribution](MODEL_LICENSES.md) before distributing HEFs.
 See [building face and bird HEFs](docs/building-hailo-models.md) for Model Zoo
-commands, calibration/compiler helpers, and the remaining bird-converter source
-requirement.
+commands, calibration/compiler helpers, recovered historical sources, and the
+remaining reproducibility requirements.
 Model binaries are not included. Images are built locally from
 `docker/hailo-shared/Dockerfile`; no public registry image is implied.
 
@@ -34,7 +34,7 @@ Model binaries are not included. Images are built locally from
   The demonstrated setup uses Hailo-8 and driver/firmware/HailoRT 4.21.0. Models
   must target the exact device and be compatible with the installed runtime.
 - User-supplied, licensed HEFs: a compatible object model, SCRFD 2.5G, and
-  MobileFaceNet. Bird classification additionally needs a compatible 965-class
+  a compatible 112x112 face encoder. Bird classification additionally needs a compatible 965-class
   bird HEF and ordered labels. No model binaries or credentials are included.
 - Two services using the same fork image: Frigate and the worker. Only the worker
   opens the accelerator; both share its writable Unix-socket/state volume.
@@ -79,12 +79,12 @@ prebuilt container image.
 recipes plus calibration, compilation, and bird-manifest helpers. DFC is a
 separately obtained Hailo SDK; the build machine need not own the card.
 
-The original bird TFLite converter and `build_v2.py` have not yet been supplied.
-The bird guide is therefore complete from a prepared ONNX, not yet an end-to-end
-TFLite rebuild. An embedding-source discrepancy also remains to be resolved from
-the original build artifacts. See the [exact source bundle to request from
-Hermes](docs/hermes-build-source-request.md); no private calibration data or model
-weights are needed for that source review.
+The recovered source bundle is included under `tools/hailo/recovered`, with an
+[audit of its limitations](tools/hailo/recovered/README.md). Its build-host hash
+records identify the reported embedding as baseline ArcFace, not MobileFaceNet.
+The bird converter invocation, original source/label hashes, and deployed hardware
+metadata remain unverified. This is not yet a clean end-to-end TFLite rebuild.
+See the [remaining evidence request](docs/hermes-build-source-request.md).
 
 ## Validation and contribution status
 

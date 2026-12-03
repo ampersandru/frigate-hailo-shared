@@ -1,48 +1,32 @@
-# Source bundle needed to complete the model-build guide
+# Remaining build evidence to recover
 
-Please export the actual source that produced the working bird and embedding
-artifacts. Recover it from disk rather than rewriting it from memory. Include a
-small README with command order, required inputs, expected outputs, and dependency
-versions so a new user can run it on a clean supported Linux machine.
+The source-only bundle has been imported under tools/hailo/recovered and audited.
+Do not resend the same files, rebuild models, modify production, or guess missing
+commands. Please recover the following evidence, using read-only access where possible:
 
-## Bird conversion and validation
+1. The actual command/script generating bird_float.onnx from the original TFLite,
+   including converter arguments and any dequantization done before build_v2.py.
+   That script loads ONNX directly; it does not implement the supplied TFLite command.
+2. On the runtime host, SHA256 of the bird TFLite, birdmap.txt, and deployed HEFs;
+   installed hailortcli parse-hef output for each deployed file, plus runtime and
+   hardware identification. Do not open a competing VDevice or restart production.
+   If parse-hef omits quantization details, report that limitation rather than infer them.
+3. Explain the Hailo-8 local bird versus reported Hailo-8L deployed bird difference
+   using actual hashes/build logs. A rename is not an architecture conversion.
+4. Recover the SCRFD compilation command and Model Zoo git revision, if present.
+5. Record full SDK dependency inventory without installing/upgrading packages:
+   Python importlib.metadata can enumerate distributions even when pip is absent.
+6. Locate the exact source-model and weight-license notices. Code licenses are
+   not sufficient evidence for weight redistribution. Do not include weights.
 
-- The exact TFLite-to-float-ONNX converter command, package/repository version or
-  commit, and any locally modified converter source.
-- `build_v2.py` and every imported helper, including handling of Q/DQ and constant
-  weights, Gemm flattening, softmax removal, input normalization, and name rewriting.
-- `compile_bird.py`, including the actual ALLS/model-script settings and calibration
-  layout. The public helper already saves the return value from `compile()`.
-- `validate_bird.py` and the original TFLite/reference-versus-ONNX comparison code.
-  State whether comparisons use logits or probabilities and document RGB/layout
-  conversion explicitly.
-- `fetch_calib.py` if needed to explain preparation, plus a local-image alternative.
-  Do not include downloaded/private image datasets. Preserve image-attribution
-  requirements in documentation rather than redistributing unknown assets.
-- Full source TFLite/prepared-ONNX/HEF hashes, source download URLs and revisions,
-  label-file hash/order, and relevant parse/optimization/compilation logs.
+The baseline ArcFace build-host hash chain is now recorded, superseding the old
+MobileFaceNet label, but deployed binary metadata should still be recaptured.
 
-## Embedding provenance and build
+Do not claim verify_v2.py proves TFLite equivalence: it has a missing batch dimension,
+compares raw reference output to logits, and can run zero samples. Any future corrected
+comparison must reject empty inputs and compare dequantized reference probabilities
+with softmax(logits), or matching pre-softmax values. Report it as a new validation,
+not as recovery of an old result. Do not run new experiments for this evidence request.
 
-- `compile_arcface.py`, every graph-preparation helper, and any MobileFaceNet build
-  script that actually produced the deployed artifact.
-- Resolve which source checkpoint produced HEF SHA256
-  `a2a0053262142312ea2b6288521682c235006c78924ec4952584b54184cf2310`.
-  The original proof calls it MobileFaceNet with output `arcface/fc1`; later notes
-  call it Frigate's baseline ArcFace ending at `features_BatchNormalization`.
-  Supply checkpoint URL/hash, build command/log, and `parse-hef` metadata. Do not
-  infer model identity from the filename `arcface-dfc331.hef`.
-- Record the actual normalization, RGB/layout conventions, calibration preparation,
-  and numerical verification procedure. Identify the original weight-license terms.
-
-## Environment and packaging
-
-- A dependency lock or `pip freeze` for each environment used, Python/DFC/Model Zoo
-  versions and commits, HailoRT version where needed, and required model scripts.
-- A build/provenance manifest linking each output to its source hashes and commands.
-- Scripts accepting command-line paths, without private host/container assumptions.
-- Source and sanitized logs only: no HEFs, source model weights, personal photos,
-  calibration datasets, API keys, credentials, or proprietary SDK wheels.
-
-Preserve working artifacts and production settings. This request is source export
-and provenance verification, not permission to rebuild or redeploy surveillance.
+Return a sanitized source/evidence-only bundle. No personal faces, calibration
+images, credentials, SDK wheels, source weights, HEFs, or production changes.

@@ -1,0 +1,22 @@
+{
+  "bird/bake_preproc.py": "3dadc3931f60c5acb7029bbbc9c4d831b70845d6e72bb6e90e324e776fb3ebaf",
+  "bird/build_clean.py": "40bdb28f39f8b260b67279ae235a6da9d469aa021b8e981142394489e99031c2",
+  "bird/build_nopre.py": "391ee15f56e7474e15b572eb7756506a8286d1e3a027613e857d02f4059573fc",
+  "bird/build_v2.py": "b6955e16e97ad91fb3a9b022559c4e01dd63936f1a4d7a59ab3ba4fe07f7b45e",
+  "bird/compile_bird.py": "31ee6c8512f535b7899f16cfb0547b171d997b48c46814bee08b21bdf11bd372",
+  "bird/fetch_calib.py": "069aa789e8b8d619dffbfeae4674d3f9b8fdbfa32e93639de286060d9a8bace4",
+  "bird/native_infer.py": "b83ea23da3fc46f5fdab57f637cbd28f91fa32316b7d8c0163fd52b20c47f576",
+  "bird/validate_bird.py": "e8421fba86d239789e40e7e24e273dbe873777001db9b8c6dcc5eb97c1225767",
+  "bird/verify_v2.py": "7058d21ed36f4266b67c8d3a21bc9c3230156d90d9f173ab6a15263b0c27ea12",
+  "bird/verify_v2b.py": "a8dac4847123664217aabffa9fcd951a70cde84a86758c30b40ca83851da1a71",
+  "BUNDLE_README.md": "c465d1d5d677bd6f9ae33c99e2489cefd62a64e3c950327046ceb95015c84be7",
+  "embedding/compile_arcface.py": "c7e46c836cae7c825ffd79898b10b709984ea3a0c804d0467ce7fdfd9d2a0f57",
+  "embedding/run_mfn.py": "b4a416d294ee198fb753de8711895df741d334bf10b3f3ae38a91c991cb3e4f4",
+  "env/tflite-converter.pip-freeze.txt": "f53db463b9f87dcdda4fc71f2018832da4d36321cd8bf3de4e62964ae1ee3648",
+  "env/venv310-331.deps.txt": "4af99f1d84dd569d12c9a563eb55b6ae2f1eeebf01a2ac612a022f818e708c0c",
+  "env/venv310.deps.txt": "6b09ce005da98136355f35efc8192a2bcd8136b1cdf86ab3d963b9d9fb3960eb",
+  "logs/arcface_compile.log": "559537690064cc06ee8527d5612c3b06e13ea660fd17faf838d68f8864ac82db",
+  "logs/compile_bird.log": "a7009aca64db66a624b018b960ec2834bd7c05ce2d5ef5ac33758b5d88a77d7c",
+  "metadata/parse_hef_local_builds.txt": "2f10f7bf7f32ade760b1182ba2152aa599a32eeabfa5fc0e90e1a9b95674b40c",
+  "metadata/provenance.md": "fd1131ad60c73a973ac4bed1f2c19f805028423fa31d450b01da22e28a80de7e"
+}
