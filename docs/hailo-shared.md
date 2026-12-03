@@ -125,29 +125,6 @@ model identities to prevent stale COCO results being decoded with Plus labels.
 Supported object contracts are RGB NHWC uint8 at 320 or 640 square, with a single
 Hailo NMS-by-class output. The model picker recognizes Hailo compatibility.
 
-## Upgrade from v5
-
-1. Back up the stack definition, working images, config, manifest, and normal
-   consistent database backup. Preserve the current mounts, cameras, models,
-   worker selection state, gallery, and secrets.
-2. Remove `lpr.hailo` and every `classification.custom.*.hailo` block if present.
-   These are rejected by the restored native schemas; do not remove native LPR
-   settings or any trained classifier files. Bird `output_axes`/`output_shape`
-   options from early v5 experiments must also be removed if present.
-3. Remove any LPR/custom/OCR entries from the worker manifest. Keep the object,
-   face, and working bird entries. Optional worker entries now require the bird
-   uint8/224x224/labels contract.
-4. Build v6 and validate the full configuration using the actual Linux image.
-   The source pack's Windows checks do not replace image-build or NAS validation.
-5. Update both services through the existing stack manager during a short planned
-   interruption. Do not change project names/volumes just to match the example.
-   Ensure exclusive Hailo and database ownership.
-6. Verify actual saved settings and UI behavior, object/face/bird completions,
-   camera health, sensor availability, and a bird fixture through the real adapter.
-   Distinguish a fixture result from a live-camera classification event.
-7. If startup/detection regresses, restore the old image/config/manifest together.
-   Native model options removed in v6 must not leak back into the v6 config.
-
 ## Contributing and release preparation
 
 Preserve the upstream MIT license and notices. Describe this as an independent
