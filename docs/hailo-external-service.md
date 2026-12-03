@@ -115,11 +115,13 @@ export FRIGATE_MPS_BUILD_NOTES="external service test"
 docker compose -f docker/hailo-external/compose.yaml --profile whisper build
 ```
 
-If the stock base's APT sources need repair, set `APT_SUITE` to its actual
-`/etc/os-release` codename (for example `trixie` only if the image identifies
-itself as trixie). The build rejects mismatching codenames. Do not mix Debian
-distribution repositories to work around package errors. The frontend's
-4096 MB Node heap allowance is already included.
+The published base observed in CI contains glibc 2.41 but bookworm APT sources.
+The build repairs sources from the **installed libc ABI**: 2.36 selects bookworm,
+2.41 selects trixie; other ABIs fail for inspection. An explicit `APT_SUITE`
+override must match that detection. It does not downgrade libc. Whisper's venv
+uses the original resolved Python executable so APT cannot silently switch away
+from the interpreter matching HailoRT's bindings. The frontend's 4096 MB Node
+heap allowance is already included.
 
 Preserve your current image/config/stack. Stop the old device owner before
 starting this service. Use copied config/database data with a consistent final

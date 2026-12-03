@@ -2,13 +2,10 @@
 ARG BASE_IMAGE=ghcr.io/blakeblackshear/frigate:0.18.3
 
 FROM ${BASE_IMAGE} AS mps-base
-ENV PYTHONPATH=/opt/frigate${PYTHONPATH:+:$PYTHONPATH}
+ENV PYTHONPATH=/opt/frigate
 ARG APT_SUITE=""
-RUN if [ -n "$APT_SUITE" ]; then \
-      . /etc/os-release; test "$APT_SUITE" = "$VERSION_CODENAME"; \
-      rm -f /etc/apt/sources.list /etc/apt/sources.list.d/debian.sources; \
-      printf 'deb http://deb.debian.org/debian %s main\ndeb http://deb.debian.org/debian %s-updates main\ndeb http://security.debian.org/debian-security %s-security main\n' "$APT_SUITE" "$APT_SUITE" "$APT_SUITE" > /etc/apt/sources.list; \
-    fi
+COPY docker/hailo-external/configure_apt.sh /tmp/configure-hailo-apt.sh
+RUN sh /tmp/configure-hailo-apt.sh && rm /tmp/configure-hailo-apt.sh
 
 FROM mps-base AS hailort-build
 ARG HAILORT_REVISION=0df636dcb6be9b3943a458591ad5213674a9845d
@@ -98,7 +95,8 @@ FROM hailort-service AS whisper
 ARG HAILO_APPS_REVISION=1df9b45c940c6d82f84716d9502176c192072089
 LABEL org.opencontainers.image.title="Hailo Whisper MPS transcription API" \
       io.hailo.apps.revision="${HAILO_APPS_REVISION}"
-RUN apt-get update && apt-get install -y --no-install-recommends git python3-venv ffmpeg \
+RUN python3 -c 'import os,sys; print(os.path.realpath(sys.executable))' > /tmp/hailo-python \
+    && apt-get update && apt-get install -y --no-install-recommends git ffmpeg \
     && rm -rf /var/lib/apt/lists/* \
     && git clone https://github.com/hailo-ai/hailo-apps.git /tmp/hailo-apps \
     && git -C /tmp/hailo-apps checkout --detach "$HAILO_APPS_REVISION" \
@@ -108,7 +106,9 @@ RUN apt-get update && apt-get install -y --no-install-recommends git python3-ven
     && cp /tmp/hailo-apps/hailo_apps/config/resources_config.yaml /opt/whisper-reference/resources_config.yaml \
     && rm -rf /tmp/hailo-apps \
     && python3 /opt/frigate/docker/hailo-external/whisper/patch_reference.py \
-    && python3 -m venv --system-site-packages /opt/whisper-venv \
+    && HAILO_PYTHON=$(cat /tmp/hailo-python) \
+    && "$HAILO_PYTHON" -m pip install --no-cache-dir --break-system-packages virtualenv==20.31.2 \
+    && "$HAILO_PYTHON" -m virtualenv --system-site-packages /opt/whisper-venv \
     && /opt/whisper-venv/bin/pip install --no-cache-dir --force-reinstall torch==2.6.0 --index-url https://download.pytorch.org/whl/cpu \
     && /opt/whisper-venv/bin/pip install --no-cache-dir transformers==4.48.3 scipy==1.15.3 fastapi==0.115.12 uvicorn==0.34.3 python-multipart==0.0.20 httpx==0.28.1 \
     && /opt/whisper-venv/bin/python -c "import hailo_platform; import torch; from transformers import AutoTokenizer; assert torch.version.cuda is None"
