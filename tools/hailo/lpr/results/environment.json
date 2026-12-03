@@ -1,0 +1,8 @@
+{
+  "python": "3.14.4",
+  "onnx": "1.23.2",
+  "onnxruntime": "1.32.0",
+  "numpy": "2.5.5",
+  "dfc_available": false,
+  "hardware_tested": false
+}

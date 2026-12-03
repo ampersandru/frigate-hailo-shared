@@ -1,0 +1,35 @@
+{
+  "models": [
+    {
+      "file": "yolov9-256-license-plates.onnx",
+      "url": "https://raw.githubusercontent.com/hawkeye217/yolov9-license-plates/e3bc34b068d558430fa893638494bef4772b8a18/models/yolov9-256-license-plates.onnx",
+      "revision": "e3bc34b068d558430fa893638494bef4772b8a18",
+      "sha256": "938a34ce868da69432fd5a872f24337b86e3dc8753426e16ae18163f615c2a2c"
+    },
+    {
+      "file": "detection_v5-small.onnx",
+      "url": "https://raw.githubusercontent.com/hawkeye217/paddleocr-onnx/dd143338456fc8f68367f6257565287ba070dc10/models/v5/detection_v5-small.onnx",
+      "revision": "dd143338456fc8f68367f6257565287ba070dc10",
+      "sha256": "d7fe3ea74652890722c0f4d02458b7261d9f5ae6c92904d05707c9eb155c7924"
+    },
+    {
+      "file": "classification.onnx",
+      "url": "https://raw.githubusercontent.com/hawkeye217/paddleocr-onnx/dd143338456fc8f68367f6257565287ba070dc10/models/classification.onnx",
+      "revision": "dd143338456fc8f68367f6257565287ba070dc10",
+      "sha256": "8b3a1675eabd312234b46b64cf257f0e685d07005117fb209e87e34fe5aed90f"
+    },
+    {
+      "file": "recognition_v4.onnx",
+      "url": "https://raw.githubusercontent.com/hawkeye217/paddleocr-onnx/dd143338456fc8f68367f6257565287ba070dc10/models/v4/recognition_v4.onnx",
+      "revision": "dd143338456fc8f68367f6257565287ba070dc10",
+      "sha256": "ad7dd55f6759fa02333bff6eb179a4f51be5b89cbe6f710249c95f47d0211350"
+    },
+    {
+      "file": "ppocr_keys_v1.txt",
+      "url": "https://raw.githubusercontent.com/hawkeye217/paddleocr-onnx/dd143338456fc8f68367f6257565287ba070dc10/models/v4/ppocr_keys_v1.txt",
+      "revision": "dd143338456fc8f68367f6257565287ba070dc10",
+      "sha256": "b100155114d198cdf3a2a5143b1535f597eb7839fd7d858f3d621146b4e603dd"
+    }
+  ],
+  "hardware_verified": false
+}

@@ -1,0 +1,45 @@
+{
+  "profile": "text",
+  "source_sha256": "d7fe3ea74652890722c0f4d02458b7261d9f5ae6c92904d05707c9eb155c7924",
+  "onnx_sha256": "f5aef7c23696f2bf25dfca45f33fed819a368a53f42be4206b4f40e0a5400d87",
+  "input_shape_nchw": [
+    1,
+    3,
+    640,
+    640
+  ],
+  "sdk_calibration_shape_nhwc": [
+    640,
+    640,
+    3
+  ],
+  "input_dtype": "uint8",
+  "mean": [
+    123.675,
+    116.28,
+    103.53
+  ],
+  "std": [
+    58.395,
+    57.12,
+    57.375
+  ],
+  "channel_order": "unchanged from caller; match native Frigate LPR tensors",
+  "outputs": [
+    {
+      "name": "t312_fetch_name_0",
+      "shape": [
+        1,
+        1,
+        640,
+        640
+      ]
+    }
+  ],
+  "equivalence_samples": 3,
+  "max_abs_error": 0.0,
+  "equivalence_scope": "synthetic fixed-shape normalized-source vs baked-input; raw heads only for plate",
+  "accuracy_verified": false,
+  "dfc_parse_verified": false,
+  "hardware_verified": false
+}
