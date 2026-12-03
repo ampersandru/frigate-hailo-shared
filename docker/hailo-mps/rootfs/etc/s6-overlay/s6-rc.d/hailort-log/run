@@ -1,0 +1,10 @@
+#!/command/with-contenv sh
+set -eu
+log_dir=${HAILO_MPS_LOG_DIR:-/config/hailo-diagnostics/service}
+case "$log_dir" in
+    /*) ;;
+    *) echo "HAILO_MPS_LOG_DIR must be absolute" >&2; exit 100 ;;
+esac
+mkdir -p "$log_dir"
+# Timestamp both destinations. Bound archived logs to ten files of about 2 MB.
+exec env TZ=UTC s6-log -b -- T 1 n10 s2000000 T "$log_dir"

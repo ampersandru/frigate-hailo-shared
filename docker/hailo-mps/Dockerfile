@@ -51,11 +51,13 @@ COPY docker/hailo-mps/ /opt/frigate/docker/hailo-mps/
 COPY docker/hailo-mps/rootfs/ /
 COPY generate_config_translations.py /opt/frigate/generate_config_translations.py
 RUN chmod +x /etc/s6-overlay/s6-rc.d/hailort/run \
+      /etc/s6-overlay/s6-rc.d/hailort/finish \
+      /etc/s6-overlay/s6-rc.d/hailort-log/run \
     && python3 -c "import importlib.metadata as m; assert m.version('hailort') == '4.21.0'" \
     && python3 /opt/frigate/docker/hailo-mps/check_runtime.py \
     && python3 /opt/frigate/docker/hailo-mps/write_build_info.py \
     && python3 -m compileall -q frigate \
-    && python3 -m unittest frigate.test.test_hailo_mps frigate.test.test_hailo_diagnostics frigate.test.test_hailo_lpr \
+    && python3 -m unittest frigate.test.test_hailo_mps frigate.test.test_hailo_diagnostics frigate.test.test_hailo_lpr frigate.test.test_hailo_service_logging \
     && python3 generate_config_translations.py \
     && cp web/public/locales/en/config/*.json web/locales/en/config/
 # /init remains PID 1. s6 supervises Hailo's daemon, not a Frigate inference server.

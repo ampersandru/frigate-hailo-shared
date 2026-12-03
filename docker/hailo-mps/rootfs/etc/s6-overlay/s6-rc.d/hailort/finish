@@ -1,0 +1,3 @@
+#!/command/with-contenv sh
+# Record the exit; keep the existing supervisor restart policy unchanged.
+exec python3 /opt/frigate/docker/hailo-mps/service_event.py finish --exit-code "$1" --signal "$2"

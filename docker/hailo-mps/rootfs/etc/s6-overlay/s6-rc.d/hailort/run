@@ -1,6 +1,9 @@
 #!/command/with-contenv sh
 set -eu
+exec 2>&1
 if [ "${HAILO_MPS_EXTERNAL:-0}" = "1" ]; then
+    python3 /opt/frigate/docker/hailo-mps/service_event.py start --pid "$$" --mode external_wait
     exec sleep infinity
 fi
+python3 /opt/frigate/docker/hailo-mps/service_event.py start --pid "$$" --mode bundled
 exec /opt/hailort-mps/bin/hailort_service standalone

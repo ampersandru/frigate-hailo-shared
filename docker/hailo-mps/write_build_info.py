@@ -7,6 +7,10 @@ from pathlib import Path
 
 root = Path("/opt/frigate")
 files = [
+    "docker/hailo-mps/service_event.py",
+    "docker/hailo-mps/rootfs/etc/s6-overlay/s6-rc.d/hailort/run",
+    "docker/hailo-mps/rootfs/etc/s6-overlay/s6-rc.d/hailort/finish",
+    "docker/hailo-mps/rootfs/etc/s6-overlay/s6-rc.d/hailort-log/run",
     "frigate/util/hailo_mps.py",
     "frigate/util/hailo_diagnostics.py",
     "frigate/util/hailo_face.py",
