@@ -36,3 +36,9 @@ Do not run all variants in sequence. See [the audited guide](../../../docs/build
 The reported local embedding hash links the historical build to baseline ArcFace,
 not MobileFaceNet. Binary hashes and runtime metadata were not recaptured locally.
 Do not infer a universal compiler calibration cap from a run that used 64 samples.
+
+Final evidence recovery is closed. See [the reconciled evidence audit](../../../docs/model-build-provenance.md).
+The Hailo-8L bird description in BUNDLE_README.md/metadata is withdrawn; the
+compiler script and build-host rehash support Hailo-8. The literal historical
+SCRFD invocation and bird converter remain unavailable. Do not rerun those
+searches or treat the preserved bundle README as maintained instructions.

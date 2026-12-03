@@ -44,8 +44,10 @@ hash-verified. The
 [Apache-2.0](https://github.com/google-coral/test_data/blob/master/LICENSE), with
 [additional asset notices](https://github.com/google-coral/test_data/blob/master/COPYRIGHT).
 
-Redistribution of a derivative of that Apache-licensed artifact is generally
-permitted subject to its terms. Before publishing the actual `bird_species.hef`:
+The recovered evidence contains no model-specific license notice and does not
+establish redistribution permission for the actual HEF. Repository-level terms
+and asset notices must be checked against the exact source artifact; the fork
+has not cleared a bird HEF for publication. Before considering publication:
 
 1. Record the exact source URL, commit/file hash, and any model-specific notices.
 2. Include the Apache-2.0 license, relevant copyright/NOTICE material, and a clear

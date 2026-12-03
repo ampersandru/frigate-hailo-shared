@@ -73,18 +73,19 @@ classification, semantic-search embeddings, and transcription retain their nativ
 backends. This fork does not provide an automatic model compiler or a public
 prebuilt container image.
 
-## Model builds and remaining reproducibility work
+## Model build instructions
 
 [The build guide](docs/building-hailo-models.md) includes pinned Model Zoo face
 recipes plus calibration, compilation, and bird-manifest helpers. DFC is a
 separately obtained Hailo SDK; the build machine need not own the card.
 
-The recovered source bundle is included under `tools/hailo/recovered`, with an
-[audit of its limitations](tools/hailo/recovered/README.md). Its build-host hash
-records identify the reported embedding as baseline ArcFace, not MobileFaceNet.
-The bird converter invocation, original source/label hashes, and deployed hardware
-metadata remain unverified. This is not yet a clean end-to-end TFLite rebuild.
-See the [remaining evidence request](docs/hermes-build-source-request.md).
+Historical source recovery is complete. The [final evidence audit](docs/model-build-provenance.md)
+records the hashes, pinned Model Zoo revision, ArcFace identity correction, and
+Hailo-8 bird target. The guide provides face-model build routes and bird compilation
+from a separately verified ONNX. **A validated fresh bird TFLite-to-ONNX converter
+is not available.** The recovered Q/DQ rewrite is retained for audit, not recommended
+as a build recipe. Keep native bird classification if you lack a verified HEF/ONNX.
+No model weight redistribution permission is established by the recovered evidence.
 
 ## Validation and contribution status
 
