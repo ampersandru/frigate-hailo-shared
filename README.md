@@ -25,6 +25,9 @@ requirement.
 Model binaries are not included. Images are built locally from
 `docker/hailo-shared/Dockerfile`; no public registry image is implied.
 
+<img width="1273" height="1005" alt="image" src="https://github.com/user-attachments/assets/ce1c577d-7103-48b9-bc00-d034fa8b468a" />
+
+
 ## Requirements
 
 - A Linux Docker host with a supported Hailo device exposed as `/dev/hailo0`.
