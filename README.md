@@ -17,11 +17,10 @@ endorsement by Frigate, Inc. The upstream MIT license and copyright are retained
 - The worker is currently a separate service. Requests are scheduled on one
   device; this does not claim physically parallel execution or deep pipelining.
 
-Start with [installation and migration](docs/hailo-shared.md). Review
+Start with [installation](docs/hailo-shared.md). Review
 [model licenses and redistribution](MODEL_LICENSES.md) before distributing HEFs.
 See [building face and bird HEFs](docs/building-hailo-models.md) for Model Zoo
-commands, calibration/compiler helpers, recovered historical sources, and the
-remaining reproducibility requirements.
+commands, calibration/compiler helpers, supported model contracts, and build limits.
 Model binaries are not included. Images are built locally from
 `docker/hailo-shared/Dockerfile`; no public registry image is implied.
 
@@ -44,8 +43,8 @@ Model binaries are not included. Images are built locally from
 
 ## Getting started
 
-1. Read [installation and migration](docs/hailo-shared.md), including the v5
-   cleanup instructions if upgrading. Back up a working installation first.
+1. Read [installation](docs/hailo-shared.md) and prepare separate configuration,
+   model-cache, database, and media storage for your installation.
 2. Obtain/build the required HEFs under their original licenses. Populate
    `docker/hailo-shared/models.json` with the real worker-visible paths and SHA256
    values; the supplied manifest is a template, not a model downloader.
@@ -53,7 +52,7 @@ Model binaries are not included. Images are built locally from
 
    ```bash
    docker build -f docker/hailo-shared/Dockerfile \
-     -t frigate-hailo-shared:0.18.3-v6 .
+     -t frigate-hailo-shared:0.18.3-hailo-shared .
    ```
 
 4. Adapt the [two-service Compose example](docker/hailo-shared/compose.yaml).
@@ -79,13 +78,11 @@ prebuilt container image.
 recipes plus calibration, compilation, and bird-manifest helpers. DFC is a
 separately obtained Hailo SDK; the build machine need not own the card.
 
-Historical source recovery is complete. The [final evidence audit](docs/model-build-provenance.md)
-records the hashes, pinned Model Zoo revision, ArcFace identity correction, and
-Hailo-8 bird target. The guide provides face-model build routes and bird compilation
-from a separately verified ONNX. **A validated fresh bird TFLite-to-ONNX converter
-is not available.** The recovered Q/DQ rewrite is retained for audit, not recommended
-as a build recipe. Keep native bird classification if you lack a verified HEF/ONNX.
-No model weight redistribution permission is established by the recovered evidence.
+The [model contracts](docs/model-build-provenance.md) describe compatible inputs,
+outputs, labels, and verification requirements. Face-model preparation and SDK
+compilation helpers are included. **A validated fresh bird TFLite-to-ONNX converter
+is not included.** Bring a verified compatible bird HEF/ONNX or keep native bird
+classification. Model binaries and weight redistribution rights are not supplied.
 
 ## Validation and contribution status
 

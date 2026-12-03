@@ -1,4 +1,0 @@
-# Hailo DFC environment — proprietary Hailo SDK wheels excluded from this bundle
-# python 3.10.22
-# hailort 4.21.0
-# hailo_sdk_client 3.31.0

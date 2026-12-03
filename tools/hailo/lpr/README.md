@@ -64,7 +64,7 @@ channel order, resize, and padding before comparing both paths. Normalized
 zero/mean padding is not necessarily representable exactly in uint8 raw pixels.
 Do not resize arbitrary images and claim native-pipeline equivalence.
 
-## Hermes: compile on the existing Linux build environment
+## Compile on a supported Linux build environment
 
 Use the existing supported Python 3.10 / DFC 3.31 environment and target the
 verified physical Hailo-8 (`hailo8`). Do not upgrade drivers, install SDKs on the
@@ -113,8 +113,8 @@ run. Do not fabricate successful HEF hashes or promise identical build hashes.
 
 ## Hardware testing comes after compilation
 
-Return HEFs, build reports, source/prepared hashes, SDK dependency/version records,
-and compiler logs for review. Keep private calibration images out of the handoff.
+Keep HEFs, build reports, source/prepared hashes, SDK dependency/version records,
+and compiler logs with your build. Do not publish private calibration images.
 Inspect generated files using installed `hailortcli parse-hef` before inference.
 If quantization metadata is omitted by the CLI, capture it through the runtime API.
 

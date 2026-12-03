@@ -11,11 +11,10 @@ being publicly downloadable.
 
 ## Face detector and embedding models
 
-The demonstrated face pipeline uses `scrfd_2.5g-v2.15.hef` and the face-embedding
-artifact locally named `arcface-dfc331.hef`. The filename is not sufficient to
-identify the underlying weights' license. Recovered build-host records link its
-reported hash to baseline ArcFace, not MobileFaceNet; this has not been rebuilt
-locally. See the build guide's provenance audit.
+The face pipeline requires a compatible SCRFD detector and a 112x112 face encoder.
+Baseline ArcFace and MobileFaceNet are distinct encoders with their own source
+weights and model-specific galleries. Filenames and tensor shapes do not establish
+the underlying weights' license.
 
 [InsightFace's licensing statement](https://github.com/deepinsight/insightface#license)
 distinguishes MIT-licensed code from pretrained models/training data available for
@@ -37,15 +36,12 @@ References: [SCRFD configuration](https://github.com/hailo-ai/hailo_model_zoo/bl
 ## Bird model
 
 Native Frigate downloads Google's Coral test-data
-`mobilenet_v2_1.0_224_inat_bird_quant.tflite`, with 965 ordered labels. The recovered
-bird source was deleted, so its identity with that download has not been
-hash-verified. The
+`mobilenet_v2_1.0_224_inat_bird_quant.tflite`, with 965 ordered labels. Record the exact source hash and matching ordered labels for your model. The
 [source repository](https://github.com/google-coral/test_data) is licensed under
 [Apache-2.0](https://github.com/google-coral/test_data/blob/master/LICENSE), with
 [additional asset notices](https://github.com/google-coral/test_data/blob/master/COPYRIGHT).
 
-The recovered evidence contains no model-specific license notice and does not
-establish redistribution permission for the actual HEF. Repository-level terms
+This fork does not supply a model-specific redistribution grant for a bird HEF. Repository-level terms
 and asset notices must be checked against the exact source artifact; the fork
 has not cleared a bird HEF for publication. Before considering publication:
 
@@ -58,11 +54,9 @@ has not cleared a bird HEF for publication. Before considering publication:
    distribution requirements. That installed agreement has not been inspected here.
 5. Publish only cleared model artifacts, not the SDK/compiler or calibration images.
 
-The reported bird HEF SHA256 is
-`3aea941764840ee98bd65c60235827c82f2a32fec8d8d00e9532b7ad8cbb862f`.
-This identifies a reported artifact, not a legal clearance or a locally reverified
-binary. After clearance, a versioned GitHub release asset with accompanying notices
-is preferable to adding opaque binaries to the source history.
+Do not add model binaries to the source history. If an artifact is cleared for
+redistribution, use a versioned release asset with its matching license, notices,
+source hashes, and build metadata.
 
 ## Object models and Frigate+
 

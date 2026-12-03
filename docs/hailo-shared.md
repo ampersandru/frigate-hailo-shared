@@ -1,4 +1,4 @@
-# frigate-hailo-shared installation and migration
+# frigate-hailo-shared installation
 
 This independent fork targets Frigate 0.18.3, upstream commit
 `a19e23ae2dd3dd1082bf82a0ad5d2b62a5813676`. It adds a single-owner Hailo worker,
@@ -15,7 +15,7 @@ model, not a deep asynchronous object pipeline.
 
 ```bash
 docker build -f docker/hailo-shared/Dockerfile \
-  -t frigate-hailo-shared:0.18.3-v6 .
+  -t frigate-hailo-shared:0.18.3-hailo-shared .
 ```
 
 The Dockerfile builds the web UI and runs the shared-Hailo backend tests, config
@@ -67,12 +67,9 @@ face_recognition:
 `model_size: hailo` supplies the default socket when the advanced block is omitted.
 Face model keys and hashes are fixed by the worker's `scrfd` and `embedding`
 manifest entries, rather than duplicated in the face UI. The worker must load both.
-Keep thresholds and gallery unchanged during an image upgrade. The face backend
-uses its model-specific in-memory embeddings and existing enrollment images.
-
-The v5 syntax with `hailo: {endpoint: ...}` and `model_size: small/large` is accepted
-and normalized to `model_size: hailo`. Switching the UI back to Small/Large clears
-the advanced Hailo block. Restart Frigate after changing backend or socket.
+The face backend builds model-specific in-memory embeddings from enrollment
+images. Switching the UI back to Small/Large clears the advanced Hailo block.
+Restart Frigate after changing backend or socket.
 
 ## Bird settings
 

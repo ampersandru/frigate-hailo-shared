@@ -1,5 +1,6 @@
 """Hardware-free checks for calibration layout and manifest label provenance."""
 
+import importlib.util
 import tempfile
 import unittest
 from pathlib import Path
@@ -12,6 +13,53 @@ from make_calibration import make_calibration
 
 
 class TestModelBuildTools(unittest.TestCase):
+    @unittest.skipUnless(
+        importlib.util.find_spec("onnx") and importlib.util.find_spec("onnxruntime"),
+        "ONNX conversion dependencies are not installed",
+    )
+    def test_face_preparation_normalizes_once_and_flattens_node_names(self):
+        import onnxruntime as ort
+        from onnx import TensorProto, helper
+        from prepare_face import prepare_model
+
+        source = helper.make_model(
+            helper.make_graph(
+                [
+                    helper.make_node(
+                        "Identity", ["pixels"], ["embedding"], name="/model.0/id"
+                    )
+                ],
+                "fixture",
+                [
+                    helper.make_tensor_value_info(
+                        "pixels", TensorProto.FLOAT, [1, 3, 112, 112]
+                    )
+                ],
+                [
+                    helper.make_tensor_value_info(
+                        "embedding", TensorProto.FLOAT, [1, 3, 112, 112]
+                    )
+                ],
+            ),
+            opset_imports=[helper.make_opsetid("", 13)],
+        )
+        source.ir_version = 10
+        model = prepare_model(source)
+        raw = (
+            np.random.default_rng(42)
+            .integers(0, 256, (1, 3, 112, 112))
+            .astype(np.float32)
+        )
+        session = ort.InferenceSession(
+            model.SerializeToString(), providers=["CPUExecutionProvider"]
+        )
+        actual = session.run(None, {"pixels": raw})[0]
+        np.testing.assert_allclose(actual, raw / 127.5 - 1, rtol=0, atol=0)
+        self.assertTrue(
+            all("/" not in n.name and "." not in n.name for n in model.graph.node)
+        )
+        self.assertEqual(source.graph.node[0].name, "/model.0/id")
+
     def test_calibration_is_rgb_nhwc_and_does_not_stretch_prepared_faces(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

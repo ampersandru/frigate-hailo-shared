@@ -2,7 +2,7 @@ name: frigate-hailo-shared
 
 services:
   hailo-worker:
-    image: frigate-hailo-shared:0.18.3-v6
+    image: frigate-hailo-shared:0.18.3-hailo-shared
     build:
       context: ../..
       dockerfile: docker/hailo-shared/Dockerfile
@@ -31,7 +31,7 @@ services:
 
   frigate-test:
     profiles: ["integration"]
-    image: frigate-hailo-shared:0.18.3-v6
+    image: frigate-hailo-shared:0.18.3-hailo-shared
     depends_on:
       hailo-worker:
         condition: service_healthy

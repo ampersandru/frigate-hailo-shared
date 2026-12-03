@@ -1,6 +1,0 @@
-# parse-hef could NOT be run on the build host: `hailo parse-hef` shells out to `hailortcli`,
-# which is not installed here (HailoRT is a separate package). Re-capture on a host with HailoRT.
-# Reproducible on this host — sha256 of the locally-built HEFs (NOT included in this bundle):
-a2a0053262142312ea2b6288521682c235006c78924ec4952584b54184cf2310  arcface.hef  (built by compile_arcface.py from arcface.onnx ec639a04, DFC 3.31)
-3aea941764840ee98bd65c60235827c82f2a32fec8d8d00e9532b7ad8cbb862f  bird/bird_species.hef (compile_bird.py, hailo8)
-3c13c23b72fef261c998a31a3628bbe8b223ffbbfd4ed405b797f7c27d948adf  arcface_mfn_zoo.hef (run_mfn.py, real MobileFaceNet)
