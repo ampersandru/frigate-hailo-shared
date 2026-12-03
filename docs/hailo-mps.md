@@ -2,7 +2,7 @@
 
 This branch starts from upstream Frigate **v0.18.3**, rather than layering another transport over the earlier shared-worker fork. Each detector/enrichment process opens a native HailoRT service client. Hailo's daemon owns the device and schedules configured models. There is no Frigate inference sidecar, custom socket protocol, model manifest, or required hash field.
 
-This is an implementation for testing, not evidence of successful hardware execution. Local tests use a simulated SDK. The service-enabled image, multi-process execution, model outputs, restart recovery, and clean shutdown must be verified on a Hailo-8 before production use. Concurrent requests are scheduled by the device; this does not promise simultaneous execution of different networks or a particular throughput gain.
+This is an experimental implementation. A user reported successful native-MPS object detection and face recognition on a Hailo-8 on December 3, 2026; see the [reported setup, measurements and limits](../README.md#user-reported-hailo-8-results). Bird was configured but had no completed calls. Local software tests use a simulated SDK. Verify model outputs, mixed workloads, restart recovery and clean shutdown on your own hardware before relying on it. Concurrent requests are scheduled by the device; this does not promise simultaneous execution of different networks or a particular throughput gain.
 
 ## Supported settings
 
@@ -82,7 +82,7 @@ Hailo currently all default to detection threshold 0.7 and minimum area 750.
 Do not attribute a gate change to a model-size preset without checking the
 actual effective configurations.
 
-The build runs backend tests and generates config translations using the upstream generator. It also checks that the service-enabled library is selected. These checks do not open a device. A successful build is a prerequisite; this image has not yet been built or hardware-tested as part of this implementation.
+The build runs backend tests and generates config translations using the upstream generator. It also checks that the service-enabled library is selected. These checks do not open a device. A user reported building and deploying commit `3608f4eff` on Hailo-8, with working object and face recognition; see the README for the measured results and outstanding checks. A successful image build alone does not validate your models or hardware workload.
 
 The manually triggered **Hailo MPS image validation** GitHub workflow performs the same Linux image build without publishing it and exports generated config translations as an artifact.
 

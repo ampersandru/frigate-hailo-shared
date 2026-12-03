@@ -1,4 +1,67 @@
-> **Experimental Hailo MPS branch:** Native HailoRT service clients for object detection, face recognition, and bird classification. Based on Frigate 0.18.3. See [setup and validation](docs/hailo-mps.md). Hardware validation is still required; this branch is not a production release.
+# frigate-hailo-shared: native HailoRT MPS
+
+An experimental Frigate **0.18.3** fork that lets object detection and face recognition share one Hailo accelerator through **Hailo's native multi-process service (MPS)**. Optional bird classification uses the same native client API.
+
+Despite the repository name, this branch uses **Hailo's vendor daemon**, not the earlier custom shared-worker server. It is an independent fork, not an official Frigate release. Object detection and face recognition have been exercised on a user's Hailo-8 deployment; bird execution and wider hardware/recovery coverage remain unverified.
+
+## How device sharing works
+
+![Native HailoRT MPS architecture: separate Frigate object and enrichment clients connect to Hailo's vendor service, which owns one Hailo-8](docs/static/img/hailo-mps-architecture.png)
+
+[Vector diagram](docs/static/img/hailo-mps-architecture.svg)
+
+Frigate keeps its normal process layout. The object-detector process opens a service-backed HailoRT `VDevice`. The enrichment process opens its own clients for SCRFD face detection, the face encoder, and optional bird classification. Clients use `multi_process_service=True`, `ROUND_ROBIN` scheduling, and the same `SHARED` group ID. Models remain configured between requests.
+
+The **official `hailort_service`** owns the physical device and schedules requests from those processes. The supplied image builds HailoRT **4.21.0** with `HAILO_BUILD_SERVICE=ON` and runs the daemon under s6 inside the Frigate container. Its clients share the daemon's PID/IPC namespaces and use HailoRT's default local socket and shared-memory transport. There is no custom inference sidecar, `models.json` manifest, or Frigate-specific inference socket protocol.
+
+This supports requests from multiple processes. It does **not** imply that different networks execute simultaneously on the silicon, nor does it add the separate pipelining/batching optimization for multi-context object models. Other applications can use the vendor service with compatible runtime and namespace access, but sharing with unrelated external services has not been validated by the deployment reported below. See the [service packaging and test requirements](docs/hailo-mps.md#why-the-daemon-is-bundled-for-this-test).
+
+## Supported model paths and controls
+
+| Feature | This branch |
+| --- | --- |
+| Object detection | Native `hailo8l` detector with MPS enabled; compatible **Frigate+ Hailo models** retain their `plus://` model configuration |
+| Face recognition | **Small / Large / Hailo** selector; Hailo reveals advanced SCRFD and face-encoder HEF paths |
+| Bird classification | Normal enable switch, then optional **Use Hailo** switch, off by default; advanced HEF, label-map and output-semantics settings |
+| Semantic image/text embeddings | Existing Frigate backend; not moved to Hailo by this branch |
+| LPR and custom object classifiers | Existing Frigate backends; no Hailo integration in this branch |
+
+CPU processing still handles tasks such as crop preparation, landmark alignment and face-gallery comparison. Hailo selection refers to the supported neural-network inference stages. Weights/HEFs are not included; use compatible models and check their licences separately. Model changes require a restart and compatible enrollment preprocessing/embedding space.
+
+**System > General > Detectors > Hardware Info** shows client configuration, completions, recent call rate, last-call duration, errors, service details, available sensor readings, build provenance and face-stage diagnostics. It uses client telemetry and the existing stats collector, not a new inference service. Missing readings are shown as unavailable. [Build, configuration and diagnostics guide](docs/hailo-mps.md).
+
+## User-reported Hailo-8 results
+
+The following values come from a **December 3, 2026** deployment report supplied by the fork's user. They are snapshots from a real surveillance workload, not a standardized benchmark, independently reproduced measurements, or a maximum-throughput test.
+
+**Setup:** UGREEN DXP2800, Intel N100, Debian, one full **Hailo-8**, 19 configured cameras, HailoRT/firmware **4.21.0**. The deployed diagnostics build was [`3608f4effb58519f38fed6da99e5e82444686c58`](https://github.com/ampersandru/frigate-hailo-shared/commit/3608f4effb58519f38fed6da99e5e82444686c58), with a Frigate+ object HEF, SCRFD 2.5G, an ArcFace face-encoder HEF and an optional bird HEF. The user verified the image revision/source inventory and reported recording plus live object and face recognition working after deployment.
+
+| Native MPS client | Completed calls at snapshot | Reported last-call duration | Reported call rate | Errors |
+| --- | ---: | ---: | --- | ---: |
+| Frigate+ object detection | 9,629 | 19.3 ms | approximately 25.4 calls/s | 0 |
+| SCRFD face detection | 164 | 42.4 ms | Not reported | 0 |
+| ArcFace face encoding | 56 | 34.7 ms | Not reported | 0 |
+| Bird classification | 0 | Not measured | Idle | 0 |
+
+The object detector's separate rolling `inference_speed` reading was **25.4 ms** after warm-up. This is a different measurement from its **19.3 ms last SDK call**; neither should be converted into a claim about maximum capacity. Client counters include enrollment/gallery work as well as live recognition where applicable.
+
+- Chip sensors read **48.3 °C** and **48.0 °C** at the reported snapshot.
+- The vendor service used approximately **9 MB RSS**. Service CPU and core-rail power readings were unavailable, not zero.
+- The face gallery contained **four identities** and was no longer building. A fresh post-cutover event had been recognized, and live recognition continued to work on the diagnostics build.
+- The user reported **zero client inference errors**, no Frigate ERROR/CRITICAL/traceback lines and no new kernel faults during the reported observation. An observation duration and latency percentiles were not supplied.
+- The user felt face recognition was faster after the diagnostics deployment. That is a subjective observation, not a measured speedup: this commit did not introduce an intentional scheduling optimization, and gallery warm-up, workload and face visibility were not controlled.
+
+**Bird status:** the model was configured, but its completion counter was **zero**. Live bird execution is awaiting a suitable sighting or fixture test; no bird performance or accuracy claim is made.
+
+**Timing limits:** model-call durations include host/service/scheduler wait and output handling, not pure NPU compute. Face-stage samples can come from different attempts and must not be summed into one event's latency. These measurements do not establish enrichment-queue delay, first-person-detection-to-visible-name latency, long-term stability, restart recovery or a speedup over the former worker. Earlier single-process shared-worker benchmarks are intentionally not presented as MPS results.
+
+## Build and test
+
+Follow [the MPS setup and validation guide](docs/hailo-mps.md) for the service-enabled image, compatible model contracts, configuration example and hardware acceptance checks. Keep a working image/configuration available for rollback. The host driver and firmware must match the runtime requirements; the image does not install host drivers. Model weights are not provided.
+
+The remaining sections describe upstream Frigate and retain its documentation, attribution and licence information.
+
+---
 
 <p align="center">
   <img align="center" alt="logo" src="docs/static/img/branding/frigate.png">
