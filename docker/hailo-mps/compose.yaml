@@ -6,6 +6,7 @@ services:
     build:
       context: ../..
       dockerfile: docker/hailo-mps/Dockerfile
+      target: frigate-mps
       args:
         SOURCE_REVISION: ${FRIGATE_MPS_REVISION:-unknown}
         BUILD_NOTES: ${FRIGATE_MPS_BUILD_NOTES:-}

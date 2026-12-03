@@ -1,0 +1,5 @@
+config/
+audio/
+models/
+results/
+.env

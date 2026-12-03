@@ -1,0 +1,229 @@
+# External HailoRT service and Whisper proof
+
+This branch provides three Docker build targets. It preserves the working bundled
+MPS image as target `frigate-mps` and the default Dockerfile output.
+
+| Target | What runs |
+| --- | --- |
+| `hailort-service` | Unmodified vendor `hailort_service standalone`, owning the Hailo-8 |
+| `external-frigate` | Frigate with native MPS clients, no active bundled daemon |
+| `whisper` | Separate, opt-in Whisper Tiny/Base transcription HTTP API and file-test CLI |
+
+```mermaid
+flowchart LR
+  F[Frigate container\nobject + face + optional bird clients] -->|native HailoRT gRPC / TCP| S[HailoRT service container]
+  W[Whisper test container\nencoder + decoder clients] -->|native HailoRT gRPC / TCP| S
+  S -->|host PCIe driver| H[One Hailo-8]
+```
+
+Whisper does not run inside the service daemon. Its CPU dependencies and retries
+remain separate from Frigate. The HailoRT service speaks the vendor's native
+protocol; the Whisper application exposes a limited OpenAI-compatible HTTP
+transcription API. It is not a Wyoming server.
+
+## Runtime research: is 4.24 required?
+
+**No evidence establishes 4.24 as a prerequisite for this design.** The pinned
+official [HailoRT 4.21 source](https://github.com/hailo-ai/hailort/tree/v4.21.0)
+already implements native MPS and TCP addressing via `HAILORT_SERVICE_ADDRESS`.
+On Linux, a nondefault address selects service-over-IP; the client disables
+shared-buffer transport when the address environment variable is supplied.
+This branch also sets `HAILO_SERVICE_SHARED_MEMORY_OFF=1` explicitly.
+
+The official v4.21-to-v4.24 source comparison shows v4.24 adding
+`OsUtils::is_pid_alive(client_pid)` to disconnected-client cleanup. This can
+misinterpret a client's container PID in the server's namespace. A
+[community report](https://community.hailo.ai/t/hailort-4-24-0-mps-fix-frigate-0-18-3-on-raspberry-pi-5/20051)
+describes premature cleanup and related lifetime fixes. Its
+[fork README](https://github.com/pmelendez2/hailort/blob/main/README-MPS.md)
+states that the proposed patched release is not yet published; do not assume
+upstream 4.24 or that fork's main branch contains the fixes.
+
+Therefore the first test retains **4.21.0** across service, clients, host driver
+and firmware, rather than changing a working host to 4.24 speculatively. This
+is a conservative test baseline, not a claim that all 4.21 cleanup issues are
+solved. Cross-container inference and repeated client-exit/restart tests remain
+required. A future 4.24 route must validate matching components, exact fixes
+and all existing HEFs before deployment.
+
+The full current Hailo Apps installer validates newer 4.23/4.24 combinations.
+This image does not install that whole suite: it uses a
+[pinned reference Whisper example](https://github.com/hailo-ai/hailo-apps/tree/1df9b45c940c6d82f84716d9502176c192072089/hailo_apps/python/standalone_apps/speech_recognition)
+through the lower-level InferModel API. Whether the downloaded HEFs load and
+transcribe correctly on 4.21 is an explicit preflight/hardware gate, not assumed.
+
+## Endpoint setting
+
+In Frigate's settings, **Networking > External HailoRT service address** accepts
+a literal `host:port`, for example:
+
+```yaml
+networking:
+  hailo_service_address: hailort-service:50051
+```
+
+The external image reads this before `/init` and again before each fresh Frigate
+process starts. The native library reads the address at library initialization,
+so saving the field requires a **Frigate restart**. The external image's s6
+wrapper rereads it before loading the library; hot-reloading an existing Python
+process cannot change the active endpoint. Changing container environment or
+Docker networking still requires container recreation.
+The saved config takes precedence over the container's `HAILORT_SERVICE_ADDRESS`;
+blank uses that environment variable, then `hailort-service:50051`.
+Use the external image for this setting. The bundled image retains its local
+daemon behavior. All Hailo object detectors in external mode use native MPS;
+face/bird settings and Frigate+ `plus://` model paths otherwise remain unchanged.
+
+TCP mode copies inference data through the vendor protocol. It avoids shared
+buffer mounts and may add overhead compared with the tested local-socket build.
+Do not assume the earlier measured timings transfer to this deployment.
+
+The vendor listener uses insecure gRPC, without authentication/TLS in this
+configuration. The supplied Compose file does **not** publish its port to the
+host. Keep it on a trusted private Docker network. Do not expose it through an
+internet reverse proxy. A reachable TCP port alone does not establish working
+inference or model capacity.
+
+## PID identity limitation of the initial proof
+
+TCP removes the shared-buffer/IPC requirement, but the 4.21 server still tracks
+clients by numeric PID. Different containers can produce the same PID. The
+optional Whisper proof therefore joins **Frigate's PID namespace** to give its
+client a distinct PID alongside Frigate's clients; it does not share IPC or need
+`/dev/hailo0`. Frigate retains PID 1 for s6. The daemon runs in its own container.
+
+This makes the Whisper test lifecycle dependent on Frigate's PID namespace:
+stop/recreate the test client when recreating Frigate. Do not advertise fully
+independent arbitrary-container client lifecycles from this test. General
+cross-host/client-identity support needs additional vendor guidance/testing.
+Restarting the service affects all clients; automatic full recovery is not yet
+established. Restarting just Whisper must leave Frigate inferring.
+
+## Build before any device outage
+
+This source has not yet been built into these three images or exercised on a
+Hailo device. Linux Docker is required; this development session has no running
+Docker engine. Build targets share stages to avoid rebuilding the compiler for
+each image. The daemon image reuses Frigate's ABI-compatible base and contains
+unused base-image files; only the vendor daemon is launched.
+
+```sh
+cp docker/hailo-external/.env.example docker/hailo-external/.env
+# Edit .env for copied config/DB locations and existing media.
+export FRIGATE_MPS_REVISION="$(git rev-parse HEAD)"
+export FRIGATE_MPS_BUILD_NOTES="external service test"
+docker compose -f docker/hailo-external/compose.yaml --profile whisper build
+```
+
+If the stock base's APT sources need repair, set `APT_SUITE` to its actual
+`/etc/os-release` codename (for example `trixie` only if the image identifies
+itself as trixie). The build rejects mismatching codenames. Do not mix Debian
+distribution repositories to work around package errors. The frontend's
+4096 MB Node heap allowance is already included.
+
+Preserve your current image/config/stack. Stop the old device owner before
+starting this service. Use copied config/database data with a consistent final
+database copy while Frigate is stopped; preserve existing ports/media and do
+not start old/new stacks against the same database simultaneously. Adapt the
+Compose file to the existing stack/network/mounts instead of losing them.
+The host driver/firmware are not installed or changed by these builds.
+
+## Prepare Whisper without accessing the accelerator
+
+Review model licence terms before downloading. No model weights are included in
+the repository or image. The downloader resolves exact Hailo-8 Tiny/Base HEFs
+and tokenization arrays from the pinned official resource metadata, downloads
+the OpenAI tokenizer and records local hashes. Those hashes are provenance,
+not checks against published vendor checksums.
+
+```sh
+mkdir -p docker/hailo-external/models docker/hailo-external/audio
+# Place a short, known spoken phrase in audio/test.wav (maximum 30 seconds).
+docker run --rm -v "$(realpath docker/hailo-external/models):/models" \
+  --entrypoint /opt/whisper-venv/bin/python hailo-whisper-mps:4.21.0-test \
+  /opt/frigate/docker/hailo-external/whisper/fetch_assets.py --variant tiny
+docker run --rm -v "$(realpath docker/hailo-external/models):/models" \
+  -v "$(realpath docker/hailo-external/audio):/audio:ro" hailo-whisper-mps:4.21.0-test \
+  --audio /audio/test.wav --variant tiny --preflight
+```
+
+These preparation commands use plain `docker run` without any device or shared
+PID namespace. If `.env` uses custom model/audio directories, substitute those
+same paths in the bind mounts. Neither preparation operation constructs a
+VDevice. Do not stop production merely to prepare assets.
+
+The reference code is minimally adapted to enable native MPS, bound SDK calls,
+and allow the decoder loop to stop. Encoder and decoder inference use Hailo;
+audio preprocessing/tokenization and the decode-control loop use host CPU/RAM.
+There is no CPU neural-network fallback. Tiny is the initial lower-load test;
+Base is opt-in only after Tiny and existing Frigate workloads pass.
+
+## Hardware acceptance, then a mixed test
+
+```sh
+docker compose -f docker/hailo-external/compose.yaml up -d hailort-service frigate
+docker compose -f docker/hailo-external/compose.yaml logs --tail 100 hailort-service frigate
+docker compose -f docker/hailo-external/compose.yaml --profile whisper run --rm whisper \
+  --audio /audio/test.wav --variant tiny --timeout 120
+```
+
+First require real object detection/recording and existing face recognition to
+work through the external endpoint. In Hardware Info, expect the external TCP
+address and client activity; service PID/RSS and chip sensors may be unavailable
+because they are no longer local to Frigate. Never interpret that as zero usage.
+
+Then require an intelligible transcription of the known phrase, successful
+encoder/decoder execution, clean Whisper exit, no new kernel faults and continued
+Frigate detections. Record latency, camera skips, error counts and device behavior
+before/during/after Whisper. Test repeated Whisper exits/restarts and confirm
+Frigate continues. Do not claim sharing/accuracy from loading HEFs or a TCP
+healthcheck. If Frigate detection fails, stop this stack, restore the previous
+bundled image/stack and investigate offline.
+
+## OpenAI-compatible transcription endpoint
+
+The Whisper image starts a single-worker HTTP server by default. Its scope is
+the common file-transcription subset, not the whole OpenAI API:
+
+- `GET /v1/models` advertises `whisper-1`.
+- `POST /v1/audio/transcriptions` accepts multipart `file` and `model`.
+- `response_format=json` returns `{"text":"..."}`; `text` returns plain text.
+- `GET /health` reports asset/transport readiness, loaded state and failures,
+  without allocating a model. It does not prove a working transcription.
+- Optional `Authorization: Bearer ...` authentication uses `WHISPER_API_KEY`.
+- Requests are serialized against persistent encoder/decoder clients. A
+  concurrent request returns 429; a failed native client returns 503 and
+  requires a Whisper-container restart. No CPU network fallback is enabled.
+
+`whisper-1` is a compatibility alias for the configured **local Tiny or Base**
+HEFs, not a claim to run OpenAI's hosted model. Set `WHISPER_VARIANT=tiny`
+initially. Use `base` only after preparing its matching assets. English is the
+initial supported language; the pinned example forces English decoding.
+Non-English language requests, prompts, nonzero temperature, streaming and
+subtitle/verbose response formats are rejected rather than silently emulated.
+The initial file limit is 25 MiB and 30 seconds of decoded audio.
+
+After preparing assets and confirming Frigate works with the external service:
+
+```sh
+docker compose -f docker/hailo-external/compose.yaml --profile whisper up -d whisper
+curl http://127.0.0.1:10300/v1/audio/transcriptions \
+  -H "Authorization: Bearer YOUR_LOCAL_KEY" \
+  -F model=whisper-1 -F file=@test.wav -F response_format=json
+```
+
+Omit the Authorization header if you deliberately left the local key unset.
+Compose publishes the Whisper API on **127.0.0.1:10300** by default. To allow a
+trusted LAN client, set `WHISPER_BIND_ADDRESS` to the appropriate host interface
+and configure a local API key; do not expose this test server publicly. Keep the
+underlying vendor gRPC listener unpublished.
+
+For clients supporting custom OpenAI endpoints, the base URL is
+`http://HOST:10300/v1`, model `whisper-1`, with the configured local key.
+Home Assistant's [built-in OpenAI integration](https://www.home-assistant.io/integrations/openai_conversation/)
+currently explicitly disallows third-party OpenAI-compatible endpoints.
+It cannot directly use this server. A custom integration supporting a configurable
+speech endpoint can; native Assist integration through
+[Wyoming](https://www.home-assistant.io/integrations/wyoming/) requires an additional
+Wyoming adapter, which is not implemented here. An OpenAI-compatible HTTP endpoint
+does not automatically become a Wyoming service.

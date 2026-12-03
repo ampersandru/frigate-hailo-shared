@@ -1,4 +1,6 @@
-from pydantic import Field, model_validator
+from pydantic import Field, field_validator, model_validator
+
+from frigate.util.hailo_service import parse_service_address
 
 from .base import FrigateBaseModel
 
@@ -50,6 +52,19 @@ class ListenConfig(FrigateBaseModel):
 
 
 class NetworkingConfig(FrigateBaseModel):
+    hailo_service_address: str = Field(
+        default="",
+        title="External HailoRT service address",
+        description="Host:port of the native HailoRT MPS service, for example hailort-service:50051. Used by the external-service Frigate image; blank uses its container environment/default. Requires a Frigate restart. This is native gRPC, not an HTTP URL.",
+    )
+
+    @field_validator("hailo_service_address")
+    @classmethod
+    def validate_hailo_address(cls, value: str) -> str:
+        if value:
+            parse_service_address(value)
+        return value
+
     ipv6: IPv6Config = Field(
         default_factory=IPv6Config,
         title="IPv6 configuration",

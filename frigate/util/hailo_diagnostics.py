@@ -13,6 +13,8 @@ from pathlib import Path
 
 import psutil
 
+from frigate.util.hailo_service import parse_service_address, service_reachable
+
 logger = logging.getLogger(__name__)
 METRICS_DIR = Path("/dev/shm/frigate-hailo-mps")
 
@@ -210,7 +212,24 @@ def collect_diagnostics(directory: Path | None = None) -> dict:
         version = importlib.metadata.version("hailort")
     except importlib.metadata.PackageNotFoundError:
         version = None
+    address = os.environ.get("HAILORT_SERVICE_ADDRESS")
+    connection = {
+        "mode": "local",
+        "address": "unix:///tmp/hailort_uds.sock",
+        "reachable": None,
+    }
+    if address:
+        try:
+            parse_service_address(address)
+            connection = {
+                "mode": "tcp",
+                "address": address,
+                "reachable": service_reachable(address, timeout=0.2),
+            }
+        except ValueError:
+            connection = {"mode": "tcp", "address": None, "reachable": False}
     return {
+        "connection": connection,
         "build": build_info(),
         "runtime_version": version,
         "service": service,

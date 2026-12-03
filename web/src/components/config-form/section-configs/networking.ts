@@ -9,7 +9,12 @@ const networking: SectionConfigOverrides = {
       "listen.external":
         "/configuration/advanced/system#listen-on-different-ports",
     },
-    restartRequired: ["ipv6.enabled", "listen.internal", "listen.external"],
+    restartRequired: [
+      "ipv6.enabled",
+      "listen.internal",
+      "listen.external",
+      "hailo_service_address",
+    ],
     fieldOrder: [],
     advancedFields: [],
     uiSchema: {

@@ -1,0 +1,2 @@
+#!/command/with-contenv sh
+exec python3 /opt/frigate/docker/hailo-external/launch_frigate.py --process

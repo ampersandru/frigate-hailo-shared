@@ -9,3 +9,10 @@ web/dist
 *.tflite
 *.zip
 *.tar.gz
+docker/hailo-external/.env
+docker/hailo-external/config
+docker/hailo-external/models
+docker/hailo-external/audio
+docker/hailo-external/results
+docker/hailo-mps/lab-config
+docker/hailo-mps/lab-media

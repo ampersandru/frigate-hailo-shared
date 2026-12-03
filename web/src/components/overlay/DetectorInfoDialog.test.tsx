@@ -38,6 +38,11 @@ describe("Detector hardware diagnostics", () => {
         cameras: { private_camera: { address: "private" } },
         detectors: { hailo: { inference_speed: 21.4, pid: 10 } },
         hailo_mps: {
+          connection: {
+            mode: "tcp",
+            address: "hailort-service:50051",
+            reachable: true,
+          },
           build: { source_revision: "test-revision" },
           face_pipeline: [
             {
@@ -73,6 +78,8 @@ describe("Detector hardware diagnostics", () => {
     expect(document.body.textContent).toContain("199.35 ms");
     expect(document.body.textContent).toContain("1.2 ms");
     expect(document.body.textContent).toContain("test-revision");
+    expect(document.body.textContent).toContain("hailort-service:50051");
+    expect(document.body.textContent).toContain("detectorInfo.tcpReachable");
     expect(document.body.textContent).toContain("detectorInfo.timingNote");
     expect(document.body.textContent).toContain("detectorInfo.noSensors");
     const button = [...document.body.querySelectorAll("button")].find(

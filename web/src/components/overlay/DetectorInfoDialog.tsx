@@ -49,6 +49,22 @@ export default function DetectorInfoDialog({
             <>
               <div className="space-y-1">
                 <h3 className="font-medium">{t("detectorInfo.service")}</h3>
+                {info?.connection?.mode === "tcp" && (
+                  <>
+                    <p>
+                      {t("detectorInfo.externalAddress")}:{" "}
+                      {info.connection.address ?? unavailable}
+                    </p>
+                    <p>
+                      {info.connection.reachable
+                        ? t("detectorInfo.tcpReachable")
+                        : t("detectorInfo.tcpUnreachable")}
+                    </p>
+                    <p className="text-xs text-muted-foreground">
+                      {t("detectorInfo.externalNote")}
+                    </p>
+                  </>
+                )}
                 <p>
                   {t("detectorInfo.revision")}:{" "}
                   {info?.build?.source_revision ?? unavailable}

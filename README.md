@@ -1,5 +1,7 @@
 # frigate-hailo-shared: native HailoRT MPS
 
+> **External-service development branch:** separate Frigate, native HailoRT-service and Whisper-test image targets are documented in [the external-service guide](docs/hailo-external-service.md). Their cross-container hardware validation is pending. The results below describe the earlier bundled-service deployment, not this new arrangement. The working build remains on [`hailo-mps`](https://github.com/ampersandru/frigate-hailo-shared/tree/hailo-mps).
+
 An experimental Frigate **0.18.3** fork that lets object detection and face recognition share one Hailo accelerator through **Hailo's native multi-process service (MPS)**. Optional bird classification uses the same native client API.
 
 Despite the repository name, this branch uses **Hailo's vendor daemon**, not the earlier custom shared-worker server. It is an independent fork, not an official Frigate release. Object detection and face recognition have been exercised on a user's Hailo-8 deployment; bird execution and wider hardware/recovery coverage remain unverified.

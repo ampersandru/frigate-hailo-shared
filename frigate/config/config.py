@@ -732,7 +732,8 @@ class FrigateConfig(FrigateBaseModel):
 
             # Enrichment clients and the object detector must share the vendor service.
             if detector_config.type == "hailo8l" and (
-                (
+                os.environ.get("HAILO_MPS_EXTERNAL") == "1"
+                or (
                     self.face_recognition.enabled
                     and self.face_recognition.model_size == "hailo"
                 )

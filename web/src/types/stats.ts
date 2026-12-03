@@ -15,6 +15,11 @@ export interface FrigateStats {
 }
 
 export type HailoMpsStats = {
+  connection?: {
+    mode: "local" | "tcp";
+    address: string | null;
+    reachable: boolean | null;
+  };
   build?: {
     source_revision: string;
     build_notes?: string;

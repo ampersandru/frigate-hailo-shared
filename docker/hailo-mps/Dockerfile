@@ -1,7 +1,16 @@
 # syntax=docker/dockerfile:1
 ARG BASE_IMAGE=ghcr.io/blakeblackshear/frigate:0.18.3
 
-FROM ${BASE_IMAGE} AS hailort-build
+FROM ${BASE_IMAGE} AS mps-base
+ENV PYTHONPATH=/opt/frigate${PYTHONPATH:+:$PYTHONPATH}
+ARG APT_SUITE=""
+RUN if [ -n "$APT_SUITE" ]; then \
+      . /etc/os-release; test "$APT_SUITE" = "$VERSION_CODENAME"; \
+      rm -f /etc/apt/sources.list /etc/apt/sources.list.d/debian.sources; \
+      printf 'deb http://deb.debian.org/debian %s main\ndeb http://deb.debian.org/debian %s-updates main\ndeb http://security.debian.org/debian-security %s-security main\n' "$APT_SUITE" "$APT_SUITE" "$APT_SUITE" > /etc/apt/sources.list; \
+    fi
+
+FROM mps-base AS hailort-build
 ARG HAILORT_REVISION=0df636dcb6be9b3943a458591ad5213674a9845d
 RUN apt-get update && apt-get install -y --no-install-recommends \
       build-essential cmake git pkg-config ca-certificates \
@@ -29,7 +38,7 @@ RUN npm run build \
     && mv dist/BASE_PATH/monacoeditorwork/* dist/assets/ \
     && rm -rf dist/BASE_PATH
 
-FROM ${BASE_IMAGE}
+FROM mps-base AS frigate-mps
 ARG SOURCE_REVISION=unknown
 ARG BUILD_NOTES=""
 ENV FRIGATE_MPS_REVISION=${SOURCE_REVISION} FRIGATE_MPS_BUILD_NOTES=${BUILD_NOTES}
@@ -42,6 +51,7 @@ WORKDIR /opt/frigate
 COPY frigate/ /opt/frigate/frigate/
 COPY --from=web-build /web/dist/ /opt/frigate/web/
 COPY docker/hailo-mps/ /opt/frigate/docker/hailo-mps/
+COPY docker/hailo-external/ /opt/frigate/docker/hailo-external/
 COPY docker/hailo-mps/rootfs/ /
 COPY generate_config_translations.py /opt/frigate/generate_config_translations.py
 RUN chmod +x /etc/s6-overlay/s6-rc.d/hailort/run \
@@ -49,7 +59,66 @@ RUN chmod +x /etc/s6-overlay/s6-rc.d/hailort/run \
     && python3 /opt/frigate/docker/hailo-mps/check_runtime.py \
     && python3 /opt/frigate/docker/hailo-mps/write_build_info.py \
     && python3 -m compileall -q frigate \
-    && python3 -m unittest frigate.test.test_hailo_mps frigate.test.test_hailo_diagnostics \
+    && python3 -m unittest frigate.test.test_hailo_mps frigate.test.test_hailo_diagnostics frigate.test.test_hailo_service \
     && python3 generate_config_translations.py \
     && cp web/public/locales/en/config/*.json web/locales/en/config/
 # /init remains PID 1. s6 supervises Hailo's daemon, not a Frigate inference server.
+
+# Separate image: no bundled daemon is started; the endpoint is read before /init.
+FROM frigate-mps AS external-frigate
+LABEL org.opencontainers.image.title="Frigate external HailoRT MPS client"
+COPY docker/hailo-external/ /opt/frigate/docker/hailo-external/
+RUN cp /etc/s6-overlay/s6-rc.d/frigate/run /etc/s6-overlay/s6-rc.d/frigate/run.bundled
+COPY docker/hailo-external/frigate.run /etc/s6-overlay/s6-rc.d/frigate/run
+RUN chmod +x /etc/s6-overlay/s6-rc.d/frigate/run
+ENV HAILO_MPS_EXTERNAL=1 HAILO_SERVICE_SHARED_MEMORY_OFF=1
+ENTRYPOINT ["python3", "/opt/frigate/docker/hailo-external/launch_frigate.py"]
+
+# Vendor daemon only. Reuse the same ABI-compatible base rather than guessing its distro.
+FROM mps-base AS hailort-service
+ARG SOURCE_REVISION=unknown
+LABEL org.opencontainers.image.title="Native HailoRT MPS service" \
+      org.opencontainers.image.revision="${SOURCE_REVISION}" \
+      io.hailo.hailort.revision="0df636dcb6be9b3943a458591ad5213674a9845d"
+COPY --from=hailort-build /opt/hailort-mps /opt/hailort-mps
+ENV LD_LIBRARY_PATH=/opt/hailort-mps/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}
+WORKDIR /opt/frigate
+COPY frigate/util/hailo_service.py /opt/frigate/frigate/util/hailo_service.py
+COPY docker/hailo-external/ /opt/frigate/docker/hailo-external/
+ENV HAILORT_SERVICE_ADDRESS=0.0.0.0:50051 HAILO_SERVICE_SHARED_MEMORY_OFF=1
+COPY docker/hailo-mps/check_runtime.py /opt/frigate/docker/hailo-external/check_runtime.py
+RUN python3 /opt/frigate/docker/hailo-external/check_runtime.py
+EXPOSE 50051
+HEALTHCHECK --interval=10s --timeout=3s --start-period=10s --retries=6 \
+  CMD ["python3", "/opt/frigate/docker/hailo-external/healthcheck.py"]
+ENTRYPOINT ["python3", "/opt/frigate/docker/hailo-external/run_service.py"]
+
+# Whisper is an independent client container, never a plugin in the daemon.
+FROM hailort-service AS whisper
+ARG HAILO_APPS_REVISION=1df9b45c940c6d82f84716d9502176c192072089
+LABEL org.opencontainers.image.title="Hailo Whisper MPS transcription API" \
+      io.hailo.apps.revision="${HAILO_APPS_REVISION}"
+RUN apt-get update && apt-get install -y --no-install-recommends git python3-venv ffmpeg \
+    && rm -rf /var/lib/apt/lists/* \
+    && git clone https://github.com/hailo-ai/hailo-apps.git /tmp/hailo-apps \
+    && git -C /tmp/hailo-apps checkout --detach "$HAILO_APPS_REVISION" \
+    && mkdir -p /opt/whisper-reference \
+    && cp -r /tmp/hailo-apps/hailo_apps/python/standalone_apps/speech_recognition/. /opt/whisper-reference/ \
+    && cp /tmp/hailo-apps/LICENSE /opt/whisper-reference/LICENSE \
+    && cp /tmp/hailo-apps/hailo_apps/config/resources_config.yaml /opt/whisper-reference/resources_config.yaml \
+    && rm -rf /tmp/hailo-apps \
+    && python3 /opt/frigate/docker/hailo-external/whisper/patch_reference.py \
+    && python3 -m venv --system-site-packages /opt/whisper-venv \
+    && /opt/whisper-venv/bin/pip install --no-cache-dir --force-reinstall torch==2.6.0 --index-url https://download.pytorch.org/whl/cpu \
+    && /opt/whisper-venv/bin/pip install --no-cache-dir transformers==4.48.3 scipy==1.15.3 fastapi==0.115.12 uvicorn==0.34.3 python-multipart==0.0.20 httpx==0.28.1 \
+    && /opt/whisper-venv/bin/python -c "import hailo_platform; import torch; from transformers import AutoTokenizer; assert torch.version.cuda is None"
+COPY frigate/test/test_hailo_whisper_api.py /opt/frigate/frigate/test/test_hailo_whisper_api.py
+RUN /opt/whisper-venv/bin/python -m unittest frigate.test.test_hailo_whisper_api
+ENV HAILORT_SERVICE_ADDRESS=hailort-service:50051 HF_HOME=/models/huggingface
+HEALTHCHECK NONE
+EXPOSE 8000
+ENTRYPOINT ["/opt/whisper-venv/bin/python", "/opt/frigate/docker/hailo-external/whisper/entrypoint.py"]
+CMD ["serve"]
+
+# Preserve the original Dockerfile's default build output.
+FROM frigate-mps AS default

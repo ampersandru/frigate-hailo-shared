@@ -1,5 +1,9 @@
 {
   "detectorInfo": {
+    "externalAddress": "External HailoRT address",
+    "tcpReachable": "TCP endpoint reachable (not an inference health check)",
+    "tcpUnreachable": "TCP endpoint unavailable or address invalid",
+    "externalNote": "The vendor service runs outside this container. Its process, memory and device-sensor readings may be unavailable here. Model counters below belong to Frigate's clients, not every application sharing the service.",
     "revision": "Declared MPS source revision",
     "buildNotes": "Build notes",
     "faceTiming": "Face pipeline diagnostics",
