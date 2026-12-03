@@ -1,10 +1,4 @@
 from frigate.comms.inter_process import InterProcessRequestor
-from frigate.embeddings.onnx.lpr_embedding import (
-    LicensePlateDetector,
-    PaddleOCRClassification,
-    PaddleOCRDetection,
-    PaddleOCRRecognition,
-)
 
 from ...types import DataProcessorModelRunner
 
@@ -18,6 +12,15 @@ class LicensePlateModelRunner(DataProcessorModelRunner):
         hailo_config=None,
     ):
         super().__init__(requestor, device, model_size)
+        # Importing frigate.embeddings initializes its maintainer, which imports
+        # this module again. Load native model classes only after initialization.
+        from frigate.embeddings.onnx.lpr_embedding import (
+            LicensePlateDetector,
+            PaddleOCRClassification,
+            PaddleOCRDetection,
+            PaddleOCRRecognition,
+        )
+
         self.hailo = None
         if model_size == "hailo":
             from frigate.util.hailo_lpr import HailoLPRModels

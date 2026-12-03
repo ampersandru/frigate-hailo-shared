@@ -1,6 +1,7 @@
 """Hardware-free LPR contracts, geometry, CTC confidence and MPS dispatch."""
 
 import itertools
+import subprocess
 import sys
 import tempfile
 import types
@@ -34,6 +35,24 @@ def logits(tokens, classes=5):
 
 
 class TestHailoLPR(unittest.TestCase):
+    @unittest.skipUnless(sys.platform == "linux", "Frigate imports require Linux")
+    def test_import_entrypoints_in_fresh_processes(self):
+        for module in (
+            "frigate.config",
+            "frigate.embeddings.onnx.lpr_embedding",
+            "frigate.data_processing.common.license_plate.mixin",
+            "frigate.data_processing.common.license_plate.model",
+        ):
+            with self.subTest(module=module):
+                result = subprocess.run(
+                    [sys.executable, "-c", f"import {module}"],
+                    capture_output=True,
+                    text=True,
+                    timeout=60,
+                    check=False,
+                )
+                self.assertEqual(result.returncode, 0, result.stderr)
+
     def test_ctc_raw_previous_token_and_bounded_confidence(self):
         text, confidence = decode_ctc(
             logits([2, 2, 0, 2, 1, 2, 3, 4]), ["9", "A"], "logits"

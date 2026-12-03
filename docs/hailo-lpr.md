@@ -4,6 +4,8 @@ Select **Hailo** from LPR's **Small / Large / Hailo** model selector. Advanced f
 
 This integrates Hailo calls into Frigate's existing LPR orchestration: plate crops, DB text boxes, nearby-box grouping, recognition thresholds, replacement rules, known-plate matching and event labels. It does not deploy the standalone development harness's center-band selection rules. Separate-model hardware tests do not prove this integration or mixed-model MPS performance. The Docker build and end-to-end hardware integration need validation on the target host.
 
+**Deployment status:** a December 3, 2026 test deployment loaded both OCR HEFs and completed text/fixture recognition calls, but subsequently lost service communication with `HAILO_RPC_FAILED(77)` and its object-detector thread exited. The user rolled back. Concurrent fixture clients were involved, but the supplied client logs do not establish the service failure's root cause or clear normal live LPR as stable. Keep the working deployment until an isolated reproduction establishes the failing process and fixes are validated. The later circular-import fix addresses image initialization only; it is not a native-crash fix.
+
 ## Configuration
 
 ```yaml

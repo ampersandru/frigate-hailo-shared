@@ -27,7 +27,6 @@ from frigate.config import FrigateConfig
 from frigate.config.classification import LicensePlateRecognitionConfig
 from frigate.const import CLIPS_DIR, MODEL_CACHE_DIR
 from frigate.data_processing.common.license_plate.model import LicensePlateModelRunner
-from frigate.embeddings.onnx.lpr_embedding import LPR_EMBEDDING_SIZE
 from frigate.types import TrackedObjectUpdateTypesEnum
 from frigate.util.builtin import EventsPerSecond, InferenceSpeed
 from frigate.util.image import area
@@ -1078,6 +1077,10 @@ class LicensePlateProcessingMixin:
             except (OSError, RuntimeError, ValueError):
                 logger.exception("Hailo LPR plate localization failed")
                 return None
+
+        # Avoid importing the embeddings package while its maintainer is still
+        # importing the LPR mixin. The native-size constant is needed only here.
+        from frigate.embeddings.onnx.lpr_embedding import LPR_EMBEDDING_SIZE
 
         try:
             predictions = self.model_runner.yolov9_detection_model(input)  # type: ignore[arg-type]
