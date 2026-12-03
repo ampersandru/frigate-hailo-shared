@@ -24,6 +24,7 @@ from frigate.util.services import (
     get_bandwidth_stats,
     get_cpu_stats,
     get_fs_type,
+    get_hailo_device_details,
     get_hailo_temps,
     get_intel_gpu_stats,
     get_jetson_stats,
@@ -544,5 +545,26 @@ def stats_snapshot(
         usage = cpu_usages.get(pid_str, {})
         proc_stats["cpu"] = usage.get("cpu")
         proc_stats["mem"] = usage.get("mem")
+
+    if (
+        any(d.type == "hailo8l" and d.multi_process_service for d in config.detectors.values())
+        or (config.face_recognition.enabled and config.face_recognition.model_size == "hailo")
+        or (config.classification.bird.enabled and config.classification.bird.hailo is not None)
+    ):
+        from frigate.util.hailo_diagnostics import collect_diagnostics
+
+        stats["hailo_mps"] = collect_diagnostics()
+        stats["hailo_mps"]["devices"] = get_hailo_device_details()
+        if config.face_recognition.model_size == "hailo":
+            face = config.face_recognition
+            stats["hailo_mps"]["face_settings"] = {
+                key: getattr(face, key) for key in (
+                    "detection_threshold", "recognition_threshold", "min_area",
+                    "min_faces", "blur_confidence_filter",
+                )
+            }
+        service = stats["hailo_mps"].get("service")
+        if service is not None:
+            service["cpu"] = cpu_usages.get(str(service["pid"]), {}).get("cpu")
 
     return stats

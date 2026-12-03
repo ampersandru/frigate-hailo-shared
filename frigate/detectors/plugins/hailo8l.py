@@ -2,6 +2,7 @@ import logging
 import os
 import subprocess
 import threading
+import time
 import urllib.request
 from functools import partial
 from typing import Literal
@@ -101,6 +102,11 @@ class HailoAsyncInference:
 
         self.input_store = input_store
         self.output_store = output_store
+        from frigate.util.hailo_diagnostics import ModelDiagnostics
+
+        self.diagnostics = (
+            ModelDiagnostics("object", hef_path) if multi_process_service else None
+        )
 
         from frigate.util.hailo_mps import vdevice_params
 
@@ -129,18 +135,31 @@ class HailoAsyncInference:
         bindings_list: list,
         input_batch: list,
         request_ids: list[int],
+        started: float,
     ):
         if completion_info.exception:
+            if self.diagnostics:
+                self.diagnostics.record(time.monotonic() - started, False)
             logger.error(f"Inference error: {completion_info.exception}")
         else:
             for i, bindings in enumerate(bindings_list):
-                if len(bindings._output_names) == 1:
-                    result = bindings.output().get_buffer()
-                else:
-                    result = {
-                        name: np.expand_dims(bindings.output(name).get_buffer(), axis=0)
-                        for name in bindings._output_names
-                    }
+                try:
+                    if len(bindings._output_names) == 1:
+                        result = bindings.output().get_buffer()
+                    else:
+                        result = {
+                            name: np.expand_dims(
+                                bindings.output(name).get_buffer(), axis=0
+                            )
+                            for name in bindings._output_names
+                        }
+                except (ValueError, TypeError, RuntimeError):
+                    if self.diagnostics:
+                        self.diagnostics.record(time.monotonic() - started, False)
+                    logger.exception("Unable to decode Hailo object output")
+                    return
+                if self.diagnostics:
+                    self.diagnostics.record(time.monotonic() - started, True)
                 self.output_store.put(request_ids[i], (input_batch[i], result))
 
     def _create_bindings(self, configured_infer_model) -> object:
@@ -169,36 +188,45 @@ class HailoAsyncInference:
 
     def run(self) -> None:
         job = None
-        with self.infer_model.configure() as configured_infer_model:
-            while True:
-                batch_data = self.input_store.get()
+        try:
+            with self.infer_model.configure() as configured_infer_model:
+                if self.diagnostics:
+                    self.diagnostics.loaded = True
+                    self.diagnostics.publish(force=True)
+                while True:
+                    batch_data = self.input_store.get()
 
-                if batch_data is None:
-                    break
+                    if batch_data is None:
+                        break
 
-                request_id, frame_data = batch_data
-                preprocessed_batch = [frame_data]
-                request_ids = [request_id]
-                input_batch = preprocessed_batch  # non-send_original_frame mode
+                    request_id, frame_data = batch_data
+                    started = time.monotonic()
+                    preprocessed_batch = [frame_data]
+                    request_ids = [request_id]
+                    input_batch = preprocessed_batch  # non-send_original_frame mode
 
-                bindings_list = []
-                for frame in preprocessed_batch:
-                    bindings = self._create_bindings(configured_infer_model)
-                    bindings.input().set_buffer(np.array(frame))
-                    bindings_list.append(bindings)
-                configured_infer_model.wait_for_async_ready(timeout_ms=10000)
-                job = configured_infer_model.run_async(
-                    bindings_list,
-                    partial(
-                        self.callback,
-                        input_batch=input_batch,
-                        request_ids=request_ids,
-                        bindings_list=bindings_list,
-                    ),
-                )
+                    bindings_list = []
+                    for frame in preprocessed_batch:
+                        bindings = self._create_bindings(configured_infer_model)
+                        bindings.input().set_buffer(np.array(frame))
+                        bindings_list.append(bindings)
+                    configured_infer_model.wait_for_async_ready(timeout_ms=10000)
+                    job = configured_infer_model.run_async(
+                        bindings_list,
+                        partial(
+                            self.callback,
+                            input_batch=input_batch,
+                            request_ids=request_ids,
+                            bindings_list=bindings_list,
+                            started=started,
+                        ),
+                    )
 
-            if job is not None:
-                job.wait(10000)
+                if job is not None:
+                    job.wait(10000)
+        finally:
+            if self.diagnostics:
+                self.diagnostics.close()
 
 
 # ----------------- HailoDetector Class ----------------- #

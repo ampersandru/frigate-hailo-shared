@@ -6,6 +6,9 @@ services:
     build:
       context: ../..
       dockerfile: docker/hailo-mps/Dockerfile
+      args:
+        SOURCE_REVISION: ${FRIGATE_MPS_REVISION:-unknown}
+        BUILD_NOTES: ${FRIGATE_MPS_BUILD_NOTES:-}
     # s6 must remain PID 1. The vendor daemon and Frigate share namespaces here.
     ipc: shareable
     shm_size: 512mb

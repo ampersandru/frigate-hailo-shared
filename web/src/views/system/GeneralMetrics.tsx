@@ -17,6 +17,7 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import GPUInfoDialog from "@/components/overlay/GPUInfoDialog";
+import DetectorInfoDialog from "@/components/overlay/DetectorInfoDialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ThresholdBarGraph } from "@/components/graph/SystemGraph";
 import { cn } from "@/lib/utils";
@@ -36,6 +37,7 @@ export default function GeneralMetrics({
   // extra info
   const { t } = useTranslation(["views/system"]);
   const [showVainfo, setShowVainfo] = useState(false);
+  const [showDetectorInfo, setShowDetectorInfo] = useState(false);
 
   // stats
 
@@ -653,6 +655,10 @@ export default function GeneralMetrics({
 
   return (
     <>
+      <DetectorInfoDialog
+        open={showDetectorInfo}
+        onOpenChange={setShowDetectorInfo}
+      />
       <GPUInfoDialog
         showGpuInfo={showVainfo}
         gpuType={gpuType}
@@ -660,8 +666,13 @@ export default function GeneralMetrics({
       />
 
       <div className="scrollbar-container mt-4 flex size-full flex-col overflow-y-auto">
-        <div className="text-sm font-medium text-muted-foreground">
-          {t("general.detector.title")}
+        <div className="flex items-center justify-between">
+          <div className="text-sm font-medium text-muted-foreground">
+            {t("general.detector.title")}
+          </div>
+          <Button variant="default" onClick={() => setShowDetectorInfo(true)}>
+            {t("general.hardwareInfo.title")}
+          </Button>
         </div>
         <div
           className={cn(

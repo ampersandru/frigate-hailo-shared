@@ -1,0 +1,111 @@
+"""Diagnostics must report client state without owning an inference device."""
+
+import json
+import os
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+from frigate.util.hailo_diagnostics import (
+    FaceDiagnostics,
+    ModelDiagnostics,
+    collect_diagnostics,
+)
+
+
+class TestHailoDiagnostics(unittest.TestCase):
+    def test_counters_close_rate_and_safe_model_name(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            model = ModelDiagnostics("embedding", "/private/models/face.hef", root)
+            try:
+                model.loaded = True
+                model.record(0.012, True)
+                model.record(0.020, False)
+                model._flush()
+                with patch("psutil.process_iter", return_value=[]):
+                    row = collect_diagnostics(root)["models"][0]
+                self.assertEqual(row["model"], "face.hef")
+                self.assertEqual(row["pid"], os.getpid())
+                self.assertTrue(row["loaded"])
+                self.assertEqual(row["completed"], 1)
+                self.assertEqual(row["errors"], 1)
+                self.assertEqual(row["last_call_ms"], 12)
+                with (
+                    patch(
+                        "frigate.util.hailo_diagnostics.time.time",
+                        return_value=model.started + 10000,
+                    ),
+                    patch("psutil.process_iter", return_value=[]),
+                ):
+                    idle = collect_diagnostics(root)["models"][0]
+                self.assertEqual(idle["calls_per_second"], 0)
+            finally:
+                model.close()
+            self.assertFalse(json.loads(model.path.read_text())["loaded"])
+
+    def test_malformed_and_reused_pid_snapshots_are_not_reported(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "broken.json").write_text("not json")
+            model = ModelDiagnostics("bird", "bird.hef", root)
+            model.close()
+            row = json.loads(model.path.read_text())
+            row["process_started"] -= 100
+            model.path.write_text(json.dumps(row))
+            with patch("psutil.process_iter", return_value=[]):
+                self.assertEqual(collect_diagnostics(root)["models"], [])
+            self.assertFalse(model.path.exists())
+
+    def test_unwritable_telemetry_does_not_interrupt_inference(self):
+        with tempfile.TemporaryDirectory() as directory:
+            not_directory = Path(directory) / "file"
+            not_directory.write_text("occupied")
+            model = ModelDiagnostics("scrfd", "scrfd.hef", not_directory)
+            model.record(0.01, True)
+            model.close()
+            self.assertEqual(model.completed, 1)
+
+    def test_service_process_report_uses_process_metadata_only(self):
+        from types import SimpleNamespace
+
+        service = SimpleNamespace(
+            pid=42,
+            info={
+                "exe": "/opt/hailort-mps/bin/hailort_service",
+                "create_time": 100,
+                "memory_info": SimpleNamespace(rss=1048576),
+            },
+        )
+        with (
+            tempfile.TemporaryDirectory() as directory,
+            patch("psutil.process_iter", return_value=[service]),
+            patch("frigate.util.hailo_diagnostics.time.time", return_value=110),
+        ):
+            result = collect_diagnostics(Path(directory))
+        self.assertEqual(
+            result["service"], {"pid": 42, "uptime_seconds": 10, "memory_mb": 1}
+        )
+
+    def test_pipeline_stages_are_separate_from_npu_model_counters(self):
+        with (
+            tempfile.TemporaryDirectory() as directory,
+            patch("frigate.util.hailo_diagnostics.METRICS_DIR", Path(directory)),
+        ):
+            pipeline = FaceDiagnostics()
+            pipeline.stage("live_alignment", 0.001)
+            pipeline.stage("gallery_embedding", 0.020)
+            pipeline.gallery(3, True)
+            pipeline.close()
+            with patch("psutil.process_iter", return_value=[]):
+                snapshot = collect_diagnostics(Path(directory))
+            self.assertEqual(snapshot["models"], [])
+            stages = snapshot["face_pipeline"][0]["details"]
+            self.assertEqual(stages["live_alignment"], {"last_ms": 1, "count": 1})
+            self.assertEqual(stages["gallery_embedding"]["last_ms"], 20)
+            self.assertEqual(stages["gallery"], {"size": 3, "building": True})
+
+
+if __name__ == "__main__":
+    unittest.main()

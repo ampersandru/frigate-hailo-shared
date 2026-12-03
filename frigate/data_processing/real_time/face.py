@@ -6,6 +6,7 @@ import json
 import logging
 import os
 import shutil
+import time
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, cast
 
@@ -238,6 +239,7 @@ class FaceRealTimeProcessor(RealTimeProcessorApi):
             return
 
         start = datetime.datetime.now().timestamp()
+        monotonic_start = time.monotonic()
         id = obj_data["id"]
 
         # don't run for non person objects
@@ -400,6 +402,19 @@ class FaceRealTimeProcessor(RealTimeProcessorApi):
                 (id, weighted_sub_label, weighted_score),
                 EventMetadataTypeEnum.sub_label.value,
             )
+            now = time.monotonic()
+            if (
+                self.face_config.model_size == "hailo"
+                and logger.isEnabledFor(logging.DEBUG)
+                and now - getattr(self, "last_hailo_label_debug", 0) >= 5
+            ):
+                self.last_hailo_label_debug = now
+                logger.debug(
+                    "Hailo face label published event=%s wall_time=%.3f operation_ms=%.3f",
+                    id,
+                    time.time(),
+                    (now - monotonic_start) * 1000,
+                )
 
         self.__update_metrics(datetime.datetime.now().timestamp() - start)
 

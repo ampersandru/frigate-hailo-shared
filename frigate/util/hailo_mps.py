@@ -9,6 +9,8 @@ from pathlib import Path
 
 import numpy as np
 
+from frigate.util.hailo_diagnostics import ModelDiagnostics
+
 logger = logging.getLogger(__name__)
 SHARED_GROUP_ID = "SHARED"
 
@@ -70,6 +72,7 @@ class MPSModel:
         self.stack = None
         self.closed = False
         self.retry_at = 0.0
+        self.diagnostics = ModelDiagnostics(kind, self.path)
         try:
             self._open()
         except api.HailoRTException as error:
@@ -105,6 +108,8 @@ class MPSModel:
             }
             self.bindings = self.configured.create_bindings(output_buffers=buffers)
             self.stack = stack.pop_all()
+            self.diagnostics.loaded = True
+            self.diagnostics.publish(force=True)
 
     def _clear_handles(self):
         """Drop bindings and model handles after shutdown but before VDevice release."""
@@ -120,6 +125,7 @@ class MPSModel:
             )
         if image.dtype != np.uint8 or image.shape != self.shape:
             raise ValueError(f"Expected uint8 HWC image {self.shape}")
+        started = time.monotonic()
         with self.lock:
             if self.closed:
                 raise RuntimeError("Hailo MPS model is closed")
@@ -137,6 +143,8 @@ class MPSModel:
             try:
                 self.configured.run([self.bindings], 5000)
             except self.api.HailoRTException as error:
+                self.diagnostics.loaded = False
+                self.diagnostics.record(time.monotonic() - started, False)
                 self.retry_at = time.monotonic() + 5
                 old_stack, self.stack = self.stack, None
                 try:
@@ -146,15 +154,20 @@ class MPSModel:
                 raise RuntimeError(
                     "HailoRT MPS inference failed; the next request will reconnect"
                 ) from error
-            result = {
-                name: np.asarray(self.bindings.output(name).get_buffer()).copy()
-                for name in self.outputs
-            }
-            if any(
-                value.shape != self.outputs[name] or not np.isfinite(value).all()
-                for name, value in result.items()
-            ):
-                raise ValueError("Invalid Hailo MPS output")
+            try:
+                result = {
+                    name: np.asarray(self.bindings.output(name).get_buffer()).copy()
+                    for name in self.outputs
+                }
+                if any(
+                    value.shape != self.outputs[name] or not np.isfinite(value).all()
+                    for name, value in result.items()
+                ):
+                    raise ValueError("Invalid Hailo MPS output")
+            except (ValueError, TypeError, self.api.HailoRTException):
+                self.diagnostics.record(time.monotonic() - started, False)
+                raise
+            self.diagnostics.record(time.monotonic() - started, True)
             return result
 
     def close(self):
@@ -163,6 +176,7 @@ class MPSModel:
             return
         with self.lock:
             self.closed = True
+            self.diagnostics.close()
             stack, self.stack = self.stack, None
             if stack is not None:
                 stack.close()

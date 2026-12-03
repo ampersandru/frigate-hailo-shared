@@ -905,8 +905,18 @@ def get_jetson_stats() -> dict[int, dict] | None:
     return results
 
 
+_hailo_device_details: list[dict] = []
+
+
+def get_hailo_device_details() -> list[dict]:
+    """Reuse the existing temperature sample without issuing another device query."""
+    return list(_hailo_device_details)
+
+
 def get_hailo_temps() -> dict[str, float]:
     """Get temperatures for Hailo devices."""
+    global _hailo_device_details
+    _hailo_device_details = []
     try:
         from hailo_platform import Device
     except ModuleNotFoundError:
@@ -941,6 +951,18 @@ def get_hailo_temps() -> dict[str, float]:
 
                     # ts1_temperature is also available, but appeared to be the same as ts0 in testing.
                     temps[device_name] = round(temp_info.ts0_temperature, 1)
+                    second = getattr(temp_info, "ts1_temperature", None)
+                    _hailo_device_details.append(
+                        {
+                            "name": device_name,
+                            "architecture": str(identity.device_architecture),
+                            "firmware": str(identity.firmware_version),
+                            "temperature": round(temp_info.ts0_temperature, 1),
+                            "temperature_second": round(second, 1) if second is not None else None,
+                            "sampled_at": time.time(),
+                            "core_power_w": None,
+                        }
+                    )
             except Exception as e:
                 logger.debug(
                     f"Failed to get temperature for Hailo device {device_id}: {e}"

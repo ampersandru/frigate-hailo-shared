@@ -21,6 +21,9 @@ jobs:
           tags: frigate-hailo-mps:ci
           load: true
           push: false
+          build-args: |
+            SOURCE_REVISION=${{ github.sha }}
+            BUILD_NOTES=GitHub Actions build
           cache-from: type=gha
           cache-to: type=gha,mode=max
       - name: Export generated configuration translations

@@ -37,8 +37,50 @@ mkdir -p docker/hailo-mps/lab-config/model_cache/hailo docker/hailo-mps/lab-medi
 cp docker/hailo-mps/config.example.yaml docker/hailo-mps/lab-config/config.yaml
 # Place your licensed, compatible HEFs and bird label map in lab-config/model_cache.
 # Edit config.yaml for your actual model paths, labels, and a test camera.
+export FRIGATE_MPS_REVISION="$(git rev-parse HEAD)"
 docker compose -f docker/hailo-mps/compose.yaml build frigate
 ```
+
+Before building, export `FRIGATE_MPS_REVISION="$(git rev-parse HEAD)"` and set
+`FRIGATE_MPS_BUILD_NOTES` to describe any local source/build changes. These
+populate image metadata and the diagnostics display. A declared revision is
+not proof of an unchanged checkout; the image also records SHA256 hashes of
+the MPS source files for comparison against the corresponding Git commit.
+
+## Detector Hardware Info
+
+System > General has a **Hardware Info** button next to Detectors. The dialog
+refreshes every five seconds and supports copying diagnostics. It uses the
+existing stats API, with no custom inference server or monitor restart.
+
+Native clients publish small atomic snapshots in `/dev/shm/frigate-hailo-mps`.
+Writes are coalesced to about once per second, with a delayed flush for idle
+bursts. Model counters are client-local and reset when recreated. Dead-process
+snapshots are ignored; PID creation times guard against PID reuse. Diagnostics
+write failures do not stop inference. Closed clients are explicitly marked.
+
+The dialog shows service PID/RSS/uptime/CPU where available, runtime package
+version, source provenance, configured model clients, completed calls, recent
+call rate, last-call duration, and errors. Device details reuse the existing
+temperature collector, including firmware and the second chip sensor. Core-rail
+power is unavailable rather than estimated. No extra hardware probe runs when
+opening the dialog, and no HEF paths, images, vectors or enrolled names are
+written to telemetry.
+
+Face diagnostics expose the existing aggregate operation average, current
+global gates, and last-stage samples for detection, alignment, embedding and
+gallery matching. Gallery/enrollment stages are separate from live stages.
+They are not synchronized samples from one event and must not be summed.
+They do not measure the enrichment queue delay or time from first person
+detection to a visible label. Per-camera minimum face area can override the
+global gate. With the face processor logger at DEBUG, successful Hailo label
+publishes include event ID, wall-clock time and operation duration, sampled at
+most once every five seconds, without labels or face data.
+
+Selecting Hailo does not change recognition gate defaults: small, large and
+Hailo currently all default to detection threshold 0.7 and minimum area 750.
+Do not attribute a gate change to a model-size preset without checking the
+actual effective configurations.
 
 The build runs backend tests and generates config translations using the upstream generator. It also checks that the service-enabled library is selected. These checks do not open a device. A successful build is a prerequisite; this image has not yet been built or hardware-tested as part of this implementation.
 

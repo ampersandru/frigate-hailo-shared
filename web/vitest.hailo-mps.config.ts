@@ -7,6 +7,7 @@ export default defineConfig({
     environment: "jsdom",
     include: [
       "src/components/config-form/theme/fields/HailoMpsFields.test.tsx",
+      "src/components/overlay/DetectorInfoDialog.test.tsx",
     ],
   },
 });

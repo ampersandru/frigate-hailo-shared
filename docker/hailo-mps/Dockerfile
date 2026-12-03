@@ -19,6 +19,7 @@ RUN git clone --depth 1 --branch v4.21.0 https://github.com/hailo-ai/hailort.git
     && cp /src/hailort/hailort/LICENSE-3RD-PARTY.md /opt/hailort-mps/share/licenses/
 
 FROM node:20 AS web-build
+ENV NODE_OPTIONS=--max-old-space-size=4096
 WORKDIR /web
 COPY web/package.json web/package-lock.json ./
 COPY web/patches/ ./patches/
@@ -29,7 +30,11 @@ RUN npm run build \
     && rm -rf dist/BASE_PATH
 
 FROM ${BASE_IMAGE}
+ARG SOURCE_REVISION=unknown
+ARG BUILD_NOTES=""
+ENV FRIGATE_MPS_REVISION=${SOURCE_REVISION} FRIGATE_MPS_BUILD_NOTES=${BUILD_NOTES}
 LABEL org.opencontainers.image.title="Frigate Hailo MPS" \
+      org.opencontainers.image.revision="${SOURCE_REVISION}" \
       org.opencontainers.image.description="Experimental native HailoRT service clients for object, face, and bird inference"
 COPY --from=hailort-build /opt/hailort-mps /opt/hailort-mps
 ENV LD_LIBRARY_PATH=/opt/hailort-mps/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}
@@ -42,8 +47,9 @@ COPY generate_config_translations.py /opt/frigate/generate_config_translations.p
 RUN chmod +x /etc/s6-overlay/s6-rc.d/hailort/run \
     && python3 -c "import importlib.metadata as m; assert m.version('hailort') == '4.21.0'" \
     && python3 /opt/frigate/docker/hailo-mps/check_runtime.py \
+    && python3 /opt/frigate/docker/hailo-mps/write_build_info.py \
     && python3 -m compileall -q frigate \
-    && python3 -m unittest frigate.test.test_hailo_mps \
+    && python3 -m unittest frigate.test.test_hailo_mps frigate.test.test_hailo_diagnostics \
     && python3 generate_config_translations.py \
     && cp web/public/locales/en/config/*.json web/locales/en/config/
 # /init remains PID 1. s6 supervises Hailo's daemon, not a Frigate inference server.

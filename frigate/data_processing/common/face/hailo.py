@@ -16,6 +16,7 @@ from frigate.data_processing.common.face.model import (
     build_class_mean,
     similarity_to_confidence,
 )
+from frigate.util.hailo_diagnostics import FaceDiagnostics
 from frigate.util.hailo_face import align_scrfd, validate_image
 from frigate.util.hailo_models import HailoFaceModels
 
@@ -30,6 +31,7 @@ class HailoFaceRecognizer(FaceRecognizer):
         if config.face_recognition.hailo is None:
             raise ValueError("The Hailo face backend is not configured")
         self.models = HailoFaceModels(config.face_recognition.hailo)
+        self.diagnostics = FaceDiagnostics()
         self.mean_embs: dict[str, np.ndarray] = {}
         self.pending: queue.Queue | None = None
         self.generation = 0
@@ -38,17 +40,21 @@ class HailoFaceRecognizer(FaceRecognizer):
         self.stopping = threading.Event()
         self.builder: threading.Thread | None = None
 
-    def detect(self, image: np.ndarray, threshold: float):
+    def detect(self, image: np.ndarray, threshold: float, source: str = "live"):
         """Return the largest detected face and its aligned RGB crop."""
         validate_image(image)
+        started = time.monotonic()
         faces = self.models.detect(image, threshold)
+        self.diagnostics.stage(f"{source}_detection", time.monotonic() - started)
         if faces.ndim != 2 or faces.shape[1] != 15 or not np.isfinite(faces).all():
             raise ValueError("Invalid Hailo MPS face response")
         if not len(faces):
             return None
         face = max(faces, key=lambda row: (row[2] - row[0]) * (row[3] - row[1]))
+        started = time.monotonic()
         aligned = align_scrfd(image, face[5:].reshape(5, 2))
         rgb = cv2.cvtColor(aligned, cv2.COLOR_BGR2RGB)
+        self.diagnostics.stage(f"{source}_alignment", time.monotonic() - started)
         return tuple(face[:4].astype(int)), rgb
 
     def clear(self) -> None:
@@ -58,8 +64,10 @@ class HailoFaceRecognizer(FaceRecognizer):
             self.generation += 1
             self.retry_after = 0.0
 
-    def _embedding(self, rgb: np.ndarray) -> np.ndarray:
+    def _embedding(self, rgb: np.ndarray, source: str = "live") -> np.ndarray:
+        started = time.monotonic()
         embedding = self.models.embedding(rgb)
+        self.diagnostics.stage(f"{source}_embedding", time.monotonic() - started)
         if embedding.shape != (512,) or not np.isfinite(embedding).all():
             raise ValueError("Invalid Hailo MPS embedding response")
         norm = np.linalg.norm(embedding)
@@ -81,12 +89,14 @@ class HailoFaceRecognizer(FaceRecognizer):
                 if generation == self.generation:
                     self.mean_embs = gallery
                     self.retry_after = time.monotonic() + 30
+            self.diagnostics.gallery(len(self.mean_embs), False)
             return
         if time.monotonic() < self.retry_after:
             return
         result_queue = queue.Queue(maxsize=1)
         self.pending = result_queue
         generation = self.generation
+        self.diagnostics.gallery(len(self.mean_embs), True)
 
         def build_gallery():
             gallery = {}
@@ -102,9 +112,11 @@ class HailoFaceRecognizer(FaceRecognizer):
                         image = cv2.imread(os.path.join(folder, filename))
                         if image is None:
                             continue
-                        detected = self.detect(image, 0.5)
+                        detected = self.detect(image, 0.5, source="gallery")
                         if detected is not None:
-                            embeddings.append(self._embedding(detected[1]))
+                            embeddings.append(
+                                self._embedding(detected[1], source="gallery")
+                            )
                     if embeddings:
                         gallery[person] = build_class_mean(embeddings)
             except (OSError, ValueError, RuntimeError):
@@ -128,12 +140,14 @@ class HailoFaceRecognizer(FaceRecognizer):
         label, confidence = "", 0.0
         with self.lock:
             gallery = dict(self.mean_embs)
+        started = time.monotonic()
         for name, mean in gallery.items():
             cosine = float(np.dot(embedding, mean) / max(np.linalg.norm(mean), 1e-9))
             candidate = similarity_to_confidence(cosine)
             if candidate > confidence:
                 label, confidence = name, candidate
         reduction = self.get_blur_confidence_reduction(original)
+        self.diagnostics.stage("live_match", time.monotonic() - started)
         return label, max(0, round(confidence - reduction, 2))
 
     def classify(self, face_image: np.ndarray):
@@ -158,3 +172,4 @@ class HailoFaceRecognizer(FaceRecognizer):
                 )
                 return
         self.models.close()
+        self.diagnostics.close()

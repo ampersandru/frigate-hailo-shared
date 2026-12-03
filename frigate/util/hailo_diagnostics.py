@@ -1,0 +1,222 @@
+"""Bounded, best-effort diagnostics from native MPS clients, without device probes."""
+
+import importlib.metadata
+import json
+import logging
+import os
+import threading
+import time
+import uuid
+from collections import deque
+from functools import lru_cache
+from pathlib import Path
+
+import psutil
+
+logger = logging.getLogger(__name__)
+METRICS_DIR = Path("/dev/shm/frigate-hailo-mps")
+
+
+class ModelDiagnostics:
+    """Publish small atomic snapshots at most once per second per model client."""
+
+    def __init__(self, kind: str, path: str, directory: Path | None = None):
+        self.pid = os.getpid()
+        try:
+            self.started = psutil.Process(self.pid).create_time()
+        except psutil.Error:
+            self.started = time.time()
+        self.path = (directory or METRICS_DIR) / f"{self.pid}-{uuid.uuid4().hex}.json"
+        self.kind = kind
+        self.model = Path(path).name
+        self.loaded = False
+        self.completed = 0
+        self.errors = 0
+        self.last_ms = None
+        self.calls = deque(maxlen=60)
+        self.published = 0.0
+        self.lock = threading.RLock()
+        self.timer = None
+        self.closed = False
+        self.details = {}
+        self.publish(force=True)
+
+    def record(self, elapsed: float, success: bool):
+        """Count SDK submissions and include host/service wait in duration."""
+        with self.lock:
+            self._record(elapsed, success)
+
+    def _record(self, elapsed: float, success: bool):
+        if self.closed:
+            return
+        if success:
+            self.completed += 1
+            self.last_ms = round(elapsed * 1000, 3)
+            second = int(time.time())
+            if self.calls and self.calls[-1][0] == second:
+                self.calls[-1][1] += 1
+            else:
+                self.calls.append([second, 1])
+        else:
+            self.errors += 1
+        self.publish(force=not success)
+
+    def publish(self, force: bool = False):
+        """Never let optional diagnostics prevent inference."""
+        with self.lock:
+            self._publish(force)
+
+    def _publish(self, force: bool):
+        if os.getpid() != self.pid:
+            return
+        now = time.monotonic()
+        if not force and now - self.published < 1:
+            if self.timer is None:
+                self.timer = threading.Timer(1, self._flush)
+                self.timer.daemon = True
+                try:
+                    self.timer.start()
+                except RuntimeError:
+                    self.timer = None
+            return
+        if self.timer is not None:
+            self.timer.cancel()
+            self.timer = None
+        self.published = now
+        temporary = self.path.with_suffix(".tmp")
+        try:
+            self.path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+            temporary.write_text(
+                json.dumps(
+                    {
+                        "pid": self.pid,
+                        "client_id": self.path.stem,
+                        "process_started": self.started,
+                        "kind": self.kind,
+                        "model": self.model,
+                        "loaded": self.loaded,
+                        "completed": self.completed,
+                        "errors": self.errors,
+                        "last_call_ms": self.last_ms,
+                        "calls": list(self.calls),
+                        "updated": time.time(),
+                        "details": self.details,
+                    }
+                ),
+                encoding="utf-8",
+            )
+            temporary.replace(self.path)
+        except OSError:
+            logger.debug("Unable to publish Hailo diagnostics", exc_info=True)
+
+    def _flush(self):
+        """Flush the final burst count even when a model becomes idle."""
+        with self.lock:
+            self.timer = None
+            if not self.closed:
+                self._publish(True)
+
+    def close(self):
+        """Publish the last counters and mark this configured client closed."""
+        with self.lock:
+            self.closed = True
+            self.loaded = False
+            self.publish(force=True)
+
+
+class FaceDiagnostics(ModelDiagnostics):
+    """Separate CPU/pipeline stages from native model-call counters."""
+
+    def __init__(self):
+        super().__init__("face_pipeline", "face_pipeline")
+        self.loaded = True
+
+    def stage(self, name: str, elapsed: float):
+        """Publish a named stage without capturing images, vectors or identities."""
+        with self.lock:
+            previous = self.details.get(name, {})
+            self.details[name] = {
+                "last_ms": round(elapsed * 1000, 3),
+                "count": previous.get("count", 0) + 1,
+            }
+            self.publish()
+
+    def gallery(self, size: int, building: bool):
+        """Expose cold-gallery work without disclosing enrolled identities."""
+        with self.lock:
+            self.details["gallery"] = {"size": size, "building": building}
+            self.publish()
+
+
+@lru_cache(maxsize=1)
+def build_info() -> dict:
+    """Read the image's build-time source inventory, not the upstream version label."""
+    try:
+        return json.loads(
+            Path("/opt/frigate/docker/hailo-mps/build-info.json").read_text()
+        )
+    except (OSError, ValueError):
+        return {"source_revision": os.environ.get("FRIGATE_MPS_REVISION", "unknown")}
+
+
+def collect_diagnostics(directory: Path | None = None) -> dict:
+    """Read model telemetry and vendor daemon state without opening Hailo devices."""
+    now = time.time()
+    models = []
+    for path in list((directory or METRICS_DIR).glob("*.json"))[:4096]:
+        try:
+            if path.stat().st_size > 16384:
+                continue
+            row = json.loads(path.read_text(encoding="utf-8"))
+            process = psutil.Process(int(row["pid"]))
+            if abs(process.create_time() - row["process_started"]) > 0.01:
+                path.unlink(missing_ok=True)
+                continue
+            row["calls_per_second"] = round(
+                sum(
+                    count
+                    for second, count in row.pop("calls")
+                    if now - 60 < second <= now
+                )
+                / min(60, max(1, now - row["process_started"])),
+                2,
+            )
+            row["snapshot_age_seconds"] = round(max(0, now - row["updated"]), 1)
+            models.append(row)
+        except psutil.NoSuchProcess:
+            try:
+                path.unlink(missing_ok=True)
+            except OSError:
+                pass
+        except (OSError, ValueError, TypeError, KeyError, psutil.Error):
+            continue
+    service = None
+    for process in psutil.process_iter(
+        ["pid", "name", "exe", "create_time", "memory_info"]
+    ):
+        try:
+            executable = Path(process.info["exe"] or "").name
+            if executable == "hailort_service":
+                memory = process.info["memory_info"]
+                service = {
+                    "pid": process.pid,
+                    "uptime_seconds": round(max(0, now - process.info["create_time"])),
+                    "memory_mb": round(memory.rss / 1048576, 1) if memory else None,
+                }
+                break
+        except (psutil.Error, TypeError):
+            continue
+    try:
+        version = importlib.metadata.version("hailort")
+    except importlib.metadata.PackageNotFoundError:
+        version = None
+    return {
+        "build": build_info(),
+        "runtime_version": version,
+        "service": service,
+        "models": sorted(
+            [row for row in models if row["kind"] != "face_pipeline"],
+            key=lambda row: (row["kind"], row["pid"], row["model"]),
+        ),
+        "face_pipeline": [row for row in models if row["kind"] == "face_pipeline"],
+    }

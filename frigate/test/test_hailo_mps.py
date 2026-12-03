@@ -121,6 +121,11 @@ class FakeSDK:
 class TestHailoMPS(unittest.TestCase):
     def setUp(self):
         self.directory = tempfile.TemporaryDirectory()
+        self.metrics = patch(
+            "frigate.util.hailo_diagnostics.METRICS_DIR",
+            Path(self.directory.name) / "metrics",
+        )
+        self.metrics.start()
         self.path = Path(self.directory.name) / "model.hef"
         self.path.write_bytes(b"test fixture, not an actual model")
         self.sdk = FakeSDK()
@@ -128,6 +133,7 @@ class TestHailoMPS(unittest.TestCase):
         self.modules.start()
 
     def tearDown(self):
+        self.metrics.stop()
         self.modules.stop()
         self.directory.cleanup()
 
@@ -246,6 +252,10 @@ class TestHailoMPSConfig(unittest.TestCase):
         with self.assertRaises(ValueError):
             config.FaceRecognitionConfig(model_size="large", hailo={})
         self.assertIsNone(config.BirdClassificationConfig(enabled=True).hailo)
+        for size in ("small", "large", "hailo"):
+            face = config.FaceRecognitionConfig(model_size=size)
+            self.assertEqual(face.detection_threshold, 0.7)
+            self.assertEqual(face.min_area, 750)
 
     @unittest.skipUnless(sys.platform == "linux", "Full Frigate config requires Linux")
     def test_full_config_enables_service_only_for_enabled_hailo_models(self):

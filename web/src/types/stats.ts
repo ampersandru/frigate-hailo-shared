@@ -1,4 +1,5 @@
 export interface FrigateStats {
+  hailo_mps?: HailoMpsStats;
   cameras: { [camera_name: string]: CameraStats };
   cpu_usages: { [pid: string]: CpuStats };
   detectors: { [detectorKey: string]: DetectorStats };
@@ -12,6 +13,51 @@ export interface FrigateStats {
   skipped_fps: number;
   detection_fps: number;
 }
+
+export type HailoMpsStats = {
+  build?: {
+    source_revision: string;
+    build_notes?: string;
+    source_sha256?: Record<string, string>;
+  };
+  face_settings?: Record<string, number | boolean>;
+  face_pipeline?: {
+    client_id: string;
+    pid: number;
+    details: Record<
+      string,
+      { last_ms?: number; count?: number; size?: number; building?: boolean }
+    >;
+  }[];
+  runtime_version: string | null;
+  service: {
+    pid: number;
+    uptime_seconds: number;
+    memory_mb: number | null;
+    cpu?: string | null;
+  } | null;
+  devices: {
+    name: string;
+    architecture: string;
+    firmware: string;
+    temperature: number | null;
+    temperature_second: number | null;
+    sampled_at: number;
+    core_power_w: number | null;
+  }[];
+  models: {
+    client_id: string;
+    pid: number;
+    kind: string;
+    model: string;
+    loaded: boolean;
+    completed: number;
+    errors: number;
+    last_call_ms: number | null;
+    calls_per_second: number;
+    snapshot_age_seconds: number;
+  }[];
+};
 
 export type CameraStats = {
   audio_dBFPS: number;
@@ -50,6 +96,7 @@ export type DetectorStats = {
 };
 
 export type EmbeddingsStats = {
+  face_recognition_speed?: number;
   image_embedding_speed: number;
   face_embedding_speed: number;
   plate_recognition_speed: number;
