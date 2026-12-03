@@ -69,7 +69,7 @@ const lpr: SectionConfigOverrides = {
       "device",
       "replace_rules",
     ],
-    restartRequired: ["model_size", "enhancement", "device"],
+    restartRequired: ["model_size", "hailo", "enhancement", "device"],
     fieldMessages: [
       {
         key: "model-size-large",
@@ -81,6 +81,7 @@ const lpr: SectionConfigOverrides = {
       },
     ],
     uiSchema: {
+      "ui:field": "HailoLPRField",
       format: {
         "ui:options": { size: "md" },
       },

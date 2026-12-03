@@ -47,6 +47,18 @@ class LicensePlateRealTimeProcessor(LicensePlateProcessingMixin, RealTimeProcess
         if topic != self.CONFIG_UPDATE_TOPIC:
             return
 
+        if (
+            payload.model_size != self.lpr_config.model_size
+            or payload.hailo != self.lpr_config.hailo
+        ):
+            logger.warning("Changing LPR model settings requires a Frigate restart")
+            payload = payload.model_copy(
+                update={
+                    "model_size": self.lpr_config.model_size,
+                    "hailo": self.lpr_config.hailo,
+                }
+            )
+
         previous_min_area = self.config.lpr.min_area
         self.config.lpr = payload
         self.lpr_config = payload
@@ -74,3 +86,7 @@ class LicensePlateRealTimeProcessor(LicensePlateProcessingMixin, RealTimeProcess
     def expire_object(self, object_id: str, camera: str) -> None:
         """Expire lpr objects."""
         self.lpr_expire(object_id, camera)
+
+    def shutdown(self) -> None:
+        """Close shared LPR models when enrichment processing stops."""
+        self.model_runner.close()

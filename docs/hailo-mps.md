@@ -9,8 +9,9 @@ This is an experimental implementation. A user reported successful native-MPS ob
 - Object detection retains the native `hailo8l` detector, including its existing Frigate+ handling. Set `multi_process_service: true` for service access. An explicit object model path is required in MPS mode. No model compilation or architecture conversion is performed.
 - Face recognition's model selector offers **Small**, **Large**, and **Hailo**. Hailo reveals advanced paths for SCRFD and the face encoder. Models remain configured between calls.
 - Bird classification retains its normal enable switch. When enabled, an optional **Use Hailo** switch (off by default) reveals the HEF path, ordered labels file, and output semantics.
-- Selecting enabled Hailo face/bird processing automatically enables MPS on any configured Hailo object detectors. An object detector using OpenVINO can also coexist with Hailo enrichments.
-- LPR, semantic image/text embeddings, and custom object classifications retain upstream behavior. They are not accelerated by these changes.
+- License plate recognition offers **Small / Large / Hailo**. Hailo reveals required OCR model/dictionary paths and an optional plate detector. See [LPR configuration and testing](hailo-lpr.md).
+- Selecting enabled Hailo face/bird/LPR processing automatically enables MPS on any configured Hailo object detectors. An object detector using OpenVINO can also coexist with Hailo enrichments.
+- Semantic image/text embeddings and custom object classifications retain upstream behavior. They are not accelerated by these changes.
 
 Saving a backend or model-path change requires a Frigate restart. Native face selections remove the Hailo configuration block. The service must be available; failure does not silently fall back to CPU.
 

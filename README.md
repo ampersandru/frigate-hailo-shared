@@ -24,7 +24,8 @@ This supports requests from multiple processes. It does **not** imply that diffe
 | Face recognition | **Small / Large / Hailo** selector; Hailo reveals advanced SCRFD and face-encoder HEF paths |
 | Bird classification | Normal enable switch, then optional **Use Hailo** switch, off by default; advanced HEF, label-map and output-semantics settings |
 | Semantic image/text embeddings | Existing Frigate backend; not moved to Hailo by this branch |
-| LPR and custom object classifiers | Existing Frigate backends; no Hailo integration in this branch |
+| License plate recognition | **Small / Large / Hailo** selector; advanced text-detector, recognizer, dictionary, output semantics and optional plate-localizer paths. [Experimental setup](docs/hailo-lpr.md) |
+| Custom object classifiers | Existing Frigate backends; no Hailo integration |
 
 CPU processing still handles tasks such as crop preparation, landmark alignment and face-gallery comparison. Hailo selection refers to the supported neural-network inference stages. Weights/HEFs are not included; use compatible models and check their licences separately. Model changes require a restart and compatible enrollment preprocessing/embedding space.
 

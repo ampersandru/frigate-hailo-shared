@@ -37,6 +37,44 @@ class FaceModelSizeEnum(str, Enum):
     hailo = "hailo"
 
 
+class LPRModelSizeEnum(str, Enum):
+    small = "small"
+    large = "large"
+    hailo = "hailo"
+
+
+class HailoLPRConfig(FrigateBaseModel):
+    detection_model: str = Field(
+        default="/config/model_cache/hailo/lpr_text.hef",
+        min_length=1,
+        title="Text detector HEF",
+        description="DB text detector, uint8 BGR 640x640, with normalization compiled in. Uses aspect-preserving resize and zero padding.",
+    )
+    recognition_model: str = Field(
+        default="/config/model_cache/hailo/paddle_ocr_v6_small_recognition.hef",
+        min_length=1,
+        title="Text recognizer HEF",
+        description="PP-OCRv6-small, uint8 BGR 48x320, with normalization compiled in. Requires HailoRT MPS and a restart.",
+    )
+    character_dict: str = Field(
+        default="/config/model_cache/hailo/ppocrv6_char_dict.npz",
+        min_length=1,
+        title="Character dictionary",
+        description="Matching Model Zoo NPZ dictionary array, or UTF-8 text with one character per line. Uses two ignored tokens and the Model Zoo CTC mapping.",
+    )
+    recognition_output: Literal["logits", "probabilities"] = Field(
+        default="logits",
+        title="Recognizer output",
+        description="Actual HEF output semantics. Logits receive softmax before character confidence is used by Frigate.",
+    )
+    plate_model: str | None = Field(
+        default=None,
+        min_length=1,
+        title="Optional plate detector HEF",
+        description="Optional uint8 BGR 256x256 YOLO plate detector with six raw DFL/class heads. Omit to retain native plate localization; Frigate+ plate detections can bypass localization. No automatic CPU fallback on Hailo errors.",
+    )
+
+
 class HailoFaceConfig(FrigateBaseModel):
     detection_model: str = Field(
         default="/config/model_cache/hailo/scrfd_2.5g-v2.15.hef",
@@ -402,15 +440,20 @@ class ReplaceRule(FrigateBaseModel):
 
 
 class LicensePlateRecognitionConfig(FrigateBaseModel):
+    hailo: HailoLPRConfig | None = Field(
+        default=None,
+        title="Hailo LPR models",
+        description="Experimental direct HailoRT MPS models. Shown when the Hailo model preset is selected. Model files are supplied locally.",
+    )
     enabled: bool = Field(
         default=False,
         title="Enable LPR",
         description="Enable or disable license plate recognition for all cameras; can be overridden per-camera.",
     )
-    model_size: ModelSizeEnum = Field(
-        default=ModelSizeEnum.small,
+    model_size: LPRModelSizeEnum = Field(
+        default=LPRModelSizeEnum.small,
         title="Model size",
-        description="Model size used for text detection/recognition. Most users should use 'small'.",
+        description="Choose small or large for native OCR, or hailo for experimental DB detection and PP-OCRv6 recognition through MPS.",
     )
     detection_threshold: float = Field(
         default=0.7,
@@ -474,6 +517,16 @@ class LicensePlateRecognitionConfig(FrigateBaseModel):
         title="Replacement rules",
         description="Regex replacement rules used to normalize detected plate strings before matching.",
     )
+
+    @model_validator(mode="after")
+    def select_backend(self):
+        """Keep native and explicit Hailo model settings distinct."""
+        if self.model_size == LPRModelSizeEnum.hailo:
+            if self.hailo is None:
+                self.hailo = HailoLPRConfig()
+        elif self.hailo is not None:
+            raise ValueError("Hailo LPR settings require model_size: hailo")
+        return self
 
 
 class CameraLicensePlateRecognitionConfig(FrigateBaseModel):

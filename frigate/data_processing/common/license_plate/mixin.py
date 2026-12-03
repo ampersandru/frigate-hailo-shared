@@ -59,9 +59,13 @@ class LicensePlateProcessingMixin:
         self.plates_det_second = EventsPerSecond()
         self.plates_det_second.start()
         self.event_metadata_publisher = EventMetadataPublisher()
-        self.ctc_decoder = CTCDecoder(
-            character_dict_path=os.path.join(
-                MODEL_CACHE_DIR, "paddleocr-onnx", "ppocr_keys_v1.txt"
+        self.ctc_decoder = (
+            None
+            if self.model_runner.hailo is not None
+            else CTCDecoder(
+                character_dict_path=os.path.join(
+                    MODEL_CACHE_DIR, "paddleocr-onnx", "ppocr_keys_v1.txt"
+                )
             )
         )
         # process plates that are stationary and have no position changes for 5 seconds
@@ -100,6 +104,15 @@ class LicensePlateProcessingMixin:
             List[np.ndarray]: A list of bounding box coordinates representing detected license plates.
         """
         h, w = image.shape[:2]
+
+        if self.model_runner.hailo is not None:
+            try:
+                output = self.model_runner.hailo.detect_text(image)
+            except (OSError, RuntimeError, ValueError):
+                logger.exception("Hailo LPR text detection failed")
+                return []
+            boxes, _ = self._boxes_from_bitmap(output, output > self.mask_thresh, w, h)
+            return self._filter_polygon(boxes, (h, w))
 
         if sum([h, w]) < 64:
             image = self._zero_pad(image)
@@ -174,6 +187,15 @@ class LicensePlateProcessingMixin:
         Returns:
             Tuple[List[str], List[List[float]]]: A tuple of recognized license plate texts and confidence scores.
         """
+        if self.model_runner.hailo is not None:
+            try:
+                return self.model_runner.hailo.recognize(
+                    images, self.config.cameras[camera].lpr.enhancement
+                )
+            except (OSError, RuntimeError, ValueError):
+                logger.exception("Hailo LPR recognition failed")
+                return [], []
+
         input_shape = [3, 48, 320]
         num_images = len(images)
 
@@ -221,7 +243,7 @@ class LicensePlateProcessingMixin:
         Returns:
             Tuple[List[str], List[List[float]], List[int]]: Detected license plate texts, character-level confidence scores for each plate (flattened into a single list per plate), and areas of the plates.
         """
-        if (
+        if self.model_runner.hailo is None and (
             self.model_runner.detection_model.runner is None
             or self.model_runner.classification_model.runner is None
             or self.model_runner.recognition_model.runner is None
@@ -317,9 +339,18 @@ class LicensePlateProcessingMixin:
 
             # Crop images for the group
             group_boxes = [boxes[i] for i in group_indices]
-            group_plate_images = [
-                self._crop_license_plate(image, box) for box in group_boxes
-            ]
+            if self.model_runner.hailo is not None:
+                from frigate.util.hailo_lpr import rectify
+
+                try:
+                    group_plate_images = [rectify(image, box) for box in group_boxes]
+                except ValueError:
+                    logger.debug("Skipping degenerate Hailo LPR text group")
+                    continue
+            else:
+                group_plate_images = [
+                    self._crop_license_plate(image, box) for box in group_boxes
+                ]
 
             if WRITE_DEBUG_IMAGES:
                 for i, img in enumerate(group_plate_images):
@@ -407,9 +438,14 @@ class LicensePlateProcessingMixin:
 
             # Compute the combined area for qualifying boxes
             qualifying_boxes = [boxes[i] for i in qualifying_indices]
-            qualifying_plate_images = [
-                self._crop_license_plate(image, box) for box in qualifying_boxes
-            ]
+            if self.model_runner.hailo is not None:
+                qualifying_plate_images = [
+                    rectify(image, box) for box in qualifying_boxes
+                ]
+            else:
+                qualifying_plate_images = [
+                    self._crop_license_plate(image, box) for box in qualifying_boxes
+                ]
             group_areas = [
                 img.shape[0] * img.shape[1] for img in qualifying_plate_images
             ]
@@ -1031,6 +1067,18 @@ class LicensePlateProcessingMixin:
 
         Return the dimensions of the detected plate as [x1, y1, x2, y2].
         """
+        if (
+            self.model_runner.hailo is not None
+            and self.model_runner.hailo.plate is not None
+        ):
+            try:
+                return self.model_runner.hailo.detect_plate(
+                    input, self.lpr_config.detection_threshold
+                )
+            except (OSError, RuntimeError, ValueError):
+                logger.exception("Hailo LPR plate localization failed")
+                return None
+
         try:
             predictions = self.model_runner.yolov9_detection_model(input)  # type: ignore[arg-type]
         except Exception as e:

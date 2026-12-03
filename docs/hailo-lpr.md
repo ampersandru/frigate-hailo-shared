@@ -1,0 +1,79 @@
+# Experimental Hailo LPR over MPS
+
+Select **Hailo** from LPR's **Small / Large / Hailo** model selector. Advanced fields appear for local model paths. Small and Large keep native Frigate OCR. The backend and model paths require a restart; they are not hot-swapped. No weights or dictionaries are bundled or downloaded for Hailo OCR.
+
+This integrates Hailo calls into Frigate's existing LPR orchestration: plate crops, DB text boxes, nearby-box grouping, recognition thresholds, replacement rules, known-plate matching and event labels. It does not deploy the standalone development harness's center-band selection rules. Separate-model hardware tests do not prove this integration or mixed-model MPS performance. The Docker build and end-to-end hardware integration need validation on the target host.
+
+## Configuration
+
+```yaml
+lpr:
+  enabled: true
+  model_size: hailo
+  hailo:
+    detection_model: /config/model_cache/hailo/lpr_text.hef
+    recognition_model: /config/model_cache/hailo/paddle_ocr_v6_small_recognition.hef
+    character_dict: /config/model_cache/hailo/ppocrv6_char_dict.npz
+    recognition_output: logits
+    plate_model: null
+```
+
+The three model/dictionary paths must exist inside the container. Defaults are suggested filenames, not evidence that those files are installed. Existing object, face and bird settings do not need to change. An enabled Hailo LPR preset automatically enables `multi_process_service` on Hailo object detectors. Use the matching service-enabled runtime and existing working MPS namespace/socket setup; do not start a second device-owning daemon.
+
+`plate_model: null` explicitly retains native plate localization for cameras that need it. Frigate+ plate attributes/tracked plates can provide the crop without this stage. Optionally supply `/config/model_cache/hailo/lpr_plate.hef` to use the supported raw-head Hailo plate localizer. This optional adapter has software contract tests; validate its actual HEF outputs and preprocessing before relying on it. It does not accept a YOLO NMS HEF or arbitrary plate detector. A configured Hailo failure does not silently fall back to CPU.
+
+## Required contracts
+
+| Stage | Model contract |
+| --- | --- |
+| DB text detection | uint8 BGR 640x640x3; normalization baked in; one 640x640x1 probability output |
+| PP-OCRv6-small recognition | uint8 BGR 48x320x3; normalization baked in; one logical 1x40xC or 40xC output; C = dictionary length + 2 or + 3 |
+| Optional plate localization | uint8 BGR 256x256x3; /255 normalization baked in; six raw HWC outputs at spatial sizes 32/16/8 with 64 DFL and 1 class-logit channels |
+
+Text input is resized without changing aspect ratio, pasted at the top-left, and padded with raw zero pixels. The padded output region is removed before Frigate's DB postprocessing maps coordinates back into the original crop. Recognition uses the Model Zoo resize: height 48, width `min(int(48*w/h)+1,320)`, with raw 128 right padding. Neither input is normalized on the host a second time. Existing per-camera enhancement is applied only when explicitly enabled; start with enhancement zero when reproducing model fixtures.
+
+The dictionary is a Model Zoo NPZ with a one-dimensional string/byte array named `dictionary`, or UTF-8 text with one label per line. Blank entries are rejected. Pickled object arrays are not loaded; export those dictionaries as plain UTF-8 text in the trusted build environment instead. The recognizer ignores tokens 0 and 1, compares against the raw preceding token to preserve blank-separated repeats, maps token `i` to dictionary entry `i-2`, and ignores the optional out-of-range final class.
+
+`recognition_output` describes the actual HEF, not the ONNX reference. The tested PP-OCRv6 HEF was reported to emit logits while its ONNX emitted probabilities. Logits receive stable per-timestep softmax before per-character confidence is returned to Frigate. Declared probabilities are checked and normalized without another softmax. These are bounded character scores, not calibrated exact-string probabilities. Existing recognition thresholds still apply. No punctuation removal, character substitutions, or plate-format restrictions are added automatically; use explicit native replacement/format settings if desired.
+
+The optional orientation HEF from earlier experiments is not loaded: this integration retains upstream's active OCR flow rather than adding an unused orientation model. Upright text, camera geometry, lighting and box grouping still affect results.
+
+## Build and test on the Docker host
+
+Use an isolated checkout of `hailo-mps`. Preserve the current image digest, compose definition, configuration and daemon topology first. Build while the current stack keeps running:
+
+```sh
+git fetch origin hailo-mps
+git switch hailo-mps
+git pull --ff-only origin hailo-mps
+REV=$(git rev-parse HEAD)
+docker build -f docker/hailo-mps/Dockerfile \
+  --build-arg SOURCE_REVISION="$REV" \
+  --build-arg BUILD_NOTES="Experimental LPR MPS test" \
+  -t "frigate-hailo-mps:lpr-${REV}" .
+```
+
+Use the actual fork remote name in your checkout. The build preserves the base Python/Hailo ABI, selects apt repositories matching the base libc, runs Linux software checks, and generates config translations. It does not test the Hailo device. No published image tag is promised by a source commit; build this source before selecting it in the stack.
+
+In the managed Docker stack, change the Frigate service image to the resulting local tag and point it at a copied config containing the LPR settings. Preserve current ports, media, database and MPS service access. Do not run two Frigate instances against the same database. Do not copy the lab Compose over a working production stack. If using an external HailoRT daemon, retain `HAILO_MPS_EXTERNAL=1` plus the verified PID/IPC/socket access and leave the daemon image/service unchanged.
+
+Before cutover, validate the full config with the new image without exposing the Hailo device, and verify all artifact hashes and files. Back up the database consistently with Frigate stopped. Recreate the Frigate service, verify image provenance, then check camera capture, recording and object/face/bird behavior before testing LPR. Roll back image/config promptly if startup or detection fails. No driver/firmware changes are required by this feature.
+
+### Acceptance checks
+
+1. UI shows all three LPR presets; Hailo reveals editable model/dictionary/output fields; returning to Small/Large clears the Hailo block.
+2. Full config validates. Expected model contracts load through MPS without direct device ownership conflicts.
+3. Hardware Info model telemetry shows `lpr_text` and `lpr_recognition` completions increasing on a real LPR attempt. `lpr_plate` appears only when configured and invoked. No hidden CPU OCR fallback occurs.
+4. Use preserved real fixtures with known strings, then actual camera traffic. Trace plate localization, text detection, rectification, CTC result and event metadata separately. A model load alone is insufficient.
+5. Measure mixed workload latency, object detections/skipped frames, temperature, errors and clean shutdown. Inspect new kernel faults. Earlier single-model LPR results are not a multi-model capacity guarantee.
+
+Useful software checks:
+
+```sh
+python -m unittest frigate.test.test_hailo_lpr frigate.test.test_hailo_mps frigate.test.test_hailo_diagnostics
+cd web
+npx tsc --noEmit
+npx vitest run --config vitest.hailo-mps.config.ts
+```
+
+Model provenance reference: [Model Zoo PP-OCR preprocessing](https://github.com/hailo-ai/hailo_model_zoo/blob/888f366800dcbd5be7c188a04e56480bba75e9a7/hailo_model_zoo/core/preprocessing/text_recognition_preprocessing.py) and [CTC postprocessing](https://github.com/hailo-ai/hailo_model_zoo/blob/888f366800dcbd5be7c188a04e56480bba75e9a7/hailo_model_zoo/core/postprocessing/text_recognition_postprocessing.py). Model licences remain separate from this fork's code licence.

@@ -54,7 +54,11 @@ import { CameraInputsField } from "./fields/CameraInputsField";
 import { DictAsYamlField } from "./fields/DictAsYamlField";
 import { KnownPlatesField } from "./fields/KnownPlatesField";
 import { LiveStreamsField } from "./fields/LiveStreamsField";
-import { HailoFaceField, HailoBirdField } from "./fields/HailoMpsFields";
+import {
+  HailoFaceField,
+  HailoBirdField,
+  HailoLPRField,
+} from "./fields/HailoMpsFields";
 
 export interface FrigateTheme {
   widgets: RegistryWidgetsType;
@@ -110,6 +114,7 @@ export const frigateTheme: FrigateTheme = {
   },
   fields: {
     HailoFaceField,
+    HailoLPRField,
     HailoBirdField,
     LayoutGridField: LayoutGridField,
     DetectorHardwareField: DetectorHardwareField,

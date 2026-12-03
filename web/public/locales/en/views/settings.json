@@ -1987,6 +1987,13 @@
     "labels": "Species label file",
     "output": "Classifier output",
     "logits": "Logits (apply softmax)",
-    "probabilities": "Probabilities (already normalized)"
+    "probabilities": "Probabilities (already normalized)",
+    "lprHelp": "Experimental Hailo LPR uses local DB text detection and PP-OCRv6-small recognition models through MPS. Models must include normalization and match the documented tensor contracts. A Frigate restart is required.",
+    "lprDetector": "Text detector HEF (640 x 640 BGR)",
+    "lprRecognizer": "PP-OCRv6-small recognition HEF (48 x 320 BGR)",
+    "lprDictionary": "Matching character dictionary (.npz or UTF-8 text)",
+    "lprPlate": "Optional plate-localization HEF (256 x 256 BGR)",
+    "lprPlateHelp": "Leave the plate HEF empty to retain native plate localization. Frigate+ plate detections can bypass this stage. Recognition confidence is derived from probabilities, not raw logits.",
+    "lprPreset": "LPR model"
   }
 }

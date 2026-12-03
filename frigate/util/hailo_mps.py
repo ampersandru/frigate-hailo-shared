@@ -44,6 +44,26 @@ def validate_outputs(kind: str, shapes: dict[str, tuple], classes: int | None):
             or np.prod(next(iter(shapes.values()))) != classes
         ):
             raise ValueError("Bird output size must match the ordered label map")
+    elif kind == "lpr_text":
+        if len(shapes) != 1 or next(iter(shapes.values())) != (640, 640, 1):
+            raise ValueError("LPR text HEF requires one 640x640x1 probability map")
+    elif kind == "lpr_recognition":
+        shape = next(iter(shapes.values())) if len(shapes) == 1 else ()
+        if len(shape) == 3 and shape[0] == 1:
+            shape = shape[1:]
+        if (
+            classes is None
+            or len(shape) != 2
+            or shape[0] != 40
+            or shape[1] not in (classes + 2, classes + 3)
+        ):
+            raise ValueError(
+                "LPR recognition requires 40 steps and dictionary + 2 or 3 output classes"
+            )
+    elif kind == "lpr_plate":
+        expected = {(size, size, c) for size in (32, 16, 8) for c in (64, 1)}
+        if len(shapes) != 6 or set(shapes.values()) != expected:
+            raise ValueError("LPR plate HEF requires six raw 256px DFL/class heads")
     else:
         raise ValueError("Unsupported Hailo enrichment model")
 

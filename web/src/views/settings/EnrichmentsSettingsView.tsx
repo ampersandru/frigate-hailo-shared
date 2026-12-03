@@ -5,12 +5,15 @@ import {
   FaceModelSize,
   HailoFaceConfig,
   HailoBirdConfig,
+  HailoLPRConfig,
+  LPRModelSize,
 } from "@/types/frigateConfig";
 import {
   HailoFacePaths,
   HailoBirdOptions,
+  HailoLPRPaths,
 } from "@/components/config-form/theme/fields/HailoMpsFields";
-import { DEFAULT_FACE_MODELS } from "@/utils/hailoModels";
+import { DEFAULT_FACE_MODELS, DEFAULT_LPR_MODELS } from "@/utils/hailoModels";
 import useSWR from "swr";
 import axios from "axios";
 import ActivityIndicator from "@/components/indicators/activity-indicator";
@@ -57,6 +60,8 @@ type EnrichmentsSettings = {
   };
   lpr: {
     enabled?: boolean;
+    model_size?: LPRModelSize;
+    hailo?: HailoLPRConfig | null;
   };
   bird: {
     enabled?: boolean;
@@ -109,7 +114,11 @@ export default function EnrichmentsSettingsView({
             model_size: config.face_recognition.model_size,
             hailo: config.face_recognition.hailo ?? null,
           },
-          lpr: { enabled: config.lpr.enabled },
+          lpr: {
+            enabled: config.lpr.enabled,
+            model_size: config.lpr.model_size,
+            hailo: config.lpr.hailo ?? null,
+          },
           bird: {
             enabled: config.classification.bird.enabled,
             hailo: config.classification.bird.hailo ?? null,
@@ -127,7 +136,11 @@ export default function EnrichmentsSettingsView({
           model_size: config.face_recognition.model_size,
           hailo: config.face_recognition.hailo ?? null,
         },
-        lpr: { enabled: config.lpr.enabled },
+        lpr: {
+          enabled: config.lpr.enabled,
+          model_size: config.lpr.model_size,
+          hailo: config.lpr.hailo ?? null,
+        },
         bird: {
           enabled: config.classification.bird.enabled,
           hailo: config.classification.bird.hailo ?? null,
@@ -166,14 +179,22 @@ export default function EnrichmentsSettingsView({
                 ? (enrichmentsSettings.face.hailo ?? DEFAULT_FACE_MODELS)
                 : null,
           },
-          lpr: enrichmentsSettings.lpr,
+          lpr: {
+            ...enrichmentsSettings.lpr,
+            hailo:
+              enrichmentsSettings.lpr.model_size === "hailo"
+                ? (enrichmentsSettings.lpr.hailo ?? DEFAULT_LPR_MODELS)
+                : null,
+          },
           classification: { bird: enrichmentsSettings.bird },
         },
         requires_restart:
           JSON.stringify(enrichmentsSettings.face) !==
             JSON.stringify(origSearchSettings.face) ||
           JSON.stringify(enrichmentsSettings.bird) !==
-            JSON.stringify(origSearchSettings.bird)
+            JSON.stringify(origSearchSettings.bird) ||
+          JSON.stringify(enrichmentsSettings.lpr) !==
+            JSON.stringify(origSearchSettings.lpr)
             ? 1
             : 0,
       })
@@ -578,6 +599,46 @@ export default function EnrichmentsSettingsView({
                 </Label>
               </div>
             </div>
+            <Select
+              value={enrichmentsSettings.lpr.model_size}
+              onValueChange={(value) =>
+                handleEnrichmentsConfigChange({
+                  lpr: {
+                    model_size: value as LPRModelSize,
+                    hailo:
+                      value === "hailo"
+                        ? (enrichmentsSettings.lpr.hailo ?? DEFAULT_LPR_MODELS)
+                        : null,
+                  },
+                })
+              }
+            >
+              <SelectTrigger
+                aria-label={t("hailoMps.lprPreset")}
+                className="w-24"
+              >
+                {t(
+                  `modelSize.${enrichmentsSettings.lpr.model_size ?? "small"}`,
+                )}
+              </SelectTrigger>
+              <SelectContent>
+                <SelectGroup>
+                  {(["small", "large", "hailo"] as const).map((size) => (
+                    <SelectItem key={size} value={size}>
+                      {t(`modelSize.${size}`)}
+                    </SelectItem>
+                  ))}
+                </SelectGroup>
+              </SelectContent>
+            </Select>
+            {enrichmentsSettings.lpr.model_size === "hailo" && (
+              <HailoLPRPaths
+                value={enrichmentsSettings.lpr.hailo ?? DEFAULT_LPR_MODELS}
+                onChange={(hailo) =>
+                  handleEnrichmentsConfigChange({ lpr: { hailo } })
+                }
+              />
+            )}
           </div>
 
           <Separator className="my-2 flex bg-secondary" />

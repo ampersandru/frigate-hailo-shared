@@ -740,6 +740,7 @@ class FrigateConfig(FrigateBaseModel):
                     self.classification.bird.enabled
                     and self.classification.bird.hailo is not None
                 )
+                or (self.lpr.enabled and self.lpr.model_size == "hailo")
             ):
                 detector_config.multi_process_service = True
 

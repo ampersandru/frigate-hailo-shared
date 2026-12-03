@@ -1,7 +1,13 @@
 # syntax=docker/dockerfile:1
 ARG BASE_IMAGE=ghcr.io/blakeblackshear/frigate:0.18.3
 
-FROM ${BASE_IMAGE} AS hailort-build
+FROM ${BASE_IMAGE} AS mps-base
+ENV PYTHONPATH=/opt/frigate
+ARG APT_SUITE=""
+COPY docker/hailo-mps/configure_apt.sh /tmp/configure-hailo-apt.sh
+RUN sh /tmp/configure-hailo-apt.sh && rm /tmp/configure-hailo-apt.sh
+
+FROM mps-base AS hailort-build
 ARG HAILORT_REVISION=0df636dcb6be9b3943a458591ad5213674a9845d
 RUN apt-get update && apt-get install -y --no-install-recommends \
       build-essential cmake git pkg-config ca-certificates \
@@ -29,13 +35,13 @@ RUN npm run build \
     && mv dist/BASE_PATH/monacoeditorwork/* dist/assets/ \
     && rm -rf dist/BASE_PATH
 
-FROM ${BASE_IMAGE}
+FROM mps-base
 ARG SOURCE_REVISION=unknown
 ARG BUILD_NOTES=""
 ENV FRIGATE_MPS_REVISION=${SOURCE_REVISION} FRIGATE_MPS_BUILD_NOTES=${BUILD_NOTES}
 LABEL org.opencontainers.image.title="Frigate Hailo MPS" \
       org.opencontainers.image.revision="${SOURCE_REVISION}" \
-      org.opencontainers.image.description="Experimental native HailoRT service clients for object, face, and bird inference"
+      org.opencontainers.image.description="Experimental native HailoRT service clients for object, face, bird and LPR inference"
 COPY --from=hailort-build /opt/hailort-mps /opt/hailort-mps
 ENV LD_LIBRARY_PATH=/opt/hailort-mps/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}
 WORKDIR /opt/frigate
@@ -49,7 +55,7 @@ RUN chmod +x /etc/s6-overlay/s6-rc.d/hailort/run \
     && python3 /opt/frigate/docker/hailo-mps/check_runtime.py \
     && python3 /opt/frigate/docker/hailo-mps/write_build_info.py \
     && python3 -m compileall -q frigate \
-    && python3 -m unittest frigate.test.test_hailo_mps frigate.test.test_hailo_diagnostics \
+    && python3 -m unittest frigate.test.test_hailo_mps frigate.test.test_hailo_diagnostics frigate.test.test_hailo_lpr \
     && python3 generate_config_translations.py \
     && cp web/public/locales/en/config/*.json web/locales/en/config/
 # /init remains PID 1. s6 supervises Hailo's daemon, not a Frigate inference server.

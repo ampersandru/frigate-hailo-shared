@@ -31,6 +31,14 @@ export interface FaceRecognitionConfig {
 export type SearchModel = "jinav1" | "jinav2";
 export type SearchModelSize = "small" | "large";
 export type FaceModelSize = SearchModelSize | "hailo";
+export type LPRModelSize = SearchModelSize | "hailo";
+export type HailoLPRConfig = {
+  detection_model: string;
+  recognition_model: string;
+  character_dict: string;
+  recognition_output: "logits" | "probabilities";
+  plate_model: string | null;
+};
 export type HailoFaceConfig = {
   detection_model: string;
   recognition_model: string;
@@ -518,6 +526,8 @@ export interface FrigateConfig {
 
   lpr: {
     enabled: boolean;
+    model_size: LPRModelSize;
+    hailo?: HailoLPRConfig | null;
   };
 
   logger: {

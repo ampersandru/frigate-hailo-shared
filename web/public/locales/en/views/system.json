@@ -56,7 +56,10 @@
       "object": "Object detection",
       "scrfd": "Face detection",
       "embedding": "Face embeddings",
-      "bird": "Bird classification"
+      "bird": "Bird classification",
+      "lpr_text": "LPR text detection",
+      "lpr_recognition": "LPR character recognition",
+      "lpr_plate": "LPR plate localization"
     },
     "galleryStatus_one": "{{count}} enrolled identity; {{status}}",
     "galleryStatus_other": "{{count}} enrolled identities; {{status}}"

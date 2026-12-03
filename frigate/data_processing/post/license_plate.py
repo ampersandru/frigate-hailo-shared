@@ -54,6 +54,17 @@ class LicensePlatePostProcessor(LicensePlateProcessingMixin, PostProcessorApi): 
         if topic != self.CONFIG_UPDATE_TOPIC:
             return
 
+        if (
+            payload.model_size != self.lpr_config.model_size
+            or payload.hailo != self.lpr_config.hailo
+        ):
+            payload = payload.model_copy(
+                update={
+                    "model_size": self.lpr_config.model_size,
+                    "hailo": self.lpr_config.hailo,
+                }
+            )
+
         self.lpr_config = payload
         logger.debug("LPR post-processor config updated dynamically")
 
