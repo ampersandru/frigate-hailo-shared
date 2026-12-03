@@ -1,0 +1,43 @@
+name: frigate-hailo-mps-lab
+
+services:
+  frigate:
+    image: frigate-hailo-mps:0.18.3-test
+    build:
+      context: ../..
+      dockerfile: docker/hailo-mps/Dockerfile
+    # s6 must remain PID 1. The vendor daemon and Frigate share namespaces here.
+    ipc: shareable
+    shm_size: 512mb
+    devices:
+      - /dev/hailo0:/dev/hailo0
+      - /dev/dri:/dev/dri
+    volumes:
+      - ./lab-config:/config
+      - ./lab-media:/media/frigate
+      - mps-tmp:/tmp
+    ports:
+      - "127.0.0.1:18971:8971"
+    restart: "no"
+    stop_grace_period: 30s
+
+  # Optional independent client for the multi-process hardware proof.
+  probe:
+    profiles: [proof]
+    image: frigate-hailo-mps:0.18.3-test
+    depends_on:
+      frigate:
+        condition: service_started
+    pid: service:frigate
+    ipc: service:frigate
+    devices:
+      - /dev/hailo0:/dev/hailo0
+    volumes:
+      - ./lab-config/model_cache:/config/model_cache:ro
+      - mps-tmp:/tmp
+    entrypoint: [python3, /opt/frigate/docker/hailo-mps/probe.py]
+    command: [--help]
+    restart: "no"
+
+volumes:
+  mps-tmp:

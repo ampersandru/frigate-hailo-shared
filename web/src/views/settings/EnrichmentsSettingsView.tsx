@@ -1,5 +1,16 @@
 import Heading from "@/components/ui/heading";
-import { FrigateConfig, SearchModelSize } from "@/types/frigateConfig";
+import {
+  FrigateConfig,
+  SearchModelSize,
+  FaceModelSize,
+  HailoFaceConfig,
+  HailoBirdConfig,
+} from "@/types/frigateConfig";
+import {
+  HailoFacePaths,
+  HailoBirdOptions,
+} from "@/components/config-form/theme/fields/HailoMpsFields";
+import { DEFAULT_FACE_MODELS } from "@/utils/hailoModels";
 import useSWR from "swr";
 import axios from "axios";
 import ActivityIndicator from "@/components/indicators/activity-indicator";
@@ -41,13 +52,15 @@ type EnrichmentsSettings = {
   };
   face: {
     enabled?: boolean;
-    model_size?: SearchModelSize;
+    model_size?: FaceModelSize;
+    hailo?: HailoFaceConfig | null;
   };
   lpr: {
     enabled?: boolean;
   };
   bird: {
     enabled?: boolean;
+    hailo?: HailoBirdConfig | null;
   };
 };
 
@@ -94,10 +107,12 @@ export default function EnrichmentsSettingsView({
           face: {
             enabled: config.face_recognition.enabled,
             model_size: config.face_recognition.model_size,
+            hailo: config.face_recognition.hailo ?? null,
           },
           lpr: { enabled: config.lpr.enabled },
           bird: {
             enabled: config.classification.bird.enabled,
+            hailo: config.classification.bird.hailo ?? null,
           },
         });
       }
@@ -110,9 +125,13 @@ export default function EnrichmentsSettingsView({
         face: {
           enabled: config.face_recognition.enabled,
           model_size: config.face_recognition.model_size,
+          hailo: config.face_recognition.hailo ?? null,
         },
         lpr: { enabled: config.lpr.enabled },
-        bird: { enabled: config.classification.bird.enabled },
+        bird: {
+          enabled: config.classification.bird.enabled,
+          hailo: config.classification.bird.hailo ?? null,
+        },
       });
     }
     // we know that these deps are correct
@@ -136,10 +155,28 @@ export default function EnrichmentsSettingsView({
     setIsLoading(true);
 
     axios
-      .put(
-        `config/set?semantic_search.enabled=${enrichmentsSettings.search.enabled ? "True" : "False"}&semantic_search.model_size=${enrichmentsSettings.search.model_size}&face_recognition.enabled=${enrichmentsSettings.face.enabled ? "True" : "False"}&face_recognition.model_size=${enrichmentsSettings.face.model_size}&lpr.enabled=${enrichmentsSettings.lpr.enabled ? "True" : "False"}&classification.bird.enabled=${enrichmentsSettings.bird.enabled ? "True" : "False"}`,
-        { requires_restart: 0 },
-      )
+      .put("config/set", {
+        config_data: {
+          semantic_search: enrichmentsSettings.search,
+          face_recognition: {
+            enabled: enrichmentsSettings.face.enabled,
+            model_size: enrichmentsSettings.face.model_size,
+            hailo:
+              enrichmentsSettings.face.model_size === "hailo"
+                ? (enrichmentsSettings.face.hailo ?? DEFAULT_FACE_MODELS)
+                : null,
+          },
+          lpr: enrichmentsSettings.lpr,
+          classification: { bird: enrichmentsSettings.bird },
+        },
+        requires_restart:
+          JSON.stringify(enrichmentsSettings.face) !==
+            JSON.stringify(origSearchSettings.face) ||
+          JSON.stringify(enrichmentsSettings.bird) !==
+            JSON.stringify(origSearchSettings.bird)
+            ? 1
+            : 0,
+      })
       .then((res) => {
         if (res.status === 200) {
           toast.success(t("enrichments.toast.success"), {
@@ -173,7 +210,7 @@ export default function EnrichmentsSettingsView({
         );
         setIsLoading(false);
       });
-  }, [enrichmentsSettings, t, addMessage, updateConfig]);
+  }, [enrichmentsSettings, origSearchSettings, t, addMessage, updateConfig]);
 
   const onCancel = useCallback(() => {
     setEnrichmentsSettings(origSearchSettings);
@@ -460,34 +497,41 @@ export default function EnrichmentsSettingsView({
               onValueChange={(value) =>
                 handleEnrichmentsConfigChange({
                   face: {
-                    model_size: value as SearchModelSize,
+                    model_size: value as FaceModelSize,
+                    hailo:
+                      value === "hailo"
+                        ? (enrichmentsSettings.face.hailo ??
+                          DEFAULT_FACE_MODELS)
+                        : null,
                   },
                 })
               }
             >
               <SelectTrigger className="w-20">
-                {t(
-                  `enrichments.faceRecognition.modelSize.${enrichmentsSettings.face.model_size}.title`,
-                )}
+                {t(`modelSize.${enrichmentsSettings.face.model_size}`)}
               </SelectTrigger>
               <SelectContent>
                 <SelectGroup>
-                  {["small", "large"].map((size) => (
+                  {["small", "large", "hailo"].map((size) => (
                     <SelectItem
                       key={size}
                       className="cursor-pointer"
                       value={size}
                     >
-                      {t(
-                        "enrichments.faceRecognition.modelSize." +
-                          size +
-                          ".title",
-                      )}
+                      {t("modelSize." + size)}
                     </SelectItem>
                   ))}
                 </SelectGroup>
               </SelectContent>
             </Select>
+            {enrichmentsSettings.face.model_size === "hailo" && (
+              <HailoFacePaths
+                value={enrichmentsSettings.face.hailo ?? DEFAULT_FACE_MODELS}
+                onChange={(hailo) =>
+                  handleEnrichmentsConfigChange({ face: { hailo } })
+                }
+              />
+            )}
           </div>
 
           <Separator className="my-2 flex bg-secondary" />
@@ -578,6 +622,13 @@ export default function EnrichmentsSettingsView({
                 </Label>
               </div>
             </div>
+            <HailoBirdOptions
+              enabled={enrichmentsSettings.bird.enabled === true}
+              value={enrichmentsSettings.bird.hailo ?? null}
+              onChange={(hailo) =>
+                handleEnrichmentsConfigChange({ bird: { hailo } })
+              }
+            />
           </div>
 
           <Separator className="my-2 flex bg-secondary" />

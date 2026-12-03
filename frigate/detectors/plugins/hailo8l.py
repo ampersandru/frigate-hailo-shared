@@ -85,14 +85,15 @@ class HailoAsyncInference:
         input_type: str | None = None,
         output_type: dict[str, str] | None = None,
         send_original_frame: bool = False,
+        multi_process_service: bool = False,
     ) -> None:
         # when importing hailo it activates the driver
         # which leaves processes running even though it may not be used.
         try:
+            import hailo_platform as hailo_api
             from hailo_platform import (
                 HEF,
                 FormatType,
-                HailoSchedulingAlgorithm,
                 VDevice,
             )
         except ModuleNotFoundError:
@@ -101,8 +102,9 @@ class HailoAsyncInference:
         self.input_store = input_store
         self.output_store = output_store
 
-        params = VDevice.create_params()
-        params.scheduling_algorithm = HailoSchedulingAlgorithm.ROUND_ROBIN
+        from frigate.util.hailo_mps import vdevice_params
+
+        params = vdevice_params(hailo_api, multi_process_service)
 
         self.hef = HEF(hef_path)
         self.target = VDevice(params)
@@ -196,7 +198,7 @@ class HailoAsyncInference:
                 )
 
             if job is not None:
-                job.wait(100)
+                job.wait(10000)
 
 
 # ----------------- HailoDetector Class ----------------- #
@@ -205,7 +207,15 @@ class HailoDetector(DetectionApi):
 
     def __init__(self, detector_config: "HailoDetectorConfig"):
         global ARCH
-        ARCH = detect_hailo_arch()
+        # Do not open a direct control probe while the service owns inference.
+        if detector_config.multi_process_service:
+            if not detector_config.model.path:
+                raise ValueError(
+                    "Hailo MPS requires an explicit model.path or Frigate+ model"
+                )
+            ARCH = None
+        else:
+            ARCH = detect_hailo_arch()
         self.cache_dir = MODEL_CACHE_DIR
         self.device_type = detector_config.device
         self.model_height = (
@@ -253,6 +263,7 @@ class HailoDetector(DetectionApi):
                 self.input_store,
                 self.response_store,
                 self.batch_size,
+                multi_process_service=detector_config.multi_process_service,
             )
             self.input_shape = self.inference_engine.get_input_shape()
             logger.debug(f"[INIT] Model input shape: {self.input_shape}")
@@ -393,14 +404,18 @@ class HailoDetector(DetectionApi):
     def close(self):
         """Properly shuts down the inference engine and releases the VDevice."""
         logger.debug("[CLOSE] Closing HailoDetector")
-        try:
-            if hasattr(self, "inference_engine"):
-                if hasattr(self.inference_engine, "target"):
-                    self.inference_engine.target.release()
-                logger.debug("Hailo VDevice released successfully")
-        except Exception as e:
-            logger.error(f"Failed to close Hailo device: {e}")
-            raise
+        if not hasattr(self, "inference_engine") or getattr(self, "_closed", False):
+            return
+        self._closed = True
+        if hasattr(self, "inference_thread") and self.inference_thread.is_alive():
+            self.input_store.input_queue.put(None)
+            self.inference_thread.join(timeout=15)
+            if self.inference_thread.is_alive():
+                logger.error(
+                    "Hailo inference did not stop; preserving live buffers until process exit"
+                )
+                return
+        self.inference_engine.target.release()
 
     def __del__(self):
         """Destructor to ensure cleanup when the object is deleted."""
@@ -416,6 +431,11 @@ class HailoDetectorConfig(BaseDetectorConfig):
     )
 
     type: Literal[DETECTOR_KEY]
+    multi_process_service: bool = Field(
+        default=False,
+        title="Use HailoRT sharing service",
+        description="Share the accelerator with other processes through HailoRT MPS. Automatically enabled when Hailo face or bird models are enabled. Requires a service-enabled runtime and a Frigate restart.",
+    )
     device: str = Field(
         default="PCIe",
         title="Device Type",

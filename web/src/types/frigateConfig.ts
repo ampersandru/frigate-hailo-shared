@@ -20,8 +20,9 @@ export interface BirdseyeConfig {
 }
 
 export interface FaceRecognitionConfig {
+  hailo?: HailoFaceConfig | null;
   enabled: boolean;
-  model_size: SearchModelSize;
+  model_size: FaceModelSize;
   unknown_score: number;
   detection_threshold: number;
   recognition_threshold: number;
@@ -29,6 +30,16 @@ export interface FaceRecognitionConfig {
 
 export type SearchModel = "jinav1" | "jinav2";
 export type SearchModelSize = "small" | "large";
+export type FaceModelSize = SearchModelSize | "hailo";
+export type HailoFaceConfig = {
+  detection_model: string;
+  recognition_model: string;
+};
+export type HailoBirdConfig = {
+  model: string;
+  labelmap: string;
+  output_kind: "logits" | "probabilities";
+};
 
 export interface CameraConfig {
   friendly_name: string;
@@ -429,6 +440,8 @@ export interface FrigateConfig {
     bird: {
       enabled: boolean;
       threshold: number;
+      hailo?: HailoBirdConfig | null;
+      background_index?: number | null;
     };
     custom: {
       [modelKey: string]: CustomClassificationModelConfig;

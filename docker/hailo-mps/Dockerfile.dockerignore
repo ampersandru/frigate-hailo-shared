@@ -1,0 +1,11 @@
+.git
+**/node_modules
+**/__pycache__
+**/.venv
+web/dist
+*.hef
+*.har
+*.onnx
+*.tflite
+*.zip
+*.tar.gz

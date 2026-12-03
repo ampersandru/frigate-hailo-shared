@@ -7,7 +7,7 @@ import logging
 import os
 import shutil
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any, cast
 
 import cv2
 import numpy as np
@@ -35,6 +35,9 @@ from .api import RealTimeProcessorApi
 
 logger = logging.getLogger(__name__)
 
+if TYPE_CHECKING:
+    from frigate.data_processing.common.face.hailo import HailoFaceRecognizer
+
 
 MAX_DETECTION_HEIGHT = 1080
 MAX_FACES_ATTEMPTS_AFTER_REC = 6
@@ -60,6 +63,16 @@ class FaceRealTimeProcessor(RealTimeProcessorApi):
         self.recognizer: FaceRecognizer
         self.faces_per_second = EventsPerSecond()
         self.inference_speed = InferenceSpeed(self.metrics.face_rec_speed)
+
+        self.hailo_aligned: np.ndarray | None = None
+        if self.face_config.hailo is not None:
+            from frigate.data_processing.common.face.hailo import HailoFaceRecognizer
+
+            self.recognizer = HailoFaceRecognizer(self.config)
+            self.requires_face_detection = True
+            self.faces_per_second.start()
+            self.recognizer.build()
+            return
 
         GITHUB_ENDPOINT = os.environ.get("GITHUB_ENDPOINT", "https://github.com")
 
@@ -103,6 +116,18 @@ class FaceRealTimeProcessor(RealTimeProcessorApi):
         if topic != self.CONFIG_UPDATE_TOPIC:
             return
 
+        if (
+            payload.hailo != self.face_config.hailo
+            or payload.model_size != self.face_config.model_size
+        ):
+            logger.warning("Changing the Hailo face backend requires a Frigate restart")
+            payload = payload.model_copy(
+                update={
+                    "hailo": self.face_config.hailo,
+                    "model_size": self.face_config.model_size,
+                }
+            )
+
         previous_min_area = self.config.face_recognition.min_area
         self.config.face_recognition = payload
         self.face_config = payload
@@ -137,6 +162,18 @@ class FaceRealTimeProcessor(RealTimeProcessorApi):
         self, input: np.ndarray, threshold: float
     ) -> tuple[int, int, int, int] | None:
         """Detect faces in input image."""
+        self.hailo_aligned = None
+        if self.face_config.hailo is not None:
+            recognizer = cast("HailoFaceRecognizer", self.recognizer)
+            try:
+                detected = recognizer.detect(input, threshold)
+            except (OSError, RuntimeError, ValueError):
+                logger.exception("Hailo MPS face detection unavailable")
+                return None
+            if detected is None:
+                return None
+            box, self.hailo_aligned = detected
+            return box
         if not self.face_detector:
             return None
 
@@ -173,6 +210,19 @@ class FaceRealTimeProcessor(RealTimeProcessorApi):
                 face = bbox
 
         return face
+
+    def _classify_face(self, image: np.ndarray) -> tuple[str, float] | None:
+        """Reuse live SCRFD landmarks instead of detecting a tight crop again."""
+        aligned = self.hailo_aligned
+        self.hailo_aligned = None
+        if self.face_config.hailo is None or aligned is None:
+            return self.recognizer.classify(image)
+        recognizer = cast("HailoFaceRecognizer", self.recognizer)
+        try:
+            return recognizer.classify_aligned(aligned, image)
+        except (OSError, RuntimeError, ValueError):
+            logger.exception("Hailo MPS face embedding unavailable")
+            return None
 
     def __update_metrics(self, duration: float) -> None:
         self.faces_per_second.update()
@@ -238,6 +288,7 @@ class FaceRealTimeProcessor(RealTimeProcessorApi):
 
             if not face_box:
                 logger.debug("Detected no faces for person object.")
+                self.__update_metrics(datetime.datetime.now().timestamp() - start)
                 return
 
             face_frame = person[
@@ -250,6 +301,7 @@ class FaceRealTimeProcessor(RealTimeProcessorApi):
                 logger.debug(
                     f"Detected face that is smaller than the min_area {face} < {self.config.cameras[camera].face_recognition.min_area}"
                 )
+                self.__update_metrics(datetime.datetime.now().timestamp() - start)
                 return
 
         else:
@@ -291,9 +343,10 @@ class FaceRealTimeProcessor(RealTimeProcessorApi):
 
         if face_frame.size == 0:
             logger.debug(f"Empty face crop for {id}")
+            self.__update_metrics(datetime.datetime.now().timestamp() - start)
             return
 
-        res = self.recognizer.classify(face_frame)
+        res = self._classify_face(face_frame)
 
         if not res:
             logger.debug(f"Face recognizer returned no result for {id}")
@@ -370,7 +423,7 @@ class FaceRealTimeProcessor(RealTimeProcessorApi):
                 return {"message": "No face was detected.", "success": False}
 
             face = img[face_box[1] : face_box[3], face_box[0] : face_box[2]]
-            res = self.recognizer.classify(face)
+            res = self._classify_face(face)
 
             if not res:
                 return {"success": False, "message": "No face was recognized."}
@@ -577,3 +630,8 @@ class FaceRealTimeProcessor(RealTimeProcessorApi):
             # delete oldest face image if maximum is reached
             if len(files) > self.config.face_recognition.save_attempts:
                 Path(os.path.join(folder, files[-1])).unlink(missing_ok=True)
+
+    def shutdown(self) -> None:
+        """Release Hailo clients only after background gallery work stops."""
+        if self.face_config.model_size == "hailo":
+            self.recognizer.close()

@@ -1,17 +1,18 @@
 from enum import Enum
+from typing import Literal
 
-from pydantic import ConfigDict, Field, field_validator
+from pydantic import ConfigDict, Field, field_validator, model_validator
 
 from .base import FrigateBaseModel
 
 __all__ = [
+    "CameraAudioTranscriptionConfig",
     "CameraFaceRecognitionConfig",
     "CameraLicensePlateRecognitionConfig",
-    "CameraAudioTranscriptionConfig",
-    "FaceRecognitionConfig",
-    "SemanticSearchConfig",
     "CameraSemanticSearchConfig",
+    "FaceRecognitionConfig",
     "LicensePlateRecognitionConfig",
+    "SemanticSearchConfig",
 ]
 
 
@@ -28,6 +29,47 @@ class EnrichmentsDeviceEnum(str, Enum):
 class ModelSizeEnum(str, Enum):
     small = "small"
     large = "large"
+
+
+class FaceModelSizeEnum(str, Enum):
+    small = "small"
+    large = "large"
+    hailo = "hailo"
+
+
+class HailoFaceConfig(FrigateBaseModel):
+    detection_model: str = Field(
+        default="/config/model_cache/hailo/scrfd_2.5g-v2.15.hef",
+        min_length=1,
+        title="Face detector HEF",
+        description="Local SCRFD 2.5G HEF path. Requires the HailoRT multi-process service and a restart.",
+    )
+    recognition_model: str = Field(
+        default="/config/model_cache/hailo/arcface-dfc331.hef",
+        min_length=1,
+        title="Face encoder HEF",
+        description="Local 112x112, 512-element face encoder HEF. Normalization must be compiled into the model.",
+    )
+
+
+class HailoBirdConfig(FrigateBaseModel):
+    model: str = Field(
+        default="/config/model_cache/hailo/bird_species.hef",
+        min_length=1,
+        title="Bird classifier HEF",
+        description="Local 224x224 RGB uint8 bird HEF. Requires the HailoRT multi-process service and a restart.",
+    )
+    labelmap: str = Field(
+        default="/config/model_cache/bird/birdmap.txt",
+        min_length=1,
+        title="Species labels",
+        description="One label per line in the HEF output order. Labels are not downloaded automatically for a custom HEF.",
+    )
+    output_kind: Literal["logits", "probabilities"] = Field(
+        default="logits",
+        title="Classifier output",
+        description="Choose the actual HEF output semantics. Softmax is applied only to logits.",
+    )
 
 
 class TriggerType(str, Enum):
@@ -75,6 +117,17 @@ class AudioTranscriptionConfig(FrigateBaseModel):
 
 
 class BirdClassificationConfig(FrigateBaseModel):
+    hailo: HailoBirdConfig | None = Field(
+        default=None,
+        title="Hailo model settings",
+        description="Optional direct HailoRT MPS bird classifier. Omit to use the native model.",
+    )
+    background_index: int | None = Field(
+        default=964,
+        ge=0,
+        title="Background class index",
+        description="Ignore this class as background. Use null for a model without background.",
+    )
     enabled: bool = Field(
         default=False,
         title="Bird classification",
@@ -252,15 +305,20 @@ class CameraSemanticSearchConfig(FrigateBaseModel):
 
 
 class FaceRecognitionConfig(FrigateBaseModel):
+    hailo: HailoFaceConfig | None = Field(
+        default=None,
+        title="Hailo model settings",
+        description="Advanced model paths for the Hailo face backend. Device sharing uses HailoRT MPS, with no custom worker.",
+    )
     enabled: bool = Field(
         default=False,
         title="Enable face recognition",
         description="Enable or disable face recognition for all cameras; can be overridden per-camera.",
     )
-    model_size: ModelSizeEnum = Field(
-        default=ModelSizeEnum.small,
+    model_size: FaceModelSizeEnum = Field(
+        default=FaceModelSizeEnum.small,
         title="Model size",
-        description="Model size to use for face embeddings (small/large); larger may require GPU.",
+        description="Choose small or large for native recognition, or hailo for SCRFD and face encoding through HailoRT MPS.",
     )
     unknown_score: float = Field(
         title="Unknown score threshold",
@@ -311,6 +369,16 @@ class FaceRecognitionConfig(FrigateBaseModel):
         title="Device",
         description="This is an override, to target a specific device. See https://onnxruntime.ai/docs/execution-providers/ for more information",
     )
+
+    @model_validator(mode="after")
+    def select_backend(self):
+        """Show Hailo paths only for the explicitly selected backend."""
+        if self.model_size == FaceModelSizeEnum.hailo:
+            if self.hailo is None:
+                self.hailo = HailoFaceConfig()
+        elif self.hailo is not None:
+            raise ValueError("Hailo face settings require model_size: hailo")
+        return self
 
 
 class CameraFaceRecognitionConfig(FrigateBaseModel):

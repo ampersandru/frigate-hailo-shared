@@ -52,7 +52,7 @@ const faceRecognition: SectionConfigOverrides = {
       "blur_confidence_filter",
       "device",
     ],
-    restartRequired: ["enabled", "model_size", "device"],
+    restartRequired: ["enabled", "model_size", "device", "hailo"],
     fieldMessages: [
       {
         key: "model-size-large",
@@ -64,6 +64,7 @@ const faceRecognition: SectionConfigOverrides = {
       },
     ],
     uiSchema: {
+      "ui:field": "HailoFaceField",
       model_size: {
         "ui:options": { size: "xs", enumI18nPrefix: "modelSize" },
       },

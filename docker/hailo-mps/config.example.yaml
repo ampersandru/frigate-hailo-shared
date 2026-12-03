@@ -1,0 +1,35 @@
+mqtt:
+  enabled: false
+
+detectors:
+  hailo:
+    type: hailo8l
+    multi_process_service: true
+
+model:
+  path: /config/model_cache/hailo/yolov9m-dfc331.hef
+  width: 320
+  height: 320
+  input_tensor: nhwc
+  input_pixel_format: rgb
+  model_type: yolo-generic
+
+face_recognition:
+  enabled: false
+  model_size: hailo
+  hailo:
+    detection_model: /config/model_cache/hailo/scrfd_2.5g-v2.15.hef
+    recognition_model: /config/model_cache/hailo/arcface-dfc331.hef
+
+classification:
+  bird:
+    enabled: false
+    threshold: 0.9
+    background_index: 964
+    hailo:
+      model: /config/model_cache/hailo/bird_species.hef
+      labelmap: /config/model_cache/bird/birdmap.txt
+      output_kind: logits
+
+# Add a test camera using the upstream cameras/ffmpeg configuration.
+cameras: {}

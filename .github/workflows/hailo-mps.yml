@@ -1,0 +1,37 @@
+name: Hailo MPS image validation
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - name: Build service-enabled image and run Linux software checks
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: docker/hailo-mps/Dockerfile
+          tags: frigate-hailo-mps:ci
+          load: true
+          push: false
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      - name: Export generated configuration translations
+        run: |
+          mkdir -p generated-config-translations
+          container=$(docker create frigate-hailo-mps:ci)
+          docker cp "$container:/opt/frigate/web/locales/en/config/." generated-config-translations/
+          docker rm "$container"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: hailo-mps-config-translations
+          path: generated-config-translations/
+
+# This workflow does not have a Hailo device and cannot validate hardware MPS.

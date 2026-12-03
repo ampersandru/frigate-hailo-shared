@@ -1,0 +1,6 @@
+#!/command/with-contenv sh
+set -eu
+if [ "${HAILO_MPS_EXTERNAL:-0}" = "1" ]; then
+    exec sleep infinity
+fi
+exec /opt/hailort-mps/bin/hailort_service standalone

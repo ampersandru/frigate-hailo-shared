@@ -730,6 +730,19 @@ class FrigateConfig(FrigateBaseModel):
             )
             detector_config: BaseDetectorConfig = adapter.validate_python(model_dict)
 
+            # Enrichment clients and the object detector must share the vendor service.
+            if detector_config.type == "hailo8l" and (
+                (
+                    self.face_recognition.enabled
+                    and self.face_recognition.model_size == "hailo"
+                )
+                or (
+                    self.classification.bird.enabled
+                    and self.classification.bird.hailo is not None
+                )
+            ):
+                detector_config.multi_process_service = True
+
             # users should not set model themselves
             if detector_config.model:
                 logger.warning(

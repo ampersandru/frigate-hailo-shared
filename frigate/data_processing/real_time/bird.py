@@ -2,7 +2,7 @@
 
 import logging
 import os
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import cv2
 import numpy as np
@@ -26,6 +26,9 @@ except ModuleNotFoundError:
 
 logger = logging.getLogger(__name__)
 
+if TYPE_CHECKING:
+    from frigate.util.hailo_models import HailoBirdInterpreter
+
 
 class BirdRealTimeProcessor(RealTimeProcessorApi):
     def __init__(
@@ -35,12 +38,25 @@ class BirdRealTimeProcessor(RealTimeProcessorApi):
         metrics: DataProcessorMetrics,
     ):
         super().__init__(config, metrics)
-        self.interpreter: Interpreter | None = None
+        self.interpreter: "Interpreter | HailoBirdInterpreter | None" = None
         self.sub_label_publisher = sub_label_publisher
         self.tensor_input_details: list[dict[str, Any]] | None = None
         self.tensor_output_details: list[dict[str, Any]] | None = None
         self.detected_birds: dict[str, float] = {}
         self.labelmap: dict[int, str] = {}
+
+        if config.classification.bird.hailo is not None:
+            from frigate.util.hailo_models import HailoBirdInterpreter
+
+            self.interpreter = HailoBirdInterpreter(config.classification.bird.hailo)
+            self.tensor_input_details = self.interpreter.get_input_details()
+            self.tensor_output_details = self.interpreter.get_output_details()
+            self.labelmap = dict(enumerate(self.interpreter.labels))
+            background = config.classification.bird.background_index
+            if background is not None and background >= len(self.labelmap):
+                self.interpreter.close()
+                raise ValueError("Bird background index is outside the HEF label map")
+            return
 
         GITHUB_RAW_ENDPOINT = os.environ.get(
             "GITHUB_RAW_ENDPOINT", "https://raw.githubusercontent.com"
@@ -151,7 +167,7 @@ class BirdRealTimeProcessor(RealTimeProcessorApi):
         probs = res / res.sum(axis=0)
         best_id = int(np.argmax(probs))
 
-        if best_id == 964:
+        if best_id == self.config.classification.bird.background_index:
             logger.debug("No bird classification was detected.")
             return
 
@@ -180,6 +196,10 @@ class BirdRealTimeProcessor(RealTimeProcessorApi):
         if topic != self.CONFIG_UPDATE_TOPIC:
             return
 
+        if payload.bird.hailo != self.config.classification.bird.hailo:
+            logger.warning("Changing the Hailo bird backend requires a Frigate restart")
+            payload = payload.model_copy(deep=True)
+            payload.bird.hailo = self.config.classification.bird.hailo
         self.config.classification = payload
         logger.debug("Bird classification config updated dynamically")
 
@@ -191,3 +211,11 @@ class BirdRealTimeProcessor(RealTimeProcessorApi):
     def expire_object(self, object_id: str, camera: str) -> None:
         if object_id in self.detected_birds:
             self.detected_birds.pop(object_id)
+
+    def shutdown(self) -> None:
+        """Release a Hailo classifier without shutting down the shared service."""
+        if (
+            self.config.classification.bird.hailo is not None
+            and self.interpreter is not None
+        ):
+            self.interpreter.close()

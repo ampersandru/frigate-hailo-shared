@@ -1,3 +1,5 @@
+> **Experimental Hailo MPS branch:** Native HailoRT service clients for object detection, face recognition, and bird classification. Based on Frigate 0.18.3. See [setup and validation](docs/hailo-mps.md). Hardware validation is still required; this branch is not a production release.
+
 <p align="center">
   <img align="center" alt="logo" src="docs/static/img/branding/frigate.png">
 </p>

@@ -11,6 +11,7 @@ const detectors: SectionConfigOverrides = {
   base: {
     sectionDocs: "/configuration/object_detectors",
     fieldOrder: [],
+    restartRequired: ["*"],
     advancedFields: [],
     hiddenFields: detectorHiddenFields,
     uiSchema: {

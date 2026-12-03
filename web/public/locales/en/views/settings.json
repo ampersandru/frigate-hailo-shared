@@ -1906,7 +1906,8 @@
   },
   "modelSize": {
     "small": "Small",
-    "large": "Large"
+    "large": "Large",
+    "hailo": "Hailo"
   },
   "configMessages": {
     "review": {
@@ -1975,5 +1976,17 @@
     "onvif": {
       "autotrackingNoZones": "Autotracking requires at least one zone. Define a zone for this camera in Masks / Zones, then set it as a required zone below."
     }
+  },
+  "hailoMps": {
+    "serviceHelp": "Uses the shared HailoRT service. Hailo object detectors automatically use the service when these models are enabled. Model changes require a Frigate restart.",
+    "advancedModels": "Advanced model paths",
+    "faceDetector": "Face detector HEF",
+    "faceEncoder": "Face encoder HEF",
+    "useForBird": "Use Hailo for bird classification",
+    "birdModel": "Bird classifier HEF",
+    "labels": "Species label file",
+    "output": "Classifier output",
+    "logits": "Logits (apply softmax)",
+    "probabilities": "Probabilities (already normalized)"
   }
 }
