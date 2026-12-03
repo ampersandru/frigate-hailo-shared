@@ -37,6 +37,7 @@ services:
       - /dev/dri:/dev/dri
     environment:
       HAILORT_SERVICE_ADDRESS: ${HAILORT_CLIENT_ADDRESS:-hailort-service:50051}
+      PLUS_API_KEY: ${PLUS_API_KEY:-}
     volumes:
       - ${FRIGATE_CONFIG_DIR:?Set FRIGATE_CONFIG_DIR to the prepared config copy}:/config
       - ${FRIGATE_DB_DIR:?Set FRIGATE_DB_DIR to the prepared database copy}:/db-shared

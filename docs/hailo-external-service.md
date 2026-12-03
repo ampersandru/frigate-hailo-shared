@@ -52,6 +52,14 @@ This image does not install that whole suite: it uses a
 through the lower-level InferModel API. Whether the downloaded HEFs load and
 transcribe correctly on 4.21 is an explicit preflight/hardware gate, not assumed.
 
+On December 3, 2026, HTTP range requests for the first 64 KiB of each pinned
+metadata URL's Hailo-8 asset found the version string `3.31.0` in all four files:
+Tiny encoder (22,070,491 bytes), Tiny decoder (38,098,706 bytes), Base encoder
+(46,075,038 bytes) and Base decoder (69,053,156 bytes). This header-only
+observation is consistent with the DFC 3.31 generation used with 4.21; it is not
+a full HEF parser result, checksum verification or hardware test. It supplies
+no evidence that these assets require 4.24 specifically.
+
 ## Endpoint setting
 
 In Frigate's settings, **Networking > External HailoRT service address** accepts
@@ -128,6 +136,9 @@ starting this service. Use copied config/database data with a consistent final
 database copy while Frigate is stopped; preserve existing ports/media and do
 not start old/new stacks against the same database simultaneously. Adapt the
 Compose file to the existing stack/network/mounts instead of losing them.
+Preserve existing environment/secrets too. For Frigate+ keep the existing
+`PLUS_API_KEY` in the local `.env` or the stack's existing secret mechanism;
+do not replace the `plus://` object model with a different HEF for this test.
 The host driver/firmware are not installed or changed by these builds.
 
 ## Prepare Whisper without accessing the accelerator
