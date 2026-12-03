@@ -84,6 +84,16 @@ class MPSModel:
         import hailo_platform as api
 
         self.api = api
+        # 4.21's invalid-status wrapper is not a HailoRTException and is not
+        # exported at the package root. Include it at the native boundary.
+        invalid_status = getattr(api, "HailoStatusInvalidValueException", None)
+        if invalid_status is None:
+            from hailo_platform.pyhailort.pyhailort import (
+                HailoStatusInvalidValueException,
+            )
+
+            invalid_status = HailoStatusInvalidValueException
+        self.sdk_errors = (api.HailoRTException, invalid_status)
         self.shape = shape
         self.kind = kind
         self.classes = classes
@@ -95,7 +105,7 @@ class MPSModel:
         self.diagnostics = ModelDiagnostics(kind, self.path)
         try:
             self._open()
-        except api.HailoRTException as error:
+        except self.sdk_errors as error:
             raise RuntimeError(
                 "Cannot connect to HailoRT MPS; install the matching service-enabled runtime and start hailort_service"
             ) from error
@@ -155,24 +165,29 @@ class MPSModel:
                 self.retry_at = time.monotonic() + 5
                 try:
                     self._open()
-                except self.api.HailoRTException as error:
+                except self.sdk_errors as error:
                     raise RuntimeError("Cannot reconnect to HailoRT MPS") from error
             # Keep the copied input and all output buffers alive through completion.
             pixels = np.array(image, copy=True, order="C")
-            self.bindings.input().set_buffer(pixels)
             try:
+                self.bindings.input().set_buffer(pixels)
                 self.configured.run([self.bindings], 5000)
-            except self.api.HailoRTException as error:
+            except self.sdk_errors as error:
                 self.diagnostics.loaded = False
                 self.diagnostics.record(time.monotonic() - started, False)
                 self.retry_at = time.monotonic() + 5
                 old_stack, self.stack = self.stack, None
                 try:
                     old_stack.close()
-                except self.api.HailoRTException:
+                except self.sdk_errors:
+                    # Do not configure replacement clients after failed cleanup.
+                    # Exception normalization cannot make native teardown safe.
+                    self.closed = True
                     logger.exception("HailoRT cleanup failed after inference failure")
                 raise RuntimeError(
-                    "HailoRT MPS inference failed; the next request will reconnect"
+                    "HailoRT MPS inference failed; restart required after cleanup failure"
+                    if self.closed
+                    else "HailoRT MPS inference failed; the next request will reconnect"
                 ) from error
             try:
                 result = {
@@ -184,7 +199,10 @@ class MPSModel:
                     for name, value in result.items()
                 ):
                     raise ValueError("Invalid Hailo MPS output")
-            except (ValueError, TypeError, self.api.HailoRTException):
+            except self.sdk_errors as error:
+                self.diagnostics.record(time.monotonic() - started, False)
+                raise RuntimeError("Cannot read HailoRT MPS output") from error
+            except (ValueError, TypeError):
                 self.diagnostics.record(time.monotonic() - started, False)
                 raise
             self.diagnostics.record(time.monotonic() - started, True)
@@ -199,4 +217,9 @@ class MPSModel:
             self.diagnostics.close()
             stack, self.stack = self.stack, None
             if stack is not None:
-                stack.close()
+                try:
+                    stack.close()
+                except self.sdk_errors as error:
+                    raise RuntimeError(
+                        "Cannot cleanly close HailoRT MPS model"
+                    ) from error

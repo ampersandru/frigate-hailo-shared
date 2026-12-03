@@ -28,6 +28,9 @@ class FakeSDK:
     FormatType = types.SimpleNamespace(UINT8="uint8", FLOAT32="float32")
     HailoRTException = RuntimeError
 
+    class HailoStatusInvalidValueException(Exception):
+        pass
+
     def __init__(self):
         self.events = []
         self.parameters = []
@@ -35,6 +38,8 @@ class FakeSDK:
         self.submissions = 0
         self.fail = False
         self.nan = False
+        self.close_error = None
+        self.output_error = None
         self.shape = (112, 112, 3)
         self.output_shapes = {"embedding": (1, 1, 512)}
         sdk = self
@@ -88,6 +93,8 @@ class FakeSDK:
 
             def __exit__(self, *args):
                 sdk.events.append("configured-close")
+                if sdk.close_error:
+                    raise sdk.close_error
 
             def create_bindings(self, output_buffers):
                 self.buffers = output_buffers
@@ -97,9 +104,14 @@ class FakeSDK:
                         set_buffer=lambda value: setattr(self, "input_buffer", value)
                     ),
                     output=lambda name: types.SimpleNamespace(
-                        get_buffer=lambda: self.buffers[name]
+                        get_buffer=lambda: self.get_output(name)
                     ),
                 )
+
+            def get_output(self, name):
+                if sdk.output_error:
+                    raise sdk.output_error
+                return self.buffers[name]
 
             def run(self, bindings, timeout):
                 sdk.submissions += 1
@@ -202,6 +214,47 @@ class TestHailoMPS(unittest.TestCase):
         self.sdk.nan = False
         model.run(np.zeros(self.sdk.shape, np.uint8))
         self.assertEqual(self.sdk.configurations, 1)
+        model.close()
+
+    def test_invalid_status_during_timeout_cleanup_preserves_original_failure(self):
+        model = self.model()
+        self.sdk.fail = True
+        self.sdk.close_error = self.sdk.HailoStatusInvalidValueException(
+            "invalid release status"
+        )
+        with (
+            self.assertLogs("frigate.util.hailo_mps", level="ERROR"),
+            self.assertRaisesRegex(RuntimeError, "restart required") as caught,
+        ):
+            model.run(np.zeros(self.sdk.shape, np.uint8))
+        self.assertIn("service disconnected", str(caught.exception.__cause__))
+        self.assertTrue(model.closed)
+        with self.assertRaisesRegex(RuntimeError, "closed"):
+            model.run(np.zeros(self.sdk.shape, np.uint8))
+        self.assertEqual(self.sdk.configurations, 1)
+        self.assertEqual(self.sdk.submissions, 1)
+        model.close()
+
+    def test_invalid_status_during_explicit_close_is_normalized_once(self):
+        model = self.model()
+        self.sdk.close_error = self.sdk.HailoStatusInvalidValueException(
+            "invalid release status"
+        )
+        with self.assertRaisesRegex(RuntimeError, "cleanly close") as caught:
+            model.close()
+        self.assertIsInstance(
+            caught.exception.__cause__, self.sdk.HailoStatusInvalidValueException
+        )
+        model.close()
+        self.assertEqual(self.sdk.events.count("device-close"), 1)
+
+    def test_invalid_status_reading_output_is_normalized(self):
+        model = self.model()
+        self.sdk.output_error = self.sdk.HailoStatusInvalidValueException(
+            "invalid output status"
+        )
+        with self.assertRaisesRegex(RuntimeError, "read HailoRT MPS output"):
+            model.run(np.zeros(self.sdk.shape, np.uint8))
         model.close()
 
     def test_inherited_native_handles_are_not_used_or_released(self):
