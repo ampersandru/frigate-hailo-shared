@@ -55,6 +55,18 @@ The object detector's separate rolling `inference_speed` reading was **25.4 ms**
 
 **Timing limits:** model-call durations include host/service/scheduler wait and output handling, not pure NPU compute. Face-stage samples can come from different attempts and must not be summed into one event's latency. These measurements do not establish enrichment-queue delay, first-person-detection-to-visible-name latency, long-term stability, restart recovery or a speedup over the former worker. Earlier single-process shared-worker benchmarks are intentionally not presented as MPS results.
 
+## Building face and bird HEFs
+
+See the [face and bird model build guide](https://github.com/ampersandru/frigate-hailo-shared/blob/fb6ac9530eb4ea5a6667ae661eee1ff8cb3cfbf1/docs/building-hailo-models.md), including SDK prerequisites, calibration, compilation and validation:
+
+- [SCRFD face detector](https://github.com/ampersandru/frigate-hailo-shared/blob/fb6ac9530eb4ea5a6667ae661eee1ff8cb3cfbf1/docs/building-hailo-models.md#3-scrfd-face-detector)
+- [ArcFace face encoder and MobileFaceNet alternative](https://github.com/ampersandru/frigate-hailo-shared/blob/fb6ac9530eb4ea5a6667ae661eee1ff8cb3cfbf1/docs/building-hailo-models.md#4-face-embedding-provenance-correction-and-supported-route)
+- [Bird classifier build requirements and conversion limits](https://github.com/ampersandru/frigate-hailo-shared/blob/fb6ac9530eb4ea5a6667ae661eee1ff8cb3cfbf1/docs/building-hailo-models.md#5-bird-species-supported-build-boundary)
+
+That guide and its compiler helpers are pinned to the earlier `hailo-shared` source revision. Use a **separate checkout of that revision for model building**, following sections 1 through 6. For the resulting HEFs, use [this branch's native MPS configuration and model contracts](docs/hailo-mps.md#bring-compatible-models); do not apply the older guide's worker/manifest deployment instructions in sections 7 and 8. MPS changes device sharing, not the required HEF tensor/preprocessing contracts.
+
+The bird route requires a separately verified compatible ONNX or licensed HEF; the guide does **not** provide a validated end-to-end TFLite-to-ONNX conversion. All newly built models still require numerical and real-input validation. Model weights are not included, and compiling them does not change their licensing terms.
+
 ## Build and test
 
 Follow [the MPS setup and validation guide](docs/hailo-mps.md) for the service-enabled image, compatible model contracts, configuration example and hardware acceptance checks. Keep a working image/configuration available for rollback. The host driver and firmware must match the runtime requirements; the image does not install host drivers. Model weights are not provided.
