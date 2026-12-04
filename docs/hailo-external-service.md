@@ -109,9 +109,18 @@ established. Restarting just Whisper must leave Frigate inferring.
 
 ## Build before any device outage
 
-This source has not yet been built into these three images or exercised on a
-Hailo device. Linux Docker is required; this development session has no running
-Docker engine. Build targets share stages to avoid rebuilding the compiler for
+The December 4, 2026 deployment report describes these three images running on
+a DXP2800 Hailo-8 with HailoRT 4.21.0: seven successful Tiny transcriptions while
+Frigate kept inferring, including two Whisper stop/start rounds. Object inference
+averaged 21.2 ms versus approximately 20 ms before cutover. Face/bird clients
+loaded; that report does not establish new live face or bird recognition results.
+These are operator-reported results, not independently reproduced benchmarks.
+The first deployment needed a startup-gate workaround; current source fixes s6
+environment inheritance and direct-script imports. Rebuild before removing that
+workaround. External mode also skips local PCIe temperature probes rather than
+logging missing-device errors; remote sensors remain unavailable.
+
+Linux Docker is required. Build targets share stages to avoid rebuilding the compiler for
 each image. The daemon image reuses Frigate's ABI-compatible base and contains
 unused base-image files; only the vendor daemon is launched.
 

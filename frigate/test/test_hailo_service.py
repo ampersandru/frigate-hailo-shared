@@ -1,6 +1,10 @@
 """External MPS endpoint, startup and Whisper-adapter checks without a Hailo device."""
 
+import ast
 import importlib.util
+import os
+import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -19,6 +23,61 @@ def load_script(name: str, relative: str):
 
 
 class TestHailoService(unittest.TestCase):
+    def test_ready_script_imports_without_pythonpath_and_uses_tcp_address(self):
+        root = Path(__file__).resolve().parents[2]
+        script = root / "docker/hailo-mps/wait_service.py"
+        probe = (
+            "import runpy; from unittest.mock import patch; "
+            "from pathlib import Path; "
+            "p = patch('socket.create_connection'); c = p.start(); "
+            f"runpy.run_path({str(script)!r}, run_name='__main__'); "
+            "c.assert_called_once_with(('custom-service', 12345), timeout=1.0)"
+        )
+        with tempfile.TemporaryDirectory() as directory:
+            result = subprocess.run(
+                [sys.executable, "-I", "-c", probe],
+                cwd=directory,
+                env={
+                    **os.environ,
+                    "PYTHONPATH": "",
+                    "HAILORT_SERVICE_ADDRESS": "custom-service:12345",
+                },
+                capture_output=True,
+                check=False,
+                text=True,
+                timeout=10,
+            )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        up = (
+            root / "docker/hailo-mps/rootfs/etc/s6-overlay/s6-rc.d/hailort-ready/up"
+        ).read_text()
+        self.assertTrue(up.startswith("/command/with-contenv python3 "))
+
+    def test_remote_temperature_sampling_skips_local_device_and_clears_cache(self):
+        root = Path(__file__).resolve().parents[2]
+        tree = ast.parse((root / "frigate/util/services.py").read_text())
+        function = next(
+            node
+            for node in tree.body
+            if isinstance(node, ast.FunctionDef) and node.name == "get_hailo_temps"
+        )
+        namespace = {"os": os, "_hailo_device_details": [{"stale": True}]}
+        exec(  # noqa: S102 - isolate this repository function from optional GPU imports
+            compile(
+                ast.Module(body=[function], type_ignores=[]), "services.py", "exec"
+            ),
+            namespace,
+        )
+        with (
+            patch.dict(os.environ, {"HAILO_MPS_EXTERNAL": "1"}),
+            patch(
+                "builtins.__import__",
+                side_effect=AssertionError("must not import local device API"),
+            ),
+        ):
+            self.assertEqual(namespace["get_hailo_temps"](), {})
+        self.assertEqual(namespace["_hailo_device_details"], [])
+
     def test_address_contract(self):
         self.assertEqual(
             parse_service_address("hailort-service:50051"), ("hailort-service", 50051)

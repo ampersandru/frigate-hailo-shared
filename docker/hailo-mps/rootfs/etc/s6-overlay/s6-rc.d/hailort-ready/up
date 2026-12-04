@@ -1,1 +1,1 @@
-python3 /opt/frigate/docker/hailo-mps/wait_service.py
+/command/with-contenv python3 /opt/frigate/docker/hailo-mps/wait_service.py

@@ -1,8 +1,13 @@
-"""Wait for the vendor Unix socket before Frigate starts its Hailo clients."""
+"""Wait for the configured vendor TCP endpoint or bundled Unix socket."""
 
-import socket
-import time
 import os
+import socket
+import sys
+import time
+from pathlib import Path
+
+# This script also runs directly from s6, outside the package working directory.
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from frigate.util.hailo_service import service_reachable
 

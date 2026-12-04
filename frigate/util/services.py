@@ -917,6 +917,9 @@ def get_hailo_temps() -> dict[str, float]:
     """Get temperatures for Hailo devices."""
     global _hailo_device_details
     _hailo_device_details = []
+    # Native MPS inference is remote; Device control APIs still open local PCIe.
+    if os.environ.get("HAILO_MPS_EXTERNAL") == "1":
+        return {}
     try:
         from hailo_platform import Device
     except ModuleNotFoundError:
