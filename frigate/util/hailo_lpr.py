@@ -1,5 +1,7 @@
 """Experimental DB and PP-OCRv6 adapters for Frigate's native LPR pipeline."""
 
+import json
+import logging
 from contextlib import ExitStack
 from pathlib import Path
 
@@ -7,6 +9,43 @@ import cv2
 import numpy as np
 
 from frigate.util.hailo_mps import MPSModel
+
+logger = logging.getLogger(__name__)
+
+
+def save_text_debug(prefix: Path, image, output=None, details=None):
+    """Best-effort opt-in evidence before postprocessing can reject all boxes."""
+    try:
+        pixels, (nh, nw) = letterbox(image, 640)
+        prefix.parent.mkdir(parents=True, exist_ok=True)
+        if not cv2.imwrite(str(prefix) + "_input.png", image):
+            raise OSError("Unable to write LPR debug crop")
+        np.save(str(prefix) + "_input.npy", pixels, allow_pickle=False)
+        summary = {
+            "image_shape": list(image.shape),
+            "model_input_shape": list(pixels.shape),
+            "resized_shape": [nh, nw],
+            "padding": "top-left content, zero padding",
+            "channel_order": "BGR",
+            **(details or {}),
+        }
+        if output is not None:
+            np.save(str(prefix) + "_probability.npy", output, allow_pickle=False)
+            cv2.imwrite(
+                str(prefix) + "_probability.png",
+                (output.clip(0, 1) * 255).astype(np.uint8),
+            )
+            summary.update(
+                output_shape=list(output.shape),
+                probability_min=float(output.min()),
+                probability_max=float(output.max()),
+                probability_mean=float(output.mean()),
+            )
+        Path(str(prefix) + "_summary.json").write_text(
+            json.dumps(summary, indent=2) + "\n", encoding="utf-8"
+        )
+    except (OSError, ValueError, cv2.error):
+        logger.warning("Unable to save Hailo LPR text diagnostic", exc_info=True)
 
 
 def image_u8(image: np.ndarray) -> np.ndarray:

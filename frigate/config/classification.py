@@ -505,7 +505,7 @@ class LicensePlateRecognitionConfig(FrigateBaseModel):
     debug_save_plates: bool = Field(
         default=False,
         title="Save debug plates",
-        description="Save plate crop images for debugging LPR performance.",
+        description="Save plate crop images for debugging LPR performance. Hailo additionally saves up to 20 pre-text-detection inputs, probability maps and rejection summaries per camera per processor lifetime, including attempts with no usable text boxes.",
     )
     device: str | None = Field(
         default=None,

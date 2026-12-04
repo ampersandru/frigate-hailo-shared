@@ -69,6 +69,19 @@ Before cutover, validate the full config with the new image without exposing the
 4. Use preserved real fixtures with known strings, then actual camera traffic. Trace plate localization, text detection, rectification, CTC result and event metadata separately. A model load alone is insufficient.
 5. Measure mixed workload latency, object detections/skipped frames, temperature, errors and clean shutdown. Inspect new kernel faults. Earlier single-model LPR results are not a multi-model capacity guarantee.
 
+### When text detection runs but recognition stays at zero
+
+Enable the existing `lpr.debug_save_plates: true` during a controlled test. Hailo now saves pre-DB evidence even if no boxes survive, under `/media/frigate/clips/lpr/<camera>/<event>/`. A `<attempt>_hailo_text` prefix identifies:
+
+- `_input.png`: exact BGR plate crop received by text detection, before model resizing.
+- `_input.npy`: exact raw uint8 640x640x3 letterboxed tensor; normalization remains compiled into the HEF.
+- `_probability.npy` and `_probability.png`: raw unpadded probability map and an 8-bit visualization.
+- `_summary.json`: input/resized/output shapes, thresholds, probability statistics, contour count, size/score rejection counts, post-unclip accepted boxes and final polygon-filter results.
+
+Inputs are written before inference. A summary left at `before_inference` with no map means the attempt did not reach the postprocessing-complete capture; use the accompanying logs to determine why. File-writing errors are logged and do not interrupt inference. Additional pre-DB captures are limited to 20 attempts per camera per processor lifetime; restart the processor for a fresh budget. Disable debug saving after capture. Existing post-DB plate-image saving retains upstream behavior and is not covered by this additional cap. Keep images and tensors private.
+
+The native bitmap threshold is currently 0.6, box-score threshold 0.6, minimum pre-unclip size 8 and post-unclip size 10 in probability-map pixels. The earlier standalone development harness used a bitmap threshold of 0.3; these are different postprocessing contracts. A text-model completion count does not distinguish an empty map from threshold, size or polygon rejection. Inspect the captured crop and map and replay both postprocessing contracts offline before changing live thresholds or blaming camera resolution. Snapshot resolution can also differ from the exact input sent to OCR; compare actual pixels rather than the UI image alone.
+
 Useful software checks:
 
 ```sh

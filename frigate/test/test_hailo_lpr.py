@@ -1,6 +1,7 @@
 """Hardware-free LPR contracts, geometry, CTC confidence and MPS dispatch."""
 
 import itertools
+import json
 import subprocess
 import sys
 import tempfile
@@ -21,6 +22,7 @@ from frigate.util.hailo_lpr import (
     load_characters,
     recognition_input,
     rectify,
+    save_text_debug,
 )
 from frigate.util.hailo_mps import validate_outputs
 
@@ -35,6 +37,33 @@ def logits(tokens, classes=5):
 
 
 class TestHailoLPR(unittest.TestCase):
+    def test_debug_saves_input_even_without_text_and_preserves_raw_pixels(self):
+        with tempfile.TemporaryDirectory() as directory:
+            prefix = Path(directory) / "attempt"
+            image = np.full((50, 200, 3), [10, 20, 30], np.uint8)
+            save_text_debug(prefix, image, details={"stage": "before_inference"})
+            self.assertTrue(Path(str(prefix) + "_input.png").is_file())
+            np.testing.assert_array_equal(
+                np.load(str(prefix) + "_input.npy"), letterbox(image, 640)[0]
+            )
+            output = np.zeros((160, 640), np.float32)
+            save_text_debug(
+                prefix, image, output, {"valid_boxes": [], "mask_threshold": 0.6}
+            )
+            saved = json.loads(Path(str(prefix) + "_summary.json").read_text())
+            self.assertEqual(saved["valid_boxes"], [])
+            self.assertEqual(saved["probability_max"], 0)
+            np.testing.assert_array_equal(
+                np.load(str(prefix) + "_probability.npy"), output
+            )
+
+    def test_debug_write_failure_does_not_escape_into_inference(self):
+        with tempfile.TemporaryDirectory() as directory:
+            parent = Path(directory) / "file"
+            parent.write_text("not a directory")
+            with self.assertLogs("frigate.util.hailo_lpr", level="WARNING"):
+                save_text_debug(parent / "attempt", np.zeros((10, 20, 3), np.uint8))
+
     @unittest.skipUnless(sys.platform == "linux", "Frigate imports require Linux")
     def test_import_entrypoints_in_fresh_processes(self):
         for module in (
@@ -241,6 +270,32 @@ class TestHailoLPR(unittest.TestCase):
         self.assertEqual(texts, ["AB99"])
         self.assertEqual(scores, [[0.99] * 4])
         self.assertGreater(areas[0], 0)
+        with (
+            tempfile.TemporaryDirectory() as directory,
+            patch(
+                "frigate.data_processing.common.license_plate.mixin.CLIPS_DIR",
+                directory,
+            ),
+        ):
+            config.lpr.debug_save_plates = True
+            processor.model_runner.hailo.detect_text.return_value = np.zeros(
+                (160, 640), np.float32
+            )
+            for attempt in range(22):
+                self.assertEqual(
+                    processor._process_license_plate(
+                        "test",
+                        "fixture",
+                        np.full((100, 400, 3), 128, np.uint8),
+                        attempt,
+                    ),
+                    ([], [], []),
+                )
+            summaries = list(Path(directory).rglob("*_summary.json"))
+            self.assertEqual(len(summaries), 20)
+            result = json.loads(summaries[0].read_text())
+            self.assertEqual(result["rejection_counts"]["contours"], 0)
+            self.assertEqual(result["valid_boxes"], [])
 
 
 if __name__ == "__main__":

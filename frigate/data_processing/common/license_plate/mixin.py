@@ -89,7 +89,9 @@ class LicensePlateProcessingMixin:
         self.similarity_threshold = 0.8
         self.cluster_threshold = 0.85
 
-    def _detect(self, image: np.ndarray, debug_frame_id: int) -> list[np.ndarray]:
+    def _detect(
+        self, image: np.ndarray, debug_frame_id: int, debug_prefix: Path | None = None
+    ) -> list[np.ndarray]:
         """
         Detect possible areas of text in the input image by first resizing and normalizing it,
         running a detection model, and filtering out low-probability regions.
@@ -105,13 +107,43 @@ class LicensePlateProcessingMixin:
         h, w = image.shape[:2]
 
         if self.model_runner.hailo is not None:
+            from frigate.util.hailo_lpr import save_text_debug
+
+            if debug_prefix is not None:
+                save_text_debug(
+                    debug_prefix, image, details={"stage": "before_inference"}
+                )
             try:
                 output = self.model_runner.hailo.detect_text(image)
             except (OSError, RuntimeError, ValueError):
                 logger.exception("Hailo LPR text detection failed")
                 return []
-            boxes, _ = self._boxes_from_bitmap(output, output > self.mask_thresh, w, h)
-            return self._filter_polygon(boxes, (h, w))
+            details = {} if debug_prefix is not None else None
+            boxes, scores = self._boxes_from_bitmap(
+                output, output > self.mask_thresh, w, h, diagnostics=details
+            )
+            filtered = self._filter_polygon(boxes, (h, w))
+            if debug_prefix is not None:
+                save_text_debug(
+                    debug_prefix,
+                    image,
+                    output,
+                    {
+                        "stage": "postprocessing_complete",
+                        "mask_threshold": self.mask_thresh,
+                        "box_threshold": self.box_thresh,
+                        "min_size": self.min_size,
+                        "fraction_above_mask": float(
+                            np.mean(output > self.mask_thresh)
+                        ),
+                        "rejection_counts": details,
+                        "boxes_before_polygon_filter": boxes.tolist(),
+                        "box_scores": [float(score) for score in scores],
+                        "valid_boxes": filtered.tolist(),
+                        "polygon_rejected": len(boxes) - len(filtered),
+                    },
+                )
+            return filtered
 
         if sum([h, w]) < 64:
             image = self._zero_pad(image)
@@ -251,7 +283,21 @@ class LicensePlateProcessingMixin:
             logger.debug("Model runners not loaded")
             return [], [], []
 
-        boxes = self._detect(image, debug_frame_id)
+        debug_prefix = None
+        if self.model_runner.hailo is not None and self.config.lpr.debug_save_plates:
+            # Bound the additional pre-DB artifacts per camera per processor lifetime.
+            attempts = getattr(self, "hailo_debug_attempts", {})
+            if attempts.get(camera, 0) < 20:
+                attempts[camera] = attempts.get(camera, 0) + 1
+                self.hailo_debug_attempts = attempts
+                debug_prefix = (
+                    Path(CLIPS_DIR)
+                    / "lpr"
+                    / camera
+                    / id
+                    / f"{debug_frame_id}_hailo_text"
+                )
+        boxes = self._detect(image, debug_frame_id, debug_prefix=debug_prefix)
         if len(boxes) == 0:
             logger.debug(f"{camera}: No boxes found by OCR detector model")
             return [], [], []
@@ -589,7 +635,12 @@ class LicensePlateProcessingMixin:
         return np.array(merged_boxes, dtype=np.int32)  # type: ignore[return-value]
 
     def _boxes_from_bitmap(
-        self, output: np.ndarray, mask: np.ndarray, dest_width: int, dest_height: int
+        self,
+        output: np.ndarray,
+        mask: np.ndarray,
+        dest_width: int,
+        dest_height: int,
+        diagnostics: dict[str, int] | None = None,
     ) -> tuple[np.ndarray, list[float]]:
         """
         Process the binary mask to extract bounding boxes and associated confidence scores.
@@ -610,6 +661,14 @@ class LicensePlateProcessingMixin:
 
         # handle different return values of findContours between OpenCV versions
         contours = outs[0] if len(outs) == 2 else outs[1]
+        if diagnostics is not None:
+            diagnostics.update(
+                contours=len(contours),
+                small_before_unclip=0,
+                below_box_threshold=0,
+                small_after_unclip=0,
+                accepted=0,
+            )
 
         boxes = []
         scores = []
@@ -620,12 +679,16 @@ class LicensePlateProcessingMixin:
             # get minimum bounding box (rotated rectangle) around the contour and the smallest side length.
             points, sside = self._get_min_boxes(contour)
             if sside < self.min_size:
+                if diagnostics is not None:
+                    diagnostics["small_before_unclip"] += 1
                 continue
 
             points = np.array(points, dtype=np.float32)  # type: ignore[assignment]
 
             score = self._box_score(output, contour)
             if self.box_thresh > score:
+                if diagnostics is not None:
+                    diagnostics["below_box_threshold"] += 1
                 continue
 
             points = self._expand_box(points)  # type: ignore[assignment]
@@ -633,6 +696,8 @@ class LicensePlateProcessingMixin:
             # Get the minimum area rectangle again after expansion
             points, sside = self._get_min_boxes(points.reshape(-1, 1, 2))  # type: ignore[attr-defined]
             if sside < self.min_size + 2:
+                if diagnostics is not None:
+                    diagnostics["small_after_unclip"] += 1
                 continue
 
             points = np.array(points, dtype=np.float32)  # type: ignore[assignment]
@@ -651,6 +716,8 @@ class LicensePlateProcessingMixin:
 
             boxes.append(points.astype("int32"))  # type: ignore[attr-defined]
             scores.append(score)
+            if diagnostics is not None:
+                diagnostics["accepted"] += 1
 
         return np.array(boxes, dtype="int32"), scores
 
