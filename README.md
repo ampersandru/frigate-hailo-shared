@@ -1,61 +1,144 @@
-# frigate-hailo-shared: native HailoRT MPS
+# frigate-hailo-shared: external native HailoRT MPS
 
-> **External-service development branch:** separate Frigate, native HailoRT-service and Whisper-test image targets are documented in [the external-service guide](docs/hailo-external-service.md). Their cross-container hardware validation is pending. The results below describe the earlier bundled-service deployment, not this new arrangement. The working build remains on [`hailo-mps`](https://github.com/ampersandru/frigate-hailo-shared/tree/hailo-mps).
+This **`hailo-mps-external`** branch runs Frigate 0.18.3 and an optional Whisper transcription API as clients of **Hailo's official `hailort_service`**, packaged in its own Docker container. One Hailo-8 serves Frigate object detection, face detection/encoding, optional bird classification, and Whisper encoder/decoder inference.
 
-An experimental Frigate **0.18.3** fork that lets object detection and face recognition share one Hailo accelerator through **Hailo's native multi-process service (MPS)**. Optional bird classification uses the same native client API.
+This is an independent experimental fork, not an official Frigate release. The external deployment has been exercised on a user's DXP2800 Hailo-8 with HailoRT **4.21.0**. Model weights are not included.
 
-Despite the repository name, this branch uses **Hailo's vendor daemon**, not the earlier custom shared-worker server. It is an independent fork, not an official Frigate release. Object detection and face recognition have been exercised on a user's Hailo-8 deployment; bird execution and wider hardware/recovery coverage remain unverified.
+## How it works
 
-## How device sharing works
+```mermaid
+flowchart LR
+  subgraph F["Frigate container"]
+    O["Object detector process<br/>HEF or Frigate+ Hailo model"]
+    E["Enrichment process<br/>SCRFD + face encoder<br/>Optional bird classifier"]
+  end
+  subgraph W["Whisper container: optional"]
+    A["OpenAI-compatible HTTP API<br/>Audio preparation + token decoding"]
+    N["Whisper encoder + decoder clients"]
+    A --> N
+  end
+  C["Transcription client"] -->|"HTTP :10300"| A
+  O -->|"Native HailoRT MPS / TCP"| S
+  E -->|"Native HailoRT MPS / TCP"| S
+  N -->|"Native HailoRT MPS / TCP"| S
+  S["HailoRT service container<br/>Official hailort_service<br/>Private gRPC :50051"] -->|"Only device owner: /dev/hailo0"| H["One Hailo-8"]
+  W -.->|"Shares Frigate PID namespace<br/>Initial 4.21 client-identity constraint"| F
+```
 
-![Native HailoRT MPS architecture: separate Frigate object and enrichment clients connect to Hailo's vendor service, which owns one Hailo-8](docs/static/img/hailo-mps-architecture.png)
+The service is built from pinned official HailoRT source with `HAILO_BUILD_SERVICE=ON`. This is the vendor protocol, not the former custom inference worker, manifest, or Frigate-specific API. Each native client uses service-backed VDevices with `ROUND_ROBIN` scheduling and a shared group ID. Models stay configured between requests; the device schedules their work. Multiple clients do not imply simultaneous execution of different networks on the silicon or the separate object-model pipelining/batching optimization.
 
-[Vector diagram](docs/static/img/hailo-mps-architecture.svg)
+Only the service container receives `/dev/hailo0`. Frigate retains `/dev/dri` for Intel video acceleration. Clients use native TCP transport without shared inference-buffer mounts. Keep port 50051 unpublished: this configuration does not add authentication or TLS to the vendor listener.
 
-Frigate keeps its normal process layout. The object-detector process opens a service-backed HailoRT `VDevice`. The enrichment process opens its own clients for SCRFD face detection, the face encoder, and optional bird classification. Clients use `multi_process_service=True`, `ROUND_ROBIN` scheduling, and the same `SHARED` group ID. Models remain configured between requests.
+**Initial lifecycle limitation:** Whisper shares Frigate's PID namespace to avoid numeric client-PID collisions in HailoRT 4.21. Stop/recreate Whisper when recreating Frigate. Successful Whisper restarts do not establish independent arbitrary-container lifecycles or daemon-restart recovery.
 
-The **official `hailort_service`** owns the physical device and schedules requests from those processes. The supplied image builds HailoRT **4.21.0** with `HAILO_BUILD_SERVICE=ON` and runs the daemon under s6 inside the Frigate container. Its clients share the daemon's PID/IPC namespaces and use HailoRT's default local socket and shared-memory transport. There is no custom inference sidecar, `models.json` manifest, or Frigate-specific inference socket protocol.
+## Features and model selection
 
-This supports requests from multiple processes. It does **not** imply that different networks execute simultaneously on the silicon, nor does it add the separate pipelining/batching optimization for multi-context object models. Other applications can use the vendor service with compatible runtime and namespace access, but sharing with unrelated external services has not been validated by the deployment reported below. See the [service packaging and test requirements](docs/hailo-mps.md#why-the-daemon-is-bundled-for-this-test).
-
-## Supported model paths and controls
-
-| Feature | This branch |
+| Feature | Backend / control |
 | --- | --- |
-| Object detection | Native `hailo8l` detector with MPS enabled; compatible **Frigate+ Hailo models** retain their `plus://` model configuration |
-| Face recognition | **Small / Large / Hailo** selector; Hailo reveals advanced SCRFD and face-encoder HEF paths |
-| Bird classification | Normal enable switch, then optional **Use Hailo** switch, off by default; advanced HEF, label-map and output-semantics settings |
-| Semantic image/text embeddings | Existing Frigate backend; not moved to Hailo by this branch |
-| LPR and custom object classifiers | Existing Frigate backends; no Hailo integration in this branch |
+| Object detection | Native `hailo8l` MPS detector; compatible Frigate+ Hailo models retain `plus://` configuration |
+| Face recognition | **Small / Large / Hailo** selector; Hailo reveals SCRFD and face-encoder HEF paths |
+| Bird classification | Enable bird classification, then optional **Use Hailo** switch, off by default; advanced HEF, labels and output settings |
+| Whisper | Separate optional HTTP service, local Tiny or Base HEFs; start with Tiny |
+| Semantic image/text embeddings, LPR, custom object classifiers | Existing Frigate backends; not moved to Hailo by this branch |
 
-CPU processing still handles tasks such as crop preparation, landmark alignment and face-gallery comparison. Hailo selection refers to the supported neural-network inference stages. Weights/HEFs are not included; use compatible models and check their licences separately. Model changes require a restart and compatible enrollment preprocessing/embedding space.
+CPU work still includes crop preparation, face alignment/gallery matching, audio preprocessing, tokenization and decoding control. There is no silent CPU neural-network fallback for the configured Hailo paths.
 
-**System > General > Detectors > Hardware Info** shows client configuration, completions, recent call rate, last-call duration, errors, service details, available sensor readings, build provenance and face-stage diagnostics. It uses client telemetry and the existing stats collector, not a new inference service. Missing readings are shown as unavailable. [Build, configuration and diagnostics guide](docs/hailo-mps.md).
+**System > General > Detectors > Hardware Info** displays client activity, model-call durations/errors, external endpoint and build provenance. Remote service PID/memory and chip sensors can be unavailable. External mode skips local PCIe sensor probes instead of repeatedly trying to open a device absent from Frigate.
 
-## User-reported Hailo-8 results
+## Build the three images
 
-The following values come from a **December 3, 2026** deployment report supplied by the fork's user. They are snapshots from a real surveillance workload, not a standardized benchmark, independently reproduced measurements, or a maximum-throughput test.
+Use a Linux Docker host. Builds can run on a faster machine, such as Unraid, and the resulting images can be transferred to the accelerator host with `docker save` / `docker load`.
 
-**Setup:** UGREEN DXP2800, Intel N100, Debian, one full **Hailo-8**, 19 configured cameras, HailoRT/firmware **4.21.0**. The deployed diagnostics build was [`3608f4effb58519f38fed6da99e5e82444686c58`](https://github.com/ampersandru/frigate-hailo-shared/commit/3608f4effb58519f38fed6da99e5e82444686c58), with a Frigate+ object HEF, SCRFD 2.5G, an ArcFace face-encoder HEF and an optional bird HEF. The user verified the image revision/source inventory and reported recording plus live object and face recognition working after deployment.
+```sh
+git clone --branch hailo-mps-external https://github.com/ampersandru/frigate-hailo-shared.git
+cd frigate-hailo-shared
+cp docker/hailo-external/.env.example docker/hailo-external/.env
+```
 
-| Native MPS client | Completed calls at snapshot | Reported last-call duration | Reported call rate | Errors |
-| --- | ---: | ---: | --- | ---: |
-| Frigate+ object detection | 9,629 | 19.3 ms | approximately 25.4 calls/s | 0 |
-| SCRFD face detection | 164 | 42.4 ms | Not reported | 0 |
-| ArcFace face encoding | 56 | 34.7 ms | Not reported | 0 |
-| Bird classification | 0 | Not measured | Idle | 0 |
+Edit `.env` with your actual config, database and media directories. Keep it private. For an existing deployment using the same directory layout as the reported test:
 
-The object detector's separate rolling `inference_speed` reading was **25.4 ms** after warm-up. This is a different measurement from its **19.3 ms last SDK call**; neither should be converted into a claim about maximum capacity. Client counters include enrollment/gallery work as well as live recognition where applicable.
+```dotenv
+FRIGATE_CONFIG_DIR=/mnt/docker/frigate-mps
+FRIGATE_DB_DIR=/mnt/docker/frigate-mps/db
+FRIGATE_MEDIA_DIR=/mnt/docker_storage/frigate
+WHISPER_MODELS_DIR=/mnt/docker/frigate-mps/whisper/models
+WHISPER_AUDIO_DIR=/mnt/docker/frigate-mps/whisper/audio
+WHISPER_VARIANT=tiny
+WHISPER_BIND_ADDRESS=127.0.0.1
+HAILORT_CLIENT_ADDRESS=hailort-service:50051
+```
 
-- Chip sensors read **48.3 °C** and **48.0 °C** at the reported snapshot.
-- The vendor service used approximately **9 MB RSS**. Service CPU and core-rail power readings were unavailable, not zero.
-- The face gallery contained **four identities** and was no longer building. A fresh post-cutover event had been recognized, and live recognition continued to work on the diagnostics build.
-- The user reported **zero client inference errors**, no Frigate ERROR/CRITICAL/traceback lines and no new kernel faults during the reported observation. An observation duration and latency percentiles were not supplied.
-- The user felt face recognition was faster after the diagnostics deployment. That is a subjective observation, not a measured speedup: this commit did not introduce an intentional scheduling optimization, and gallery warm-up, workload and face visibility were not controlled.
+Set `WHISPER_API_KEY` locally. Preserve `PLUS_API_KEY` if using Frigate+. These paths are examples, not required locations. No replacement data directory is necessary.
 
-**Bird status:** the model was configured, but its completion counter was **zero**. Live bird execution is awaiting a suitable sighting or fixture test; no bird performance or accuracy claim is made.
+```sh
+export FRIGATE_MPS_REVISION="$(git rev-parse HEAD)"
+docker compose -f docker/hailo-external/compose.yaml --profile whisper build
+```
 
-**Timing limits:** model-call durations include host/service/scheduler wait and output handling, not pure NPU compute. Face-stage samples can come from different attempts and must not be summed into one event's latency. These measurements do not establish enrichment-queue delay, first-person-detection-to-visible-name latency, long-term stability, restart recovery or a speedup over the former worker. Earlier single-process shared-worker benchmarks are intentionally not presented as MPS results.
+| Build target | Compose image |
+| --- | --- |
+| `external-frigate` | `frigate-hailo-external:0.18.3-test` |
+| `hailort-service` | `frigate-hailort-service:4.21.0-test` |
+| `whisper` | `hailo-whisper-mps:4.21.0-test` |
+
+Use unique revision tags when deploying and transferring images. The Dockerfile still supports **`frigate-mps`**, with the vendor daemon inside Frigate, and preserves that target as its default output. The separate [`hailo-mps` branch](https://github.com/ampersandru/frigate-hailo-shared/tree/hailo-mps) documents that bundled deployment.
+
+The tested external baseline uses HailoRT, host driver and firmware **4.21.0**. These images do not install host drivers. Available evidence does not establish 4.24 as required; do not upgrade a working host merely to use external MPS. See [runtime research and packaging details](docs/hailo-external-service.md#runtime-research-is-424-required).
+
+## Configure and start
+
+Prepare compatible HEFs first using the model guides below. Preserve existing object, face and bird settings when moving a working MPS deployment. Add this setting to the existing config:
+
+```yaml
+networking:
+  hailo_service_address: hailort-service:50051
+```
+
+The UI equivalent is **Networking > External HailoRT service address**. Saving the endpoint requires a Frigate restart. The external image reads it before loading the native runtime. Compatible `plus://` object models remain supported; do not replace them with a different HEF merely to use external MPS.
+
+The supplied Compose maps config to `/config`, the database directory to `/db-shared`, and media to `/media/frigate`. Ensure the configured database path matches your mount. It publishes Frigate ports 8971, 1984, 8554 and 8555; adapt it to preserve your existing ports, environment, reverse-proxy networks and recording directory.
+
+Before replacing an existing deployment, back up its config and stack definition. Stop Frigate, take a consistent SQLite backup and verify integrity before applying changes. Stop the previous Hailo device owner before starting the external daemon. Never run both Frigate deployments against the same database/media simultaneously. Keep the previous image/config available for rollback.
+
+```sh
+docker compose -f docker/hailo-external/compose.yaml up -d hailort-service frigate
+```
+
+For Dockhand or another stack manager, use the same service definitions and prebuilt image tags. Supply environment/secrets through that manager; an `env_file` on the Docker host may not be visible to a remote deployer. Confirm recordings and actual object inference before adding Whisper load.
+
+## Prepare and test Whisper
+
+Follow [asset download and no-device preflight](docs/hailo-external-service.md#prepare-whisper-without-accessing-the-accelerator) before interrupting an existing deployment. Download the official Hailo-8 Tiny assets with the supplied `fetch_assets.py`; weights are not bundled. Review their licence terms separately.
+
+Once assets are ready and Frigate is inferring:
+
+```sh
+docker compose -f docker/hailo-external/compose.yaml --profile whisper up -d whisper
+curl http://127.0.0.1:10300/v1/audio/transcriptions \
+  -H "Authorization: Bearer YOUR_LOCAL_KEY" \
+  -F model=whisper-1 -F file=@test.wav -F response_format=json
+```
+
+The response is `{"text":"..."}`. `whisper-1` is an alias for the configured local Tiny/Base model. `GET /v1/models` and plain-text transcription responses are supported. The initial API supports English audio up to 30 seconds and 25 MiB, one inference request at a time. Unsupported streaming, subtitle and other options are rejected. See [the API contract](docs/hailo-external-service.md#openai-compatible-transcription-endpoint).
+
+The API binds to localhost by default. For a trusted LAN client, choose an appropriate `WHISPER_BIND_ADDRESS` and set an API key; the base URL is `http://HOST:10300/v1`. This is not a Wyoming server. Home Assistant integration needs a client supporting a custom transcription endpoint or an additional Wyoming adapter.
+
+## Reported hardware results
+
+These are **user-reported December 4, 2026 observations**, not standardized benchmarks or independently reproduced measurements. Setup: UGREEN DXP2800, Intel N100, Debian, full Hailo-8, 19 configured cameras, native HailoRT 4.21.0 external service, existing Frigate+ object model and face/bird HEFs.
+
+| Observation | Reported result |
+| --- | --- |
+| Initial external-service test | 7/7 exact known-fixture Tiny transcriptions; Frigate continued inferring |
+| Whisper restart coverage | Two stop/start rounds with successful transcription afterward |
+| Object inference during initial test | Average 21.2 ms versus approximately 20 ms baseline; zero reported object errors |
+| Fixed-image deployment, revision `38be4b75b` | Startup gate passed without bind-mounted workaround; no recurring local-device probe errors in supplied logs |
+| Fixed-image object inference | Average 23.3 ms; same Frigate+ model; clients loaded |
+| Fixed-image Whisper check | 5/5 exact fixture transcriptions reported; five HTTP 200 transcription responses visible in supplied logs |
+| Recording / cameras after fixed-image restart | 97 recording segments in three minutes; 17/19 cameras initially streaming |
+| Face / bird | SCRFD, face encoder and bird clients loaded; new live face/bird recognition not established by these reports |
+
+Model-call timings include host/service/scheduler wait; they are not pure NPU compute time or maximum-throughput figures. HTTP 200 alone does not establish transcript accuracy: exact matches above are the operator's reported response checks. Long-term stability, Base performance, arbitrary-client isolation and shared-daemon recovery remain unverified. The first cutover took approximately 31 minutes including startup-bug debugging; this is not a recommended or expected outage duration.
 
 ## Building face and bird HEFs
 
@@ -69,11 +152,7 @@ That guide and its compiler helpers are pinned to the earlier `hailo-shared` sou
 
 The bird route requires a separately verified compatible ONNX or licensed HEF; the guide does **not** provide a validated end-to-end TFLite-to-ONNX conversion. All newly built models still require numerical and real-input validation. Model weights are not included, and compiling them does not change their licensing terms.
 
-## Build and test
-
-Follow [the MPS setup and validation guide](docs/hailo-mps.md) for the service-enabled image, compatible model contracts, configuration example and hardware acceptance checks. Keep a working image/configuration available for rollback. The host driver and firmware must match the runtime requirements; the image does not install host drivers. Model weights are not provided.
-
-The remaining sections describe upstream Frigate and retain its documentation, attribution and licence information.
+The remaining sections retain upstream Frigate documentation, attribution and licence information.
 
 ---
 
