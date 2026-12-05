@@ -76,6 +76,9 @@ flowchart LR
 The dashboard provides:
 
 - Native daemon PID, process CPU and RSS; service uptime and host CPU/RAM.
+  Resource metrics have rolling graphs of the last 60 browser samples (about two
+  minutes). Missing values create gaps, never zeroes. History is in browser memory
+  only and resets on reconnect/reload.
 - Best-effort local chip temperature sensors and firmware/device identity.
   Core power is explicitly unavailable; no unsupported power measurement is made.
 - Instrumented model clients: service name, model basename, stage, client PID,

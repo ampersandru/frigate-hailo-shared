@@ -172,6 +172,7 @@ def make_server(state, token, address=("0.0.0.0", 8080)):
             static = {
                 "/": ("index.html", "text/html; charset=utf-8"),
                 "/app.js": ("app.js", "text/javascript"),
+                "/graphs.js": ("graphs.js", "text/javascript"),
                 "/style.css": ("style.css", "text/css"),
             }
             if self.path in static:

@@ -439,6 +439,10 @@ class HailoDetector(DetectionApi):
     def pipelined(cls, detector_config):
         return detector_config.async_mode
 
+    @classmethod
+    def regions_in_flight(cls, detector_config):
+        return detector_config.parallel_regions
+
     def set_stop_event(self, stop_event):
         self.stop_event = stop_event
 

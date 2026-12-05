@@ -78,7 +78,7 @@ class TestDashboard(unittest.TestCase):
             payload = json.load(result)
         self.assertEqual(payload["recent_calls"][0]["duration_ms"], 12.5)
         self.assertNotIn("secret", json.dumps(payload))
-        for path in ("/", "/app.js", "/style.css"):
+        for path in ("/", "/app.js", "/graphs.js", "/style.css"):
             with self.request(path) as result:
                 self.assertEqual(result.status, 200)
                 self.assertIn(

@@ -16,12 +16,21 @@ async function poll(current) {
     if (!response.ok) throw new Error(response.status === 401 ? "Invalid token" : "Service unavailable");
     const data = await response.json();
     if (current !== generation) return;
-    el("status").textContent = `Updated ${new Date().toLocaleTimeString()}`;
+    el("status").textContent = `Updated ${new Date().toLocaleTimeString()} · Daemon PID: ${data.daemon?.pid ?? "Unavailable"} · Uptime: ${Math.floor(data.uptime_s)}s`;
     const daemon = data.daemon;
     el("summary").replaceChildren();
-    for (const value of [`Daemon PID: ${daemon?.pid ?? "Unavailable"}`, `Daemon CPU: ${daemon ? daemon.cpu_percent.toFixed(1) + "%" : "Unavailable"}`, `Daemon RSS: ${daemon ? (daemon.rss_bytes / 1048576).toFixed(1) + " MiB" : "Unavailable"}`, `Host CPU: ${data.host_cpu_percent}%`, `Host memory: ${data.host_memory.percent}%`, `Uptime: ${Math.floor(data.uptime_s)}s`]) {
-      const card = document.createElement("div"); card.textContent = value; el("summary").append(card);
-    }
+    const metric = window.HailoGraphs.metric;
+    el("summary").append(
+      metric("Service CPU", "daemon-cpu", daemon?.cpu_percent, "%"),
+      metric("Service memory (RSS)", "daemon-rss", daemon ? daemon.rss_bytes / 1048576 : null, "MiB"),
+      metric("Host CPU", "host-cpu", data.host_cpu_percent, "%"),
+      metric("Host memory", "host-memory", data.host_memory.percent, "%"),
+    );
+    el("sensor-charts").replaceChildren(
+      metric("Chip temperature", "temperature", data.sensors.available ? data.sensors.temperature_c : null, "°C"),
+      metric("Second chip sensor", "temperature-2", data.sensors.available ? data.sensors.temperature_2_c : null, "°C"),
+      metric("Core-rail power", "power", data.sensors.available ? data.sensors.core_power_w : null, "W"),
+    );
     el("device").textContent = data.sensors.available ? `Chip temperature: ${data.sensors.temperature_c} °C\nSecond sensor: ${data.sensors.temperature_2_c} °C\nCore power: Unavailable\nSample: ${new Date(data.sensors.sampled_at * 1000).toLocaleTimeString()}\n${data.sensors.identity}` : "Sensors unavailable: " + data.sensors.reason;
     table("clients", data.clients.map(c => [c.service, `${c.model} (${c.kind})`, c.pid, c.stale ? "No recent telemetry" : c.loaded ? "Configured" : "Closed", c.completed, c.errors]));
     table("calls", data.recent_calls.map(c => [new Date(c.timestamp * 1000).toLocaleTimeString(), c.service, `${c.model} (${c.kind})`, `${c.duration_ms.toFixed(2)} ms`, c.success ? "Completed" : "Failed"]));
@@ -29,5 +38,5 @@ async function poll(current) {
   } catch (error) { if (current === generation) el("status").textContent = error.message; }
   finally { if (current === generation && token) timer = setTimeout(() => poll(current), 2000); }
 }
-el("login").addEventListener("submit", (event) => { event.preventDefault(); clearTimeout(timer); token = el("token").value; el("token").value = ""; poll(++generation); });
-el("logout").addEventListener("click", () => { token = ""; ++generation; clearTimeout(timer); el("status").textContent = "Disconnected"; el("summary").replaceChildren(); el("device").textContent = "Unavailable"; table("clients", []); table("calls", []); });
+el("login").addEventListener("submit", (event) => { event.preventDefault(); clearTimeout(timer); window.HailoGraphs.clear(); token = el("token").value; el("token").value = ""; poll(++generation); });
+el("logout").addEventListener("click", () => { token = ""; ++generation; clearTimeout(timer); el("status").textContent = "Disconnected"; el("summary").replaceChildren(); el("device").textContent = "Unavailable"; el("sensor-charts").replaceChildren(); window.HailoGraphs.clear(); table("clients", []); table("calls", []); });

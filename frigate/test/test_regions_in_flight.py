@@ -210,10 +210,6 @@ class TestConfigWarning(unittest.TestCase):
     def test_regions_that_cannot_apply_are_warned_about(self):
         cases = {
             "not pipelined": {"a": {"type": "hailo8l", "parallel_regions": 3}},
-            "several detectors": {
-                "a": {"type": "hailo8l", "async_mode": True, "parallel_regions": 2},
-                "b": {"type": "hailo8l", "async_mode": True, "parallel_regions": 3},
-            },
         }
         for case, detectors in cases.items():
             with self.subTest(case=case):
@@ -222,6 +218,15 @@ class TestConfigWarning(unittest.TestCase):
                 self.assertTrue(
                     any("regions in flight" in line for line in logs.output)
                 )
+
+    def test_multiple_pipelined_object_detectors_are_rejected(self):
+        with self.assertRaisesRegex(ValueError, "exactly one"):
+            self.validate(
+                {
+                    "a": {"type": "hailo8l", "async_mode": True, "parallel_regions": 2},
+                    "b": {"type": "hailo8l", "async_mode": True, "parallel_regions": 3},
+                }
+            )
 
     def test_configs_that_apply_or_do_not_ask_warn_about_nothing(self):
         cases = {
