@@ -1,6 +1,6 @@
 # frigate-hailo-shared: parallel requests over native HailoRT MPS
 
-The **`hailo-mps-parallel`** branch extends `hailo-mps-external` with opt-in object request pipelining, bounded batch/concurrency controls, parallel camera regions, and an authenticated service dashboard with resource graphs. Frigate 0.18.3 and optional Whisper clients share one accelerator through **Hailo's official `hailort_service`**, in a separate container. The vendor daemon and inference protocol are unchanged.
+The **`hailo-mps-parallel`** branch extends `hailo-mps-external` with opt-in object request pipelining, bounded batch/concurrency controls, parallel camera regions, and an authenticated service dashboard with resource graphs. Frigate 0.18.3 and optional Whisper clients share one accelerator through **Hailo's official `hailort_service`**, in a separate container. The vendor daemon and inference protocol are unchanged. This addition was added with help from Brian B's created code.
 
 **Hardware status:** a user-reported December 5, 2026 DXP2800 Hailo-8 deployment passed bounded async load tests, recording checks and concurrent Whisper transcription. This does not establish long-term reliability or a universal throughput gain. Live bird classification remains unverified. Model weights are not included. This is an independent experimental fork, not an official Frigate release.
 
