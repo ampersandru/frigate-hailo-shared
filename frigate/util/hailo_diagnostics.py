@@ -3,6 +3,7 @@
 import importlib.metadata
 import json
 import logging
+import math
 import os
 import threading
 import time
@@ -17,6 +18,21 @@ from frigate.util.hailo_service import parse_service_address, service_reachable
 
 logger = logging.getLogger(__name__)
 METRICS_DIR = Path("/dev/shm/frigate-hailo-mps")
+
+
+def latency_sample(calls) -> dict:
+    """Nearest-rank percentiles of the bounded successful-call tail, not an interval benchmark."""
+    successful = [call for call in calls if call.get("success")]
+    values = sorted(call["duration_ms"] for call in successful)
+    return {
+        "count": len(values),
+        "p50_ms": values[math.ceil(len(values) * 0.5) - 1] if values else None,
+        "p95_ms": values[math.ceil(len(values) * 0.95) - 1] if values else None,
+        "first_timestamp": min(
+            (call["timestamp"] for call in successful), default=None
+        ),
+        "last_timestamp": max((call["timestamp"] for call in successful), default=None),
+    }
 
 
 class ModelDiagnostics:
@@ -44,12 +60,12 @@ class ModelDiagnostics:
         self.details = {}
         self.publish(force=True)
 
-    def record(self, elapsed: float, success: bool):
+    def record(self, elapsed: float, success: bool, *, metadata: dict | None = None):
         """Count SDK submissions and include host/service wait in duration."""
         with self.lock:
-            self._record(elapsed, success)
+            self._record(elapsed, success, metadata)
 
-    def _record(self, elapsed: float, success: bool):
+    def _record(self, elapsed: float, success: bool, metadata: dict | None = None):
         if self.closed:
             return
         self.recent_calls.append(
@@ -57,6 +73,10 @@ class ModelDiagnostics:
                 "timestamp": time.time(),
                 "duration_ms": round(elapsed * 1000, 3),
                 "success": bool(success),
+                "async_mode": (metadata or {}).get("async_mode"),
+                "batch_limit": (metadata or {}).get("batch_limit"),
+                "in_flight_at_submit": (metadata or {}).get("in_flight_at_submit"),
+                "actual_batch_size": None,
             }
         )
         if success:
@@ -101,6 +121,7 @@ class ModelDiagnostics:
                     {
                         "service": os.environ.get("HAILO_CLIENT_NAME", "frigate"),
                         "recent_calls": list(self.recent_calls),
+                        "latency_sample": latency_sample(self.recent_calls),
                         "pid": self.pid,
                         "client_id": self.path.stem,
                         "process_started": self.started,

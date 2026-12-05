@@ -15,6 +15,31 @@ from frigate.util.hailo_diagnostics import (
 
 
 class TestHailoDiagnostics(unittest.TestCase):
+    def test_recent_pipeline_metadata_and_bounded_latency_percentiles(self):
+        with tempfile.TemporaryDirectory() as directory:
+            model = ModelDiagnostics("object", "objects.hef", Path(directory))
+            try:
+                model.record(
+                    0.01,
+                    True,
+                    metadata={
+                        "async_mode": True,
+                        "batch_limit": 4,
+                        "in_flight_at_submit": 3,
+                    },
+                )
+                model.record(0.02, True)
+                model.record(0.9, False)
+                model._flush()
+                row = json.loads(model.path.read_text())
+                self.assertEqual(row["latency_sample"]["count"], 2)
+                self.assertEqual(row["latency_sample"]["p50_ms"], 10)
+                self.assertEqual(row["latency_sample"]["p95_ms"], 20)
+                self.assertEqual(row["recent_calls"][0]["batch_limit"], 4)
+                self.assertIsNone(row["recent_calls"][0]["actual_batch_size"])
+            finally:
+                model.close()
+
     def test_counters_close_rate_and_safe_model_name(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

@@ -117,9 +117,17 @@ HAILO_DASHBOARD_BIND_ADDRESS=127.0.0.1
 HAILO_TELEMETRY_URL=http://hailort-service:8080
 ```
 
-The token must be the same on service, Frigate and Whisper. It protects both
-status and ingest APIs. Keep it out of Git/logs. The web shell is public but all
-operational data requires bearer authentication. Enter the token in the page;
+By default, a token is required. To explicitly allow an unauthenticated dashboard,
+set `HAILO_DASHBOARD_ALLOW_UNAUTHENTICATED=1` and leave the token empty on the
+service and clients. Use this only on a trusted local network; both viewing and
+telemetry ingestion then accept unauthenticated requests. A configured token
+still takes precedence, even when this flag is set. If no valid token is configured
+and unauthenticated access is not allowed, the dashboard is disabled with a warning
+but the native inference daemon continues running.
+
+When authentication is enabled, the token must be the same on service, Frigate and Whisper. It protects both
+status and ingest APIs. Keep it out of Git/logs. The web shell is public; operational data requires bearer authentication unless
+unauthenticated mode was explicitly enabled. Enter the token in the page;
 it is retained only in browser memory. API and native gRPC endpoints are separate.
 
 ```sh
@@ -163,3 +171,16 @@ new kernel errors. Verify dashboard temperatures on this hardware rather than
 assuming control APIs work concurrently with the daemon. Keep a known-good image
 and consistent database/config backup; no production deployment is performed by
 this source change.
+
+## Async diagnostics and recent-call batching fields
+
+Frigate's **Detector Info** button displays requested async/batch/concurrency/region
+settings alongside effective SDK limits, call rate, recent-sample p50/p95, timeout
+and late-result counters. Requested values are not evidence of effective capacity.
+
+Recent-call rows in the service dashboard report async mode, maximum batch limit,
+outstanding requests observed at submission, and each call's elapsed duration.
+**The native callback does not expose actual hardware burst membership or whole-burst
+execution duration.** These fields are deliberately unknown; overlapping requests
+or a configured batch limit do not establish that a particular request was batched.
+This diagnostics update does not change scheduling or add artificial client batches.

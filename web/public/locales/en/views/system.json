@@ -24,7 +24,7 @@
       "gallery_embedding": "Enrollment embedding request",
       "gallery": "Gallery"
     },
-    "title": "Detector hardware information",
+    "title": "Detector Info",
     "description": "Native HailoRT MPS service and model-client diagnostics. Refreshes every five seconds while open.",
     "unavailable": "Unavailable",
     "loading": "Loading detector information…",
@@ -63,7 +63,20 @@
       "bird": "Bird classification"
     },
     "galleryStatus_one": "{{count}} enrolled identity; {{status}}",
-    "galleryStatus_other": "{{count}} enrolled identities; {{status}}"
+    "galleryStatus_other": "{{count}} enrolled identities; {{status}}",
+    "asyncSettings": "Async settings and performance",
+    "asyncEnabled": "Async mode",
+    "requestedBatch": "Requested maximum batch",
+    "requestedOutstanding": "Requested outstanding requests",
+    "parallelRegions": "Parallel regions per camera frame",
+    "effectiveBatch": "Effective maximum batch",
+    "effectiveOutstanding": "Effective outstanding limit",
+    "latencySamples": "Successful calls in recent sample",
+    "p50": "Recent p50 call duration",
+    "p95": "Recent p95 call duration",
+    "timeouts": "Timed-out or superseded requests",
+    "lateResults": "Late results",
+    "asyncNote": "Requested settings are separate from effective client limits. SDK queue capacity may reduce them. Recent percentiles use at most 32 successful calls, not a fixed benchmark interval. Actual hardware batch membership and whole-burst time are not exposed by native callbacks."
   },
   "documentTitle": {
     "cameras": "Cameras Stats - Frigate",

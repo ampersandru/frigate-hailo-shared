@@ -95,7 +95,7 @@ Only the service container receives `/dev/hailo0`. Frigate retains `/dev/dri` fo
 
 CPU work still includes crop preparation, face alignment/gallery matching, audio preprocessing, tokenization and decoding control. There is no silent CPU neural-network fallback for the configured Hailo paths.
 
-**System > General > Detectors > Hardware Info** displays client activity, model-call durations/errors, external endpoint and build provenance. Remote service PID/memory and chip sensors can be unavailable. External mode skips local PCIe sensor probes instead of repeatedly trying to open a device absent from Frigate.
+**System > General > Detectors > Detector Info** displays client activity, model-call durations/errors, external endpoint and build provenance. Remote service PID/memory and chip sensors can be unavailable. External mode skips local PCIe sensor probes instead of repeatedly trying to open a device absent from Frigate.
 
 ## Build the three images
 
@@ -213,7 +213,7 @@ HAILO_DASHBOARD_BIND_ADDRESS=127.0.0.1
 HAILO_TELEMETRY_URL=http://hailort-service:8080
 ```
 
-Use the same token for the service, Frigate and Whisper. The reference dashboard URL is **http://127.0.0.1:10301**; choose a trusted host interface for LAN access. Keep the token private and native gRPC port 50051 unpublished.
+Use the same token for the service, Frigate and Whisper. To explicitly allow no-token access, set `HAILO_DASHBOARD_ALLOW_UNAUTHENTICATED=1` and leave the token empty on the service and clients. This permits both unauthenticated viewing and telemetry ingestion; use only on a trusted local network. A configured token still takes precedence. The reference dashboard URL is **http://127.0.0.1:10301**; choose a trusted host interface for LAN access. Keep the token private and native gRPC port 50051 unpublished.
 
 The responsive UI includes rolling CPU/memory/temperature graphs, available device/runtime information, model completion/error counters and recent calls with model, service, timestamp, duration and outcome. Graphs retain 60 browser samples, about two minutes; missing readings are gaps/unavailable, never fabricated zeroes. Power remains unavailable when no collector supports it. CPU/RAM readings describe host/service software resources, not accelerator utilization or accelerator memory.
 

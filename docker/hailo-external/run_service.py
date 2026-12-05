@@ -1,5 +1,6 @@
 """Supervise the unchanged native daemon and an optional read-only dashboard."""
 
+import logging
 import os
 import signal
 import subprocess
@@ -21,7 +22,20 @@ def main():
     from dashboard.server import State, make_server, sensor_loop
 
     state = State()
-    server = make_server(state, os.environ.get("HAILO_DASHBOARD_TOKEN", ""))
+    try:
+        server = make_server(
+            state,
+            os.environ.get("HAILO_DASHBOARD_TOKEN", ""),
+            allow_unauthenticated=os.environ.get(
+                "HAILO_DASHBOARD_ALLOW_UNAUTHENTICATED"
+            )
+            == "1",
+        )
+    except ValueError:
+        logging.getLogger(__name__).warning(
+            "Dashboard disabled: configure a token of at least 16 characters or explicitly allow unauthenticated access"
+        )
+        os.execv(command[0], command)
     stop = threading.Event()
     child = subprocess.Popen(command)
     state.daemon = psutil.Process(child.pid)

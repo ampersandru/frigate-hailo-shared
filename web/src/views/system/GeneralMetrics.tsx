@@ -671,7 +671,7 @@ export default function GeneralMetrics({
             {t("general.detector.title")}
           </div>
           <Button variant="default" onClick={() => setShowDetectorInfo(true)}>
-            {t("general.hardwareInfo.title")}
+            {t("detectorInfo.title")}
           </Button>
         </div>
         <div

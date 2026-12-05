@@ -1,4 +1,5 @@
 let token = "";
+let connected = false;
 let timer;
 let generation = 0;
 const el = (id) => document.getElementById(id);
@@ -33,10 +34,23 @@ async function poll(current) {
     );
     el("device").textContent = `HailoRT: ${data.versions?.hailort ?? "Unavailable"} · Driver: ${data.versions?.driver ?? "Unavailable"}\n` + (data.sensors.available ? `Chip temperature: ${data.sensors.temperature_c} °C\nSecond sensor: ${data.sensors.temperature_2_c} °C\nCore power: Unavailable\nSample: ${new Date(data.sensors.sampled_at * 1000).toLocaleTimeString()}\n${data.sensors.identity}` : "Sensors unavailable: " + data.sensors.reason);
     table("clients", data.clients.map(c => [c.service, `${c.model} (${c.kind})`, c.pid, c.stale ? "No recent telemetry" : c.loaded ? "Configured" : "Closed", c.completed, c.errors]));
-    table("calls", data.recent_calls.map(c => [new Date(c.timestamp * 1000).toLocaleTimeString(), c.service, `${c.model} (${c.kind})`, `${c.duration_ms.toFixed(2)} ms`, c.success ? "Completed" : "Failed"]));
+    table("calls", data.recent_calls.map(c => [new Date(c.timestamp * 1000).toLocaleTimeString(), c.service, `${c.model} (${c.kind})`, c.async_mode === true ? `Async · limit ${c.batch_limit ?? "unknown"}; actual batch unknown` : c.async_mode === false ? "Serial" : "Not reported", c.in_flight_at_submit, `${c.duration_ms.toFixed(2)} ms`, c.success ? "Completed" : "Failed"]));
     el("coverage").textContent = data.coverage;
   } catch (error) { if (current === generation) el("status").textContent = error.message; }
-  finally { if (current === generation && token) timer = setTimeout(() => poll(current), 2000); }
+  finally { if (current === generation && connected) timer = setTimeout(() => poll(current), 2000); }
 }
-el("login").addEventListener("submit", (event) => { event.preventDefault(); clearTimeout(timer); window.HailoGraphs.clear(); token = el("token").value; el("token").value = ""; poll(++generation); });
-el("logout").addEventListener("click", () => { token = ""; ++generation; clearTimeout(timer); el("status").textContent = "Disconnected"; el("summary").replaceChildren(); el("device").textContent = "Unavailable"; el("sensor-charts").replaceChildren(); window.HailoGraphs.clear(); table("clients", []); table("calls", []); });
+el("login").addEventListener("submit", (event) => { event.preventDefault(); clearTimeout(timer); connected = true; window.HailoGraphs.clear(); token = el("token").value; el("token").value = ""; poll(++generation); });
+el("logout").addEventListener("click", () => { token = ""; connected = false; ++generation; clearTimeout(timer); el("status").textContent = "Disconnected"; el("summary").replaceChildren(); el("device").textContent = "Unavailable"; el("sensor-charts").replaceChildren(); window.HailoGraphs.clear(); table("clients", []); table("calls", []); });
+
+fetch("/api/auth", {cache: "no-store"}).then(response => {
+  if (!response.ok) throw new Error("Cannot read dashboard authentication mode");
+  return response.json();
+}).then(auth => {
+  if (!auth.authentication_required) {
+    el("auth-notice").hidden = false;
+    el("token").required = false;
+    el("login").hidden = true;
+    connected = true;
+    poll(++generation);
+  }
+}).catch(error => { el("status").textContent = error.message; });

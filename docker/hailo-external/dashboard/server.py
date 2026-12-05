@@ -69,6 +69,17 @@ class State:
                     raise ValueError("Invalid call timing")
                 clean[key] = value
             clean["success"] = event.get("success") is True
+            mode = event.get("async_mode")
+            clean["async_mode"] = mode if type(mode) is bool else None
+            for key in ("batch_limit", "in_flight_at_submit"):
+                value = event.get(key)
+                if value is not None and (
+                    type(value) is not int or not 1 <= value <= 64
+                ):
+                    raise ValueError("Invalid pipeline metadata")
+                clean[key] = value
+            # Native completion callbacks do not expose the actual hardware burst.
+            clean["actual_batch_size"] = None
             row["recent_calls"].append(clean)
         row["received_at"] = time.time()
         with self.lock:
@@ -150,8 +161,10 @@ def sensor_loop(state, stop):
             state.sensors = sample
 
 
-def make_server(state, token, address=("0.0.0.0", 8080)):
-    if not token or len(token) < 16:
+def make_server(
+    state, token, address=("0.0.0.0", 8080), *, allow_unauthenticated=False
+):
+    if (token and len(token) < 16) or (not token and not allow_unauthenticated):
         raise ValueError("Set HAILO_DASHBOARD_TOKEN to at least 16 characters")
 
     class Handler(BaseHTTPRequestHandler):
@@ -175,6 +188,8 @@ def make_server(state, token, address=("0.0.0.0", 8080)):
             self.wfile.write(data)
 
         def authorized(self):
+            if not token and allow_unauthenticated:
+                return True
             return hmac.compare_digest(
                 self.headers.get("Authorization", ""), "Bearer " + token
             )
@@ -191,6 +206,8 @@ def make_server(state, token, address=("0.0.0.0", 8080)):
                 return self.respond(
                     200, (Path(__file__).parent / name).read_bytes(), mime
                 )
+            if self.path == "/api/auth":
+                return self.respond(200, {"authentication_required": bool(token)})
             if self.path == "/api/status":
                 if not self.authorized():
                     return self.respond(401, {"error": "Unauthorized"})

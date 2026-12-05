@@ -38,6 +38,15 @@ describe("Detector hardware diagnostics", () => {
         cameras: { private_camera: { address: "private" } },
         detectors: { hailo: { inference_speed: 21.4, pid: 10 } },
         hailo_mps: {
+          detector_settings: {
+            hailo: {
+              async_mode: true,
+              batch_size: 4,
+              max_in_flight: 16,
+              parallel_regions: 1,
+              multi_process_service: true,
+            },
+          },
           connection: {
             mode: "tcp",
             address: "hailort-service:50051",
@@ -55,6 +64,18 @@ describe("Detector hardware diagnostics", () => {
           service: { pid: 12, uptime_seconds: 100, memory_mb: 20 },
           devices: [],
           models: [
+            {
+              client_id: "object-client",
+              kind: "object",
+              model: "objects.hef",
+              pid: 10,
+              loaded: true,
+              completed: 40,
+              errors: 0,
+              calls_per_second: 25,
+              details: { async_mode: true, batch_size: 4, max_in_flight: 8 },
+              latency_sample: { count: 32, p50_ms: 17, p95_ms: 25.2 },
+            },
             {
               client_id: "face-client",
               kind: "embedding",
@@ -75,6 +96,12 @@ describe("Detector hardware diagnostics", () => {
     act(() => root.render(<DetectorInfoDialog open onOpenChange={() => {}} />));
     expect(document.body.textContent).toContain("face.hef");
     expect(document.body.textContent).toContain("32 ms");
+    expect(document.body.textContent).toContain("detectorInfo.asyncSettings");
+    expect(document.body.textContent).toContain(
+      "detectorInfo.effectiveOutstanding",
+    );
+    expect(document.body.textContent).toContain("17 ms");
+    expect(document.body.textContent).toContain("25.2 ms");
     expect(document.body.textContent).toContain("199.35 ms");
     expect(document.body.textContent).toContain("1.2 ms");
     expect(document.body.textContent).toContain("test-revision");

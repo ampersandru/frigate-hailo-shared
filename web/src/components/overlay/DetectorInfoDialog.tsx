@@ -125,6 +125,86 @@ export default function DetectorInfoDialog({
               ) : (
                 <p>{t("detectorInfo.noSensors")}</p>
               )}
+              <section className="space-y-3">
+                <h3 className="font-medium">
+                  {t("detectorInfo.asyncSettings")}
+                </h3>
+                {Object.entries(info?.detector_settings ?? {}).map(
+                  ([name, settings]) => (
+                    <div
+                      key={name}
+                      className="space-y-1 rounded border border-secondary p-3"
+                    >
+                      <h4 className="font-medium">{name}</h4>
+                      <p>
+                        {t("detectorInfo.asyncEnabled")}:{" "}
+                        {settings.async_mode
+                          ? t("detectorInfo.yes")
+                          : t("detectorInfo.no")}
+                      </p>
+                      <p>
+                        {t("detectorInfo.requestedBatch")}:{" "}
+                        {value(settings.batch_size)}
+                      </p>
+                      <p>
+                        {t("detectorInfo.requestedOutstanding")}:{" "}
+                        {value(settings.max_in_flight)}
+                      </p>
+                      <p>
+                        {t("detectorInfo.parallelRegions")}:{" "}
+                        {value(settings.parallel_regions)}
+                      </p>
+                      <p>
+                        {t("detectorInfo.timeouts")}:{" "}
+                        {value(data?.detectors?.[name]?.timeouts_total)}
+                      </p>
+                      <p>
+                        {t("detectorInfo.lateResults")}:{" "}
+                        {value(data?.detectors?.[name]?.late_results_total)}
+                      </p>
+                    </div>
+                  ),
+                )}
+                {info?.models
+                  ?.filter((model) => model.kind === "object")
+                  .map((model) => (
+                    <div
+                      key={model.client_id}
+                      className="space-y-1 rounded border border-secondary p-3"
+                    >
+                      <h4 className="font-medium">
+                        {model.model} · {t("detectorInfo.client")}: {model.pid}
+                      </h4>
+                      <p>
+                        {t("detectorInfo.effectiveBatch")}:{" "}
+                        {value(model.details?.batch_size)}
+                      </p>
+                      <p>
+                        {t("detectorInfo.effectiveOutstanding")}:{" "}
+                        {value(model.details?.max_in_flight)}
+                      </p>
+                      <p>
+                        {t("detectorInfo.rate")}:{" "}
+                        {value(model.calls_per_second)}
+                      </p>
+                      <p>
+                        {t("detectorInfo.latencySamples")}:{" "}
+                        {value(model.latency_sample?.count)}
+                      </p>
+                      <p>
+                        {t("detectorInfo.p50")}:{" "}
+                        {value(model.latency_sample?.p50_ms, " ms")}
+                      </p>
+                      <p>
+                        {t("detectorInfo.p95")}:{" "}
+                        {value(model.latency_sample?.p95_ms, " ms")}
+                      </p>
+                    </div>
+                  ))}
+                <p className="text-xs text-muted-foreground">
+                  {t("detectorInfo.asyncNote")}
+                </p>
+              </section>
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-sm">
                   <thead>

@@ -162,6 +162,11 @@ class HailoAsyncInference:
             ModelDiagnostics("object", hef_path) if multi_process_service else None
         )
 
+        if self.diagnostics:
+            self.diagnostics.details.update(
+                async_mode=False, batch_size=batch_size, max_in_flight=1
+            )
+
         from frigate.util.hailo_mps import vdevice_params
 
         params = vdevice_params(hailo_api, multi_process_service)
@@ -193,7 +198,15 @@ class HailoAsyncInference:
     ):
         if completion_info.exception:
             if self.diagnostics:
-                self.diagnostics.record(time.monotonic() - started, False)
+                self.diagnostics.record(
+                    time.monotonic() - started,
+                    False,
+                    metadata={
+                        "async_mode": False,
+                        "batch_limit": 1,
+                        "in_flight_at_submit": 1,
+                    },
+                )
             logger.error(f"Inference error: {completion_info.exception}")
         else:
             for i, bindings in enumerate(bindings_list):
@@ -209,11 +222,27 @@ class HailoAsyncInference:
                         }
                 except (ValueError, TypeError, RuntimeError):
                     if self.diagnostics:
-                        self.diagnostics.record(time.monotonic() - started, False)
+                        self.diagnostics.record(
+                            time.monotonic() - started,
+                            False,
+                            metadata={
+                                "async_mode": False,
+                                "batch_limit": 1,
+                                "in_flight_at_submit": 1,
+                            },
+                        )
                     logger.exception("Unable to decode Hailo object output")
                     return
                 if self.diagnostics:
-                    self.diagnostics.record(time.monotonic() - started, True)
+                    self.diagnostics.record(
+                        time.monotonic() - started,
+                        True,
+                        metadata={
+                            "async_mode": False,
+                            "batch_limit": 1,
+                            "in_flight_at_submit": 1,
+                        },
+                    )
                 self.output_store.put(request_ids[i], (input_batch[i], result))
 
     def _create_bindings(self, configured_infer_model) -> object:
@@ -311,10 +340,15 @@ class HailoPipeline:
         self.cim = cim
         self.diagnostics = getattr(engine, "diagnostics", None)
         self.started = {}
+        self.call_details = {}
         if self.diagnostics:
             self.diagnostics.loaded = True
             self.diagnostics.details.update(
-                batch_size=self.burst, max_in_flight=self.queue_size
+                async_mode=True,
+                requested_batch_size=batch_size,
+                requested_max_in_flight=max_in_flight,
+                batch_size=self.burst,
+                max_in_flight=self.queue_size,
             )
             self.diagnostics.publish(force=True)
         # one set of bindings per request the device can hold: a request owns
@@ -377,13 +411,21 @@ class HailoPipeline:
             self.cim.wait_for_async_ready(timeout_ms=left_ms)
             if self._closing:
                 raise RuntimeError("Hailo pipeline closed")
+            self.call_details[request] = {
+                "async_mode": True,
+                "batch_limit": self.burst,
+                "in_flight_at_submit": len(self.started),
+            }
             self.cim.run_async(
                 [bindings], partial(self._done, bindings=bindings, request=request)
             )
         except Exception:
             started = self.started.pop(request, None)
+            metadata = self.call_details.pop(request, None)
             if self.diagnostics and started is not None:
-                self.diagnostics.record(time.monotonic() - started, False)
+                self.diagnostics.record(
+                    time.monotonic() - started, False, metadata=metadata
+                )
             self._free.put(bindings)
             raise
 
@@ -408,8 +450,11 @@ class HailoPipeline:
             logger.error("Hailo: result for %s lost: %s", request, e)
         finally:
             started = self.started.pop(request, None)
+            metadata = self.call_details.pop(request, None)
             if self.diagnostics and started is not None:
-                self.diagnostics.record(time.monotonic() - started, success)
+                self.diagnostics.record(
+                    time.monotonic() - started, success, metadata=metadata
+                )
             self._free.put(bindings)
 
     def receive(self) -> tuple[str | None, np.ndarray | None]:

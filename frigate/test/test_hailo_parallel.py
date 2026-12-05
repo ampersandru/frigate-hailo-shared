@@ -85,6 +85,61 @@ class TestDashboard(unittest.TestCase):
                     "frame-ancestors 'none'", result.headers["Content-Security-Policy"]
                 )
 
+    def test_explicit_unauthenticated_mode_and_token_precedence(self):
+        server = self.module.make_server(
+            self.state, "", ("127.0.0.1", 0), allow_unauthenticated=True
+        )
+        thread = threading.Thread(target=server.serve_forever)
+        thread.start()
+        try:
+            url = f"http://127.0.0.1:{server.server_port}"
+            with urllib.request.urlopen(url + "/api/auth", timeout=3) as response:
+                self.assertFalse(json.load(response)["authentication_required"])
+            payload = self.sample()
+            payload["recent_calls"][0].update(
+                async_mode=True,
+                batch_limit=4,
+                in_flight_at_submit=3,
+                actual_batch_size=4,
+            )
+            request = urllib.request.Request(
+                url + "/api/clients", data=json.dumps(payload).encode()
+            )
+            with urllib.request.urlopen(request, timeout=3) as response:
+                self.assertEqual(response.status, 200)
+            with urllib.request.urlopen(url + "/api/status", timeout=3) as response:
+                call = json.load(response)["recent_calls"][0]
+            self.assertEqual(call["batch_limit"], 4)
+            self.assertEqual(call["in_flight_at_submit"], 3)
+            self.assertIsNone(call["actual_batch_size"])
+        finally:
+            server.shutdown()
+            server.server_close()
+            thread.join(5)
+        with self.request("/api/auth") as response:
+            self.assertTrue(json.load(response)["authentication_required"])
+
+    def test_missing_token_disables_dashboard_without_stopping_native_service(self):
+        supervisor = load("service_supervisor", "docker/hailo-external/run_service.py")
+        with (
+            patch.dict("sys.modules", {"dashboard.server": self.module}),
+            patch.dict(
+                "os.environ",
+                {
+                    "HAILO_DASHBOARD_ENABLED": "1",
+                    "HAILO_DASHBOARD_TOKEN": "",
+                    "HAILO_DASHBOARD_ALLOW_UNAUTHENTICATED": "0",
+                    "HAILORT_SERVICE_ADDRESS": "0.0.0.0:50051",
+                },
+            ),
+            patch("os.execv", side_effect=SystemExit("native service")) as execute,
+        ):
+            with self.assertRaisesRegex(SystemExit, "native service"):
+                supervisor.main()
+        self.assertEqual(
+            execute.call_args.args[0], "/opt/hailort-mps/bin/hailort_service"
+        )
+
     def test_snapshots_bounded_validated_and_stale(self):
         for i in range(140):
             self.state.ingest(self.sample(str(i)))

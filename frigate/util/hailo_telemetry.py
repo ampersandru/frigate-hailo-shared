@@ -40,7 +40,9 @@ def publish(snapshot):
     global _started
     address = os.environ.get("HAILO_TELEMETRY_URL", "")
     token = os.environ.get("HAILO_DASHBOARD_TOKEN", "")
-    if not address or not token:
+    if not address or (
+        not token and os.environ.get("HAILO_DASHBOARD_ALLOW_UNAUTHENTICATED") != "1"
+    ):
         return
     try:
         body = json.dumps(snapshot, allow_nan=False).encode()

@@ -570,20 +570,44 @@ def stats_snapshot(
         proc_stats["mem"] = usage.get("mem")
 
     if (
-        any(d.type == "hailo8l" and d.multi_process_service for d in config.detectors.values())
-        or (config.face_recognition.enabled and config.face_recognition.model_size == "hailo")
-        or (config.classification.bird.enabled and config.classification.bird.hailo is not None)
+        any(
+            d.type == "hailo8l" and d.multi_process_service
+            for d in config.detectors.values()
+        )
+        or (
+            config.face_recognition.enabled
+            and config.face_recognition.model_size == "hailo"
+        )
+        or (
+            config.classification.bird.enabled
+            and config.classification.bird.hailo is not None
+        )
     ):
         from frigate.util.hailo_diagnostics import collect_diagnostics
 
         stats["hailo_mps"] = collect_diagnostics()
         stats["hailo_mps"]["devices"] = get_hailo_device_details()
+        stats["hailo_mps"]["detector_settings"] = {
+            name: {
+                "async_mode": detector.async_mode,
+                "batch_size": detector.batch_size,
+                "max_in_flight": detector.max_in_flight,
+                "parallel_regions": detector.parallel_regions,
+                "multi_process_service": detector.multi_process_service,
+            }
+            for name, detector in config.detectors.items()
+            if detector.type == "hailo8l"
+        }
         if config.face_recognition.model_size == "hailo":
             face = config.face_recognition
             stats["hailo_mps"]["face_settings"] = {
-                key: getattr(face, key) for key in (
-                    "detection_threshold", "recognition_threshold", "min_area",
-                    "min_faces", "blur_confidence_filter",
+                key: getattr(face, key)
+                for key in (
+                    "detection_threshold",
+                    "recognition_threshold",
+                    "min_area",
+                    "min_faces",
+                    "blur_confidence_filter",
                 )
             }
         service = stats["hailo_mps"].get("service")

@@ -15,6 +15,16 @@ export interface FrigateStats {
 }
 
 export type HailoMpsStats = {
+  detector_settings?: Record<
+    string,
+    {
+      async_mode: boolean;
+      batch_size: number;
+      max_in_flight: number;
+      parallel_regions: number;
+      multi_process_service: boolean;
+    }
+  >;
   connection?: {
     mode: "local" | "tcp";
     address: string | null;
@@ -61,6 +71,18 @@ export type HailoMpsStats = {
     last_call_ms: number | null;
     calls_per_second: number;
     snapshot_age_seconds: number;
+    details?: {
+      async_mode?: boolean;
+      batch_size?: number;
+      max_in_flight?: number;
+      requested_batch_size?: number;
+      requested_max_in_flight?: number;
+    };
+    latency_sample?: {
+      count: number;
+      p50_ms: number | null;
+      p95_ms: number | null;
+    };
   }[];
 };
 
@@ -99,6 +121,8 @@ export type CpuStats = {
 };
 
 export type DetectorStats = {
+  timeouts_total?: number;
+  late_results_total?: number;
   detection_start: number;
   inference_speed: number;
   pid: number;
