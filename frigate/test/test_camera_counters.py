@@ -353,6 +353,8 @@ class TestStats(unittest.TestCase):
     def snapshot(self, counters: dict[str, CameraCounters]) -> dict:
         config = SimpleNamespace(
             detectors={},
+            face_recognition=SimpleNamespace(enabled=False),
+            classification=SimpleNamespace(bird=SimpleNamespace(enabled=False)),
             cameras={"c": SimpleNamespace(detect=SimpleNamespace(fps=5, enabled=True))}
         )
         metrics = MagicMock()
