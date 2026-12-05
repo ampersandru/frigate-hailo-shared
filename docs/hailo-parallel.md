@@ -2,7 +2,7 @@
 
 This branch is based on `hailo-mps-external`. The vendor HailoRT 4.21 daemon and
 native MPS protocol are unchanged. The Frigate request pipeline is adapted from
-Brian Birgenheier's Frigate 0.18.2 patch set (pipeline/counter patches 0003 through
+Brian's Frigate 0.18.2 patch set (pipeline/counter patches 0003 through
 0011). Unrelated camera-guard and GenAI backports are not included.
 
 ## Controls
