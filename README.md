@@ -1,16 +1,62 @@
-# Experimental parallel object requests and service dashboard
+# frigate-hailo-shared: parallel requests over native HailoRT MPS
 
-This **`hailo-mps-parallel`** branch extends `hailo-mps-external` with opt-in object request pipelining, bounded batch/concurrency controls, parallel camera regions, and an authenticated native-service diagnostics dashboard. It keeps Hailo's daemon and inference protocol unchanged. **New pipelining/dashboard changes have not yet been validated on a Hailo device.** Earlier hardware results below belong to the external baseline.
+The **`hailo-mps-parallel`** branch extends `hailo-mps-external` with opt-in object request pipelining, bounded batch/concurrency controls, parallel camera regions, and an authenticated service dashboard with resource graphs. Frigate 0.18.3 and optional Whisper clients share one accelerator through **Hailo's official `hailort_service`**, in a separate container. The vendor daemon and inference protocol are unchanged.
 
-See [parallel configuration, dashboard setup and validation](docs/hailo-parallel.md). No model recompilation or host driver update is required by these changes.
+**Hardware status:** a user-reported December 5, 2026 DXP2800 Hailo-8 deployment passed bounded async load tests, recording checks and concurrent Whisper transcription. This does not establish long-term reliability or a universal throughput gain. Live bird classification remains unverified. Model weights are not included. This is an independent experimental fork, not an official Frigate release.
 
-# frigate-hailo-shared: external native HailoRT MPS
+[Parallel setup and validation](docs/hailo-parallel.md) · [External-service guide](docs/hailo-external-service.md) · [Face and bird model builds](#building-face-and-bird-hefs)
 
-This branch builds on **`hailo-mps-external`** and runs Frigate 0.18.3 and an optional Whisper transcription API as clients of **Hailo's official `hailort_service`**, packaged in its own Docker container. One Hailo-8 serves Frigate object detection, face detection/encoding, optional bird classification, and Whisper encoder/decoder inference.
+## How parallel async requests work
 
-This is an independent experimental fork, not an official Frigate release. The external deployment has been exercised on a user's DXP2800 Hailo-8 with HailoRT **4.21.0**. Model weights are not included.
+```mermaid
+flowchart TB
+  subgraph F["Frigate container"]
+    C["Camera processes<br/>Prepare detection regions"]
+    R["Per-camera request slots<br/>parallel_regions: 1 to 4"]
+    Q["Detection queue<br/>Unique request IDs"]
+    P["Pipelined object runner<br/>Submit without waiting for every result"]
+    B["Per-request input/output bindings<br/>max_in_flight bounds outstanding work"]
+    CB["Completion callback<br/>Decode/copy NMS before buffer reuse"]
+    OUT["Match reply to request ID<br/>Discard superseded results<br/>Return detections to camera"]
+    E["Separate enrichment clients<br/>SCRFD + face encoder + optional bird"]
+    C --> R --> Q --> P --> B
+    CB --> OUT --> C
+  end
+  W["Whisper container<br/>Encoder + decoder clients"]
+  S["Unmodified native HailoRT MPS service<br/>ROUND_ROBIN scheduler<br/>Object bursts capped by batch_size"]
+  H["One Hailo-8<br/>Only service maps /dev/hailo0"]
+  B -->|"Async native MPS requests over TCP"| S
+  E -->|"Native MPS"| S
+  W -->|"Native MPS"| S
+  S --> H
+  H -->|"Completion through native service"| CB
+  D["Service dashboard :10301<br/>Resource graphs + sampled recent calls"]
+  F -.->|"Optional bounded telemetry"| D
+  W -.->|"Optional bounded telemetry"| D
+```
 
-## How it works
+**Serial mode** submits an object crop and waits for its result before the next. **Async mode** keeps multiple object requests outstanding so HailoRT can schedule queued work in bursts. For multi-context HEFs this can amortize context-loading overhead. `batch_size` sets a maximum burst; it does not force a lone request to wait for a full batch. This is request concurrency and scheduling, not a guarantee that different models execute simultaneously on the chip.
+
+Each request owns its native buffers until completion. The callback converts NMS output before reusing those buffers, and request IDs prevent superseded replies being mistaken for current requests. `parallel_regions` supplies additional regions from one camera frame; multiple cameras can already supply concurrent requests with it set to 1.
+
+```yaml
+detectors:
+  hailo:
+    type: hailo8l
+    multi_process_service: true
+    async_mode: true       # Default false: retain the serial runner
+    batch_size: 4          # Maximum burst, range 1 to 16
+    max_in_flight: 16      # Requested outstanding limit, range 1 to 64
+    parallel_regions: 1   # Regions per camera frame, range 1 to 4
+networking:
+  hailo_service_address: hailort-service:50051
+```
+
+Settings require a Frigate restart and are available in the schema-driven detector settings UI. The effective burst/concurrency limits depend on SDK capacity. The tested batch-4 deployment requested 16 outstanding requests but reported **8 effective slots**. That is an observation for that configuration, not a universal 2×batch rule.
+
+The current pipeline supports **one configured object detector**, while continuing to share MPS with face, bird and Whisper clients. Larger bursts can increase other models' wait times, so measure those workloads too. No HEF recompilation or host driver update is required by these changes.
+
+## Container layout
 
 ```mermaid
 flowchart LR
@@ -31,7 +77,7 @@ flowchart LR
   W -.->|"Shares Frigate PID namespace<br/>Initial 4.21 client-identity constraint"| F
 ```
 
-The service is built from pinned official HailoRT source with `HAILO_BUILD_SERVICE=ON`. This is the vendor protocol, not the former custom inference worker, manifest, or Frigate-specific API. Each native client uses service-backed VDevices with `ROUND_ROBIN` scheduling and a shared group ID. Models stay configured between requests; the device schedules their work. Multiple clients do not imply simultaneous execution of different networks on the silicon or the separate object-model pipelining/batching optimization.
+The service is built from pinned official HailoRT source with `HAILO_BUILD_SERVICE=ON`. This is the vendor protocol, not the former custom inference worker, manifest, or Frigate-specific API. Each native client uses service-backed VDevices with `ROUND_ROBIN` scheduling and a shared group ID. Models stay configured between requests; the device schedules their work. MPS provides sharing across clients; this branch adds the Frigate-side object pipeline shown above. Neither mechanism guarantees simultaneous execution of different networks on the silicon.
 
 Only the service container receives `/dev/hailo0`. Frigate retains `/dev/dri` for Intel video acceleration. Clients use native TCP transport without shared inference-buffer mounts. Keep port 50051 unpublished: this configuration does not add authentication or TLS to the vendor listener.
 
@@ -129,22 +175,49 @@ The response is `{"text":"..."}`. `whisper-1` is an alias for the configured loc
 
 The API binds to localhost by default. For a trusted LAN client, choose an appropriate `WHISPER_BIND_ADDRESS` and set an API key; the base URL is `http://HOST:10300/v1`. This is not a Wyoming server. Home Assistant integration needs a client supporting a custom transcription endpoint or an additional Wyoming adapter.
 
-## Reported hardware results
+## Reported parallel-MPS hardware results
 
-These are **user-reported December 4, 2026 observations**, not standardized benchmarks or independently reproduced measurements. Setup: UGREEN DXP2800, Intel N100, Debian, full Hailo-8, 19 configured cameras, native HailoRT 4.21.0 external service, existing Frigate+ object model and face/bird HEFs.
+These are **user-reported December 5, 2026 results**, not independently reproduced benchmarks. Setup: UGREEN DXP2800, Intel N100, Debian, full Hailo-8, 19 configured cameras, native external HailoRT/driver/firmware 4.21.0 and the existing Frigate+ object model. Images were built on Unraid from [`22cce24a5f71ffa49dde50e844654253fbd5882d`](https://github.com/ampersandru/frigate-hailo-shared/commit/22cce24a5f71ffa49dde50e844654253fbd5882d) and deployed through Dockhand.
 
-| Observation | Reported result |
-| --- | --- |
-| Initial external-service test | 7/7 exact known-fixture Tiny transcriptions; Frigate continued inferring |
-| Whisper restart coverage | Two stop/start rounds with successful transcription afterward |
-| Object inference during initial test | Average 21.2 ms versus approximately 20 ms baseline; zero reported object errors |
-| Fixed-image deployment, revision `38be4b75b` | Startup gate passed without bind-mounted workaround; no recurring local-device probe errors in supplied logs |
-| Fixed-image object inference | Average 23.3 ms; same Frigate+ model; clients loaded |
-| Fixed-image Whisper check | 5/5 exact fixture transcriptions reported; five HTTP 200 transcription responses visible in supplied logs |
-| Recording / cameras after fixed-image restart | 97 recording segments in three minutes; 17/19 cameras initially streaming |
-| Face / bird | SCRFD, face encoder and bird clients loaded; new live face/bird recognition not established by these reports |
+A looped 10-second front-door fixture supplied a detect-only benchmark camera while the other live cameras continued running. Each measurement window lasted 120 seconds. Fixture input was fixed, but background live-camera demand varied; the results show a directional benefit under load, not a precisely isolated speedup.
 
-Model-call timings include host/service/scheduler wait; they are not pure NPU compute time or maximum-throughput figures. HTTP 200 alone does not establish transcript accuracy: exact matches above are the operator's reported response checks. Long-term stability, Base performance, arbitrary-client isolation and shared-daemon recovery remain unverified. The first cutover took approximately 31 minutes including startup-bug debugging; this is not a recommended or expected outage duration.
+| Test | Aggregate object completions/s | Benchmark-camera processed / skipped FPS | Notes |
+| --- | ---: | --- | --- |
+| Low demand, serial | 14.8 | Not reported | 5 FPS fixture input |
+| Low demand, async | 17.2 | Not reported | No established low-load benefit |
+| Saturated serial, two windows | 35.5 / 30.6 | Approximately 15–16 / 4–5 | 20 FPS fixture input |
+| Warm async, batch 4 / regions 1 | **46.0** | **17.8 / 2.3** | Selected configuration |
+| Async, batch 8 | 40.6 | Not reported | No improvement over batch 4 in these windows |
+| Async, batch 4 / regions 2 | 40.5 | **18.5 / 1.5** | Better camera completeness, lower aggregate throughput |
+
+Warm batch-4 async throughput was approximately **30–50% higher** than the two serial windows. Aggregate object completions count region requests across cameras, not unique video frames. This is not a maximum-capacity figure or proof that the same gain applies to another workload.
+
+- The first async window reported only 7.9 completions/s. The operator attributed this to cold-pipeline behavior; warm for at least 90 seconds and repeat before comparing. Its exact cause was not independently established.
+- Warm async call latency was reported as **p50 17.0 ms / p95 25.2 ms**, from a **32-call telemetry tail**. Treat these as small-sample observations, not full-window percentiles or pure NPU compute time.
+- The operator reported zero inference errors and zero missed regions across eight benchmark windows. One intermediate process's retained telemetry row separately showed one error; final production rows were zero. Do not collapse these into a blanket zero-error history.
+- Five concurrent Whisper Tiny fixture requests transcribed correctly: **1.16–1.19 seconds warm**, versus **16.5 seconds for the first cold request**. Frigate kept inferring through two Whisper stop/start rounds and transcription worked afterward.
+- Face work was exercised using replay input; the report included an `Andrew` label. No suitable live face traffic occurred during the test. A `Cooper` label was also reported, but a label alone does not establish face recognition, especially for an existing dog label. Live bird classification was not exercised.
+- The dashboard authenticated correctly and reported chip sensors at **46–47 °C**, daemon RSS, host resources, model clients and Whisper encoder/decoder calls. Its recent-call list is sampled, not a complete event log.
+- Final reported state: all three containers healthy, zero restarts, 17/19 cameras streaming (same as baseline), recordings and events flowing, no new kernel faults. Cutover interruption was approximately three minutes.
+
+The selected configuration remains **async enabled, batch 4, requested max_in_flight 16 (effective 8), parallel_regions 1**. These bounded tests support further use and monitoring; long-term reliability, live bird results and shared-daemon recovery remain unverified.
+
+## Service dashboard
+
+Enable the dashboard and client reporting through the private stack environment:
+
+```dotenv
+HAILO_DASHBOARD_ENABLED=1
+HAILO_DASHBOARD_TOKEN=REPLACE_WITH_A_RANDOM_SECRET_AT_LEAST_16_CHARACTERS
+HAILO_DASHBOARD_BIND_ADDRESS=127.0.0.1
+HAILO_TELEMETRY_URL=http://hailort-service:8080
+```
+
+Use the same token for the service, Frigate and Whisper. The reference dashboard URL is **http://127.0.0.1:10301**; choose a trusted host interface for LAN access. Keep the token private and native gRPC port 50051 unpublished.
+
+The responsive UI includes rolling CPU/memory/temperature graphs, available device/runtime information, model completion/error counters and recent calls with model, service, timestamp, duration and outcome. Graphs retain 60 browser samples, about two minutes; missing readings are gaps/unavailable, never fabricated zeroes. Power remains unavailable when no collector supports it. CPU/RAM readings describe host/service software resources, not accelerator utilization or accelerator memory.
+
+Only instrumented clients are visible. [Dashboard setup, security and telemetry limits](docs/hailo-parallel.md#dashboard-availability-and-scope).
 
 ## Building face and bird HEFs
 

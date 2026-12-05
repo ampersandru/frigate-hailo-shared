@@ -1,6 +1,8 @@
 # Parallel Frigate clients and HailoRT service dashboard
 
-This branch is based on `hailo-mps-external`. The vendor HailoRT 4.21 daemon and
+This branch is based on `hailo-mps-external`. A December 5, 2026 operator report
+validated bounded async load tests and concurrent Whisper on a full Hailo-8; see
+[the measured results and caveats](../README.md#reported-parallel-mps-hardware-results). The vendor HailoRT 4.21 daemon and
 native MPS protocol are unchanged. The Frigate request pipeline is adapted from
 Brian's Frigate 0.18.2 patch set (pipeline/counter patches 0003 through
 0011). Unrelated camera-guard and GenAI backports are not included.
