@@ -1,6 +1,6 @@
 # frigate-hailo-shared: parallel requests over native HailoRT MPS
 
-The **`hailo-mps-parallel`** branch extends `hailo-mps-external` with opt-in object request pipelining, bounded batch/concurrency controls, parallel camera regions, and an authenticated service dashboard with resource graphs. Frigate 0.18.3 and optional Whisper clients share one accelerator through **Hailo's official `hailort_service`**, in a separate container. The vendor daemon and inference protocol are unchanged. This addition was added with help from Brian B's created code.
+The **`hailo-mps-parallel`** branch extends `hailo-mps-external` with opt-in object request pipelining, bounded batch/concurrency controls, parallel camera regions, and a service dashboard with resource graphs and optional explicit no-token access. Frigate 0.18.3 and optional Whisper clients share one accelerator through **Hailo's official `hailort_service`**, in a separate container. The vendor daemon and inference protocol are unchanged. This addition was added with help from Brian B's created code.
 
 **Hardware status:** a user-reported December 5, 2026 DXP2800 Hailo-8 deployment passed bounded async load tests, recording checks and concurrent Whisper transcription. This does not establish long-term reliability or a universal throughput gain. Live bird classification remains unverified. Model weights are not included. This is an independent experimental fork, not an official Frigate release.
 
@@ -156,7 +156,7 @@ Before replacing an existing deployment, back up its config and stack definition
 docker compose -f docker/hailo-external/compose.yaml up -d hailort-service frigate
 ```
 
-For Dockhand or another stack manager, use the same service definitions and prebuilt image tags. Supply environment/secrets through that manager; an `env_file` on the Docker host may not be visible to a remote deployer. Confirm recordings and actual object inference before adding Whisper load.
+For Dockhand or another stack manager, use the same service definitions and prebuilt image tags. When images were transferred with `docker load` and are not in a registry, deploy with **`pull:false`** in Dockhand; otherwise its default pull can fail with "pull access denied". Supply environment/secrets through that manager; an `env_file` on the Docker host may not be visible to a remote deployer. Confirm recordings and actual object inference before adding Whisper load.
 
 ## Prepare and test Whisper
 
@@ -204,18 +204,45 @@ The selected configuration remains **async enabled, batch 4, requested max_in_fl
 
 ## Service dashboard
 
-Enable the dashboard and client reporting through the private stack environment:
+The dashboard is disabled by default. Choose one of the following authentication modes in the private stack environment.
+
+### Token-protected dashboard (default authentication mode)
 
 ```dotenv
 HAILO_DASHBOARD_ENABLED=1
+HAILO_DASHBOARD_ALLOW_UNAUTHENTICATED=0
 HAILO_DASHBOARD_TOKEN=REPLACE_WITH_A_RANDOM_SECRET_AT_LEAST_16_CHARACTERS
 HAILO_DASHBOARD_BIND_ADDRESS=127.0.0.1
 HAILO_TELEMETRY_URL=http://hailort-service:8080
 ```
 
-Use the same token for the service, Frigate and Whisper. To explicitly allow no-token access, set `HAILO_DASHBOARD_ALLOW_UNAUTHENTICATED=1` and leave the token empty on the service and clients. This permits both unauthenticated viewing and telemetry ingestion; use only on a trusted local network. A configured token still takes precedence. The reference dashboard URL is **http://127.0.0.1:10301**; choose a trusted host interface for LAN access. Keep the token private and native gRPC port 50051 unpublished.
+Supply the same token to the service, Frigate and Whisper. Enter it in the dashboard; the browser retains it only in memory. Operational status and telemetry ingestion require the token. Do not commit it or print its value.
+
+### Explicit no-token dashboard for a trusted local network
+
+```dotenv
+HAILO_DASHBOARD_ENABLED=1
+HAILO_DASHBOARD_ALLOW_UNAUTHENTICATED=1
+HAILO_DASHBOARD_TOKEN=
+HAILO_DASHBOARD_BIND_ADDRESS=127.0.0.1
+HAILO_TELEMETRY_URL=http://hailort-service:8080
+```
+
+Set `HAILO_DASHBOARD_ALLOW_UNAUTHENTICATED=1` and the empty token on **all three containers**, including clients sending telemetry. Set `HAILO_DASHBOARD_ENABLED=1` on the service. This mode allows both viewing **and telemetry ingestion** without authentication; use only on a trusted local network. The page connects automatically and displays an unauthenticated-access notice.
+
+**A nonempty token still takes precedence.** Remove old dashboard-token injection from Dockhand secrets, environment substitutions and env files if selecting no-token mode. An empty literal must reach the actual containers; removing one Compose entry does not necessarily remove another source of the variable. Preserve `WHISPER_API_KEY`, Frigate authentication and all unrelated secrets: dashboard authentication is independent of both applications.
+
+With no valid token and no explicit unauthenticated opt-in, the dashboard is disabled with a warning while the native inference daemon continues running.
+
+The reference URL is **http://127.0.0.1:10301**. For trusted LAN access, bind to the appropriate host interface, for example `HAILO_DASHBOARD_BIND_ADDRESS=192.168.29.45` on the reported DXP2800; then open **http://192.168.29.45:10301**. Changing container environment or port bindings requires recreation, not merely a Frigate config restart. Recreate Whisper alongside Frigate because it shares Frigate's PID namespace. Keep the native gRPC port 50051 unpublished and do not expose the no-token dashboard publicly.
+
+Verify the selected mode using `/api/auth`: it returns `authentication_required: true` for token-protected access and `false` for explicit no-token access. In no-token mode `/api/status` should return HTTP 200 without an Authorization header.
 
 The responsive UI includes rolling CPU/memory/temperature graphs, available device/runtime information, model completion/error counters and recent calls with model, service, timestamp, duration and outcome. Graphs retain 60 browser samples, about two minutes; missing readings are gaps/unavailable, never fabricated zeroes. Power remains unavailable when no collector supports it. CPU/RAM readings describe host/service software resources, not accelerator utilization or accelerator memory.
+
+Recent-call rows include async mode, the batch limit, outstanding requests at submission and per-call duration. Actual hardware batch membership and whole-burst duration are not exposed by native completion callbacks, so they remain unknown rather than being inferred from the batch limit.
+
+**Latest deployment verification:** the December 5 operator report for [`70c61261ad3b1b4d8c2b04c79aaa5728b09806cc`](https://github.com/ampersandru/frigate-hailo-shared/commit/70c61261ad3b1b4d8c2b04c79aaa5728b09806cc) confirmed no-token dashboard access on the trusted LAN, continued Frigate inference/recording, and three correct Whisper fixture transcriptions with Whisper API authentication still enabled. Detector Info showed requested 16/effective 8 outstanding requests, batch limit 4, and zero displayed timeout/late-result counters. The update took approximately 6.3 minutes, including an initial failed registry pull; deploying the loaded images with `pull:false` resolved it. These are operator-reported deployment checks, not a new throughput benchmark.
 
 Only instrumented clients are visible. [Dashboard setup, security and telemetry limits](docs/hailo-parallel.md#dashboard-availability-and-scope).
 

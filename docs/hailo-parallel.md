@@ -72,7 +72,7 @@ flowchart LR
   F -.->|Bounded snapshots| D[Service dashboard HTTP]
   W -.->|Bounded snapshots| D
   D -.->|Local process and optional sensor sampling| S
-  B[Browser] -->|Token-authenticated diagnostics| D
+  B[Browser] -->|Diagnostics HTTP (auth configurable)| D
 ```
 
 The dashboard provides:
