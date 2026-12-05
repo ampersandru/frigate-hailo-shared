@@ -6,7 +6,7 @@ See [parallel configuration, dashboard setup and validation](docs/hailo-parallel
 
 # frigate-hailo-shared: external native HailoRT MPS
 
-This **`hailo-mps-external`** branch runs Frigate 0.18.3 and an optional Whisper transcription API as clients of **Hailo's official `hailort_service`**, packaged in its own Docker container. One Hailo-8 serves Frigate object detection, face detection/encoding, optional bird classification, and Whisper encoder/decoder inference.
+This branch builds on **`hailo-mps-external`** and runs Frigate 0.18.3 and an optional Whisper transcription API as clients of **Hailo's official `hailort_service`**, packaged in its own Docker container. One Hailo-8 serves Frigate object detection, face detection/encoding, optional bird classification, and Whisper encoder/decoder inference.
 
 This is an independent experimental fork, not an official Frigate release. The external deployment has been exercised on a user's DXP2800 Hailo-8 with HailoRT **4.21.0**. Model weights are not included.
 
@@ -56,7 +56,7 @@ CPU work still includes crop preparation, face alignment/gallery matching, audio
 Use a Linux Docker host. Builds can run on a faster machine, such as Unraid, and the resulting images can be transferred to the accelerator host with `docker save` / `docker load`.
 
 ```sh
-git clone --branch hailo-mps-external https://github.com/ampersandru/frigate-hailo-shared.git
+git clone --branch hailo-mps-parallel https://github.com/ampersandru/frigate-hailo-shared.git
 cd frigate-hailo-shared
 cp docker/hailo-external/.env.example docker/hailo-external/.env
 ```
