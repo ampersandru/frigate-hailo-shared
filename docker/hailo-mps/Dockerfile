@@ -81,6 +81,7 @@ COPY --from=hailort-build /opt/hailort-mps /opt/hailort-mps
 ENV LD_LIBRARY_PATH=/opt/hailort-mps/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}
 WORKDIR /opt/frigate
 COPY frigate/util/hailo_service.py /opt/frigate/frigate/util/hailo_service.py
+COPY frigate/util/hailo_diagnostics.py frigate/util/hailo_telemetry.py /opt/frigate/frigate/util/
 COPY docker/hailo-external/ /opt/frigate/docker/hailo-external/
 ENV HAILORT_SERVICE_ADDRESS=0.0.0.0:50051 HAILO_SERVICE_SHARED_MEMORY_OFF=1
 COPY docker/hailo-mps/check_runtime.py /opt/frigate/docker/hailo-external/check_runtime.py

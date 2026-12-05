@@ -1,13 +1,14 @@
 from enum import Enum
 from typing import TypedDict
 
-from frigate.camera import CameraMetrics
+from frigate.camera import CameraCounters, CameraMetrics
 from frigate.data_processing.types import DataProcessorMetrics
 from frigate.object_detection.base import ObjectDetectProcess
 
 
 class StatsTrackingTypes(TypedDict):
     camera_metrics: dict[str, CameraMetrics]
+    camera_counters: dict[str, CameraCounters]
     embeddings_metrics: DataProcessorMetrics
     detectors: dict[str, ObjectDetectProcess]
     started: int

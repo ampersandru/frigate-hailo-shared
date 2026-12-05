@@ -17,7 +17,7 @@ from playhouse.sqlite_ext import SqliteExtDatabase
 
 from frigate.api.auth import hash_password
 from frigate.api.fastapi_app import create_fastapi_app
-from frigate.camera import CameraMetrics, PTZMetrics
+from frigate.camera import CameraCounters, CameraMetrics, PTZMetrics
 from frigate.camera.maintainer import CameraMaintainer
 from frigate.comms.base_communicator import Communicator
 from frigate.comms.dispatcher import Dispatcher
@@ -49,6 +49,7 @@ from frigate.debug_replay import (
     DebugReplayManager,
     cleanup_replay_cameras,
 )
+from frigate.detectors import detection_input_size, regions_in_flight
 from frigate.embeddings import EmbeddingProcess, EmbeddingsContext
 from frigate.events.audio import AudioProcessor
 from frigate.events.cleanup import EventCleanup
@@ -68,7 +69,7 @@ from frigate.models import (
     Trigger,
     User,
 )
-from frigate.object_detection.base import ObjectDetectProcess
+from frigate.object_detection.base import ObjectDetectProcess, open_detection_shms
 from frigate.output.output import OutputProcess
 from frigate.ptz.autotrack import PtzAutoTrackerThread
 from frigate.ptz.onvif import OnvifController
@@ -103,6 +104,7 @@ class FrigateApp:
         self.detection_shms: list[mp.shared_memory.SharedMemory] = []
         self.log_queue: Queue = mp.Queue()
         self.camera_metrics: DictProxy = self.metrics_manager.dict()
+        self.camera_counters: dict[str, CameraCounters] = {}
 
         self.embeddings_metrics = DataProcessorMetrics(
             self.metrics_manager, list(config.classification.custom.keys())
@@ -153,6 +155,7 @@ class FrigateApp:
     def init_camera_metrics(self) -> None:
         # create camera_metrics
         for camera_name in self.config.cameras.keys():
+            self.camera_counters[camera_name] = CameraCounters()
             self.camera_metrics[camera_name] = CameraMetrics(self.metrics_manager)
             self.ptz_metrics[camera_name] = PTZMetrics(
                 autotracker_enabled=self.config.cameras[
@@ -343,7 +346,19 @@ class FrigateApp:
         self.dispatcher.profile_manager = self.profile_manager
 
     def start_detectors(self) -> None:
+        slots = regions_in_flight(self.config.detectors)
+
+        if slots > 1:
+            logger.info("Detecting up to %d regions of a frame at once", slots)
+            input_size = detection_input_size(self.config.detectors)
+
         for name in self.config.cameras.keys():
+            if slots > 1:
+                self.detection_shms.extend(
+                    shm for shm, _ in open_detection_shms(name, slots, input_size)
+                )
+                continue
+
             try:
                 largest_frame = max(
                     [
@@ -413,6 +428,7 @@ class FrigateApp:
             self.detection_queue,
             self.detected_frames_queue,
             self.camera_metrics,
+            self.camera_counters,
             self.ptz_metrics,
             self.stop_event,
             self.metrics_manager,
@@ -458,6 +474,7 @@ class FrigateApp:
             stats_init(
                 self.config,
                 self.camera_metrics,
+                self.camera_counters,
                 self.embeddings_metrics,
                 self.detectors,
                 self.processes,

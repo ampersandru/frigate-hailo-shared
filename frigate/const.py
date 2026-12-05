@@ -176,3 +176,14 @@ PASSWORD_HASH_ALGORITHM = "pbkdf2_sha256"
 # Queues
 
 FAST_QUEUE_TIMEOUT = 0.00001  # seconds
+
+# A frame with regions is slow when they are not all answered within this many
+# seconds of the frame being dequeued. A fork-only counter: None removes
+# slow_frames_total from the counters, the stats and the metrics.
+SLOW_FRAME_SECONDS: float | None = 0.2
+
+# Detection results: up to 20 rows of (label, score, y_min, x_min, y_max, x_max)
+
+DETECTION_OUTPUT_SHAPE = (20, 6)
+# in bytes, float32
+DETECTION_OUTPUT_SIZE = DETECTION_OUTPUT_SHAPE[0] * DETECTION_OUTPUT_SHAPE[1] * 4

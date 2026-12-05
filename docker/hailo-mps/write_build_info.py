@@ -8,6 +8,10 @@ from pathlib import Path
 root = Path("/opt/frigate")
 files = [
     "frigate/util/hailo_mps.py",
+    "frigate/util/hailo_telemetry.py",
+    "frigate/object_detection/base.py",
+    "frigate/comms/object_detector_signaler.py",
+    "docker/hailo-external/dashboard/server.py",
     "frigate/util/hailo_service.py",
     "frigate/config/network.py",
     "docker/hailo-external/launch_frigate.py",

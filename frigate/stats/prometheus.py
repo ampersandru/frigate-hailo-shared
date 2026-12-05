@@ -10,6 +10,41 @@ from prometheus_client.core import (
     InfoMetricFamily,
 )
 
+from frigate.camera import CameraCounters
+from frigate.const import SLOW_FRAME_SECONDS
+
+# Prometheus name and help of each camera counter (CameraCounters.NAMES), in
+# export order
+_ALL_CAMERA_COUNTER_METRICS = {
+    "frames_total": (
+        "frigate_camera_frames",
+        "Frames read from the camera's detect stream.",
+    ),
+    "skipped_total": (
+        "frigate_camera_skipped_frames",
+        "Frames read but skipped for processing.",
+    ),
+    "frames_with_regions_total": (
+        "frigate_camera_frames_with_regions",
+        "Frames with regions sent to the object detector.",
+    ),
+    "slow_frames_total": (
+        "frigate_camera_slow_frames",
+        f"Frames whose regions were not all answered within {SLOW_FRAME_SECONDS} seconds.",
+    ),
+    "frames_dropped_total": (
+        "frigate_camera_dropped_frames",
+        "Processed frames dropped because the tracked object queue was full.",
+    ),
+    "regions_missed_total": (
+        "frigate_camera_missed_regions",
+        "Regions that received no detections because the detector did not answer in time.",
+    ),
+}
+CAMERA_COUNTER_METRICS = {
+    key: _ALL_CAMERA_COUNTER_METRICS[key] for key in CameraCounters.NAMES
+}
+
 
 class CustomCollector:
     def __init__(self, _url):
@@ -107,6 +142,12 @@ class CustomCollector:
             labels=["camera_name"],
         )
 
+        # cumulative per camera counters, by their camera stats key
+        camera_counters = {
+            key: CounterMetricFamily(name, documentation, labels=["camera_name"])
+            for key, (name, documentation) in CAMERA_COUNTER_METRICS.items()
+        }
+
         # read camera stats assuming version < frigate:0.13.0-beta3
         cameras = stats
         try:
@@ -125,6 +166,9 @@ class CustomCollector:
             self.add_metric(detection_fps, [camera_name], camera_stats, "detection_fps")
             self.add_metric(process_fps, [camera_name], camera_stats, "process_fps")
             self.add_metric(skipped_fps, [camera_name], camera_stats, "skipped_fps")
+
+            for key, metric in camera_counters.items():
+                self.add_metric(metric, [camera_name], camera_stats, key)
 
             self.add_metric_process(
                 cpu_usages_metric,
@@ -195,6 +239,7 @@ class CustomCollector:
         yield detection_fps
         yield process_fps
         yield skipped_fps
+        yield from camera_counters.values()
 
         # bandwidth stats
         bandwidth_usages = GaugeMetricFamily(

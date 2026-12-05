@@ -1,3 +1,9 @@
+# Experimental parallel object requests and service dashboard
+
+This **`hailo-mps-parallel`** branch extends `hailo-mps-external` with opt-in object request pipelining, bounded batch/concurrency controls, parallel camera regions, and an authenticated native-service diagnostics dashboard. It keeps Hailo's daemon and inference protocol unchanged. **New pipelining/dashboard changes have not yet been validated on a Hailo device.** Earlier hardware results below belong to the external baseline.
+
+See [parallel configuration, dashboard setup and validation](docs/hailo-parallel.md). No model recompilation or host driver update is required by these changes.
+
 # frigate-hailo-shared: external native HailoRT MPS
 
 This **`hailo-mps-external`** branch runs Frigate 0.18.3 and an optional Whisper transcription API as clients of **Hailo's official `hailort_service`**, packaged in its own Docker container. One Hailo-8 serves Frigate object detection, face detection/encoding, optional bird classification, and Whisper encoder/decoder inference.

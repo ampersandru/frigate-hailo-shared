@@ -270,6 +270,22 @@ Hailo8 supports all models in the Hailo Model Zoo that include HailoRT post-proc
 > **Note:**
 > The config.path parameter can accept either a local file path or a URL ending with .hef. When provided, the detector will first check if the path is a local file path. If the file exists locally, it will use it directly. If the file is not found locally or if a URL was provided, it will attempt to download the model from the specified URL.
 
+### Pipelined Mode {#pipelined-hailo}
+
+By default the Hailo detector runs one inference at a time. With `async_mode` enabled it keeps many requests in flight, and the device runs whatever is queued in bursts of up to 16. Models compiled into several contexts reload their contexts once per burst instead of once per frame. The gain needs several requests queued at once, from several cameras or from `parallel_regions` above 1: with one camera sending one region at a time there is nothing to batch. Single-context models, such as the default YOLOv6n, gain little.
+
+With `async_mode` enabled and Hailo as the only detector, `parallel_regions` (1 to 4, default 1) lets each camera send that many of a frame's regions at once instead of one after another, so busy frames with several regions finish sooner. It has no effect with other detectors configured, and Frigate logs a warning when it is set but cannot apply.
+
+```yaml
+detectors:
+  hailo:
+    type: hailo8l
+    async_mode: true
+    parallel_regions: 4
+```
+
+`inference_speed` in pipelined mode is measured from sending a request to its result, so it includes time spent waiting in the device's queue, and only each camera slot's latest request is averaged. So 1000 / `inference_speed` is not the detector's capacity in frames per second. Each pipelined detector's entry under `detectors` in the stats also reports `timeouts_total` (requests sent to this detector that expired, or were superseded by a newer request from the same camera slot, unanswered) and `late_results_total` (results from this detector that arrived after a newer request from the same camera slot was sent to it). With several pipelined detectors, a request superseded on, or a result overtaken by, another detector is not counted.
+
 ---
 
 ## OpenVINO Detector

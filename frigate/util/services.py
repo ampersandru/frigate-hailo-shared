@@ -21,6 +21,7 @@ import py3nvml.py3nvml as nvml
 import requests
 
 from frigate.const import (
+    DETECTION_OUTPUT_SIZE,
     DRIVER_AMD,
     DRIVER_ENV_VAR,
     FFMPEG_HWACCEL_NVIDIA,
@@ -1666,6 +1667,24 @@ def get_fs_type(path: str) -> str:
     return fsType
 
 
+def detection_slots_mb(config) -> float:
+    """/dev/shm the cameras' extra request slots take, in MB (0 with one).
+
+    The app makes them for every configured camera, and room is left for the 2
+    cameras that can be added at runtime. A camera's first slot is not counted,
+    as it never has been.
+    """
+    from frigate.detectors import detection_input_size, regions_in_flight
+
+    extra = regions_in_flight(config.detectors) - 1
+
+    if extra == 0:
+        return 0.0
+
+    slot_mb = (detection_input_size(config.detectors) + DETECTION_OUTPUT_SIZE) / 1048576
+    return round((len(config.cameras) + 2) * extra * slot_mb, 1)
+
+
 def calculate_shm_requirements(config) -> dict:
     try:
         storage_stats = shutil.disk_usage("/dev/shm")
@@ -1698,13 +1717,22 @@ def calculate_shm_requirements(config) -> dict:
         1,
     )
 
+    slots_mb = detection_slots_mb(config)
+    available_shm -= slots_mb
+
     shm_frame_count = min(
         int(os.environ.get(SHM_FRAMES_VAR, "50")),
         int(available_shm / cam_total_frame_size),
     )
 
+    # The capture ring wraps at shm_frame_count - 1, so fewer than 2 frames
+    # never wrap. The extra request slots make a too small /dev/shm likelier;
+    # the camera maintainer logs an error then.
+    if slots_mb:
+        shm_frame_count = max(2, shm_frame_count)
+
     # minimum required shm recommendation
-    min_shm = round(min_req_shm + cam_total_frame_size * 20)
+    min_shm = round(min_req_shm + slots_mb + cam_total_frame_size * 20)
 
     return {
         "total": total_mb,

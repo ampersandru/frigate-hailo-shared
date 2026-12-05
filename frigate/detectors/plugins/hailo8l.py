@@ -1,5 +1,6 @@
 import logging
 import os
+import queue
 import subprocess
 import threading
 import time
@@ -52,6 +53,59 @@ H8_DEFAULT_MODEL = "yolov6n.hef"
 H8L_DEFAULT_MODEL = "yolov6n.hef"
 H8_DEFAULT_URL = "https://hailo-model-zoo.s3.eu-west-2.amazonaws.com/ModelZoo/Compiled/v2.14.0/hailo8/yolov6n.hef"
 H8L_DEFAULT_URL = "https://hailo-model-zoo.s3.eu-west-2.amazonaws.com/ModelZoo/Compiled/v2.14.0/hailo8l/yolov6n.hef"
+# Async mode: the most queued requests the scheduler runs as one burst. A burst
+# loads the model's contexts once, so larger bursts amortize that load. Capped
+# by the device's async queue.
+ASYNC_BURST_MAX = 16
+# how long receive_output waits for a result
+ASYNC_WAIT_S = 1.0
+# A send waits at most this long for a free slot and for the device to be
+# ready, then raises. Longer than the pipelined runner's SEND_STUCK_S, so the
+# runner restarts a stuck detector first.
+ASYNC_SEND_LIMIT_S = 10.0
+# the most of a camera's regions in flight at once (parallel_regions)
+MAX_REGIONS_IN_FLIGHT = 4
+
+
+def read_output(bindings) -> object:
+    """A finished request's raw output, as to_detections takes it."""
+    if len(bindings._output_names) == 1:
+        return bindings.output().get_buffer()
+    return {
+        name: np.expand_dims(bindings.output(name).get_buffer(), axis=0)
+        for name in bindings._output_names
+    }
+
+
+def to_detections(infer_results) -> np.ndarray:
+    """Convert NMS-by-class output to Frigate's (20, 6) detections array."""
+    if isinstance(infer_results, list) and len(infer_results) == 1:
+        infer_results = infer_results[0]
+
+    threshold = 0.4
+    all_detections = []
+    for class_id, detection_set in enumerate(infer_results):
+        if not isinstance(detection_set, np.ndarray) or detection_set.size == 0:
+            continue
+        for det in detection_set:
+            if det.shape[0] < 5:
+                continue
+            score = float(det[4])
+            if score < threshold:
+                continue
+            all_detections.append([class_id, score, det[0], det[1], det[2], det[3]])
+
+    if len(all_detections) == 0:
+        detections_array = np.zeros((20, 6), dtype=np.float32)
+    else:
+        detections_array = np.array(all_detections, dtype=np.float32)
+        if detections_array.shape[0] > 20:
+            detections_array = detections_array[:20, :]
+        elif detections_array.shape[0] < 20:
+            pad = np.zeros((20 - detections_array.shape[0], 6), dtype=np.float32)
+            detections_array = np.vstack((detections_array, pad))
+
+    return detections_array
 
 
 def detect_hailo_arch():
@@ -229,9 +283,164 @@ class HailoAsyncInference:
                 self.diagnostics.close()
 
 
+class HailoPipeline:
+    """Async mode: single requests in flight, up to the device's async queue.
+
+    The scheduler runs whatever is queued as one burst of up to `burst` frames,
+    loading the model's contexts once per burst rather than once per frame.
+    No scheduler threshold or timeout is set, so a lone request is not delayed.
+    """
+
+    def __init__(
+        self, engine: HailoAsyncInference, batch_size=4, max_in_flight=16
+    ) -> None:
+        model = engine.infer_model
+        burst = min(batch_size, max_in_flight)
+        while True:
+            cim, self.burst = self._configure(model, burst)
+            # the queue size is known only once configured, and must be read
+            # before shutdown (a shut down model is unusable)
+            self.queue_size = min(cim.get_async_queue_size(), max_in_flight)
+            if self.queue_size < 1:
+                cim.shutdown()
+                raise RuntimeError("Hailo async queue has no available capacity")
+            if self.burst <= self.queue_size:
+                break
+            cim.shutdown()
+            burst = self.queue_size
+        self.cim = cim
+        self.diagnostics = getattr(engine, "diagnostics", None)
+        self.started = {}
+        if self.diagnostics:
+            self.diagnostics.loaded = True
+            self.diagnostics.details.update(
+                batch_size=self.burst, max_in_flight=self.queue_size
+            )
+            self.diagnostics.publish(force=True)
+        # one set of bindings per request the device can hold: a request owns
+        # its set from send until its callback
+        self._free: queue.Queue = queue.Queue()
+        try:
+            for _ in range(self.queue_size):
+                self._free.put(engine._create_bindings(cim))
+        except Exception:
+            cim.shutdown()
+            raise
+        self._results: queue.Queue = queue.Queue()
+        self.error: BaseException | None = None
+        self._closing = False
+
+    @staticmethod
+    def _configure(model, burst: int):
+        """Configure the model for the largest batch it accepts, halving from
+        `burst` (a model or device may refuse a large batch)."""
+        while True:
+            model.set_batch_size(burst)
+            try:
+                return model.configure(), burst
+            except Exception as e:
+                if burst == 1 or "batch" not in str(e).lower():
+                    raise
+                logger.warning(
+                    "Hailo: configure failed at batch %d (%s), trying %d",
+                    burst,
+                    e,
+                    burst // 2,
+                )
+                burst //= 2
+
+    def send(self, request: str, tensor: np.ndarray) -> None:
+        """Start inference on one preprocessed tensor.
+
+        Its result comes back from receive() under `request`. Waits for a free
+        bindings slot.
+        """
+        # HailoRT shuts the pipeline down after a failed request
+        if self.error is not None:
+            raise RuntimeError(f"Hailo pipeline stopped: {self.error}")
+        # A device that stops finishing requests blocks here, and the runner
+        # restarts the detector; the raise only ends the send. One deadline
+        # covers both waits, so a send never outlasts the runner's join at exit.
+        deadline = time.monotonic() + ASYNC_SEND_LIMIT_S
+        try:
+            bindings = self._free.get(timeout=ASYNC_SEND_LIMIT_S)
+        except queue.Empty:
+            raise RuntimeError("Hailo: no request finished") from None
+        if bindings is None:  # close() woke this send
+            raise RuntimeError("Hailo pipeline closed")
+        try:
+            bindings.input().set_buffer(tensor)
+            self.started[request] = time.monotonic()
+            left_ms = int((deadline - time.monotonic()) * 1000)
+            if left_ms <= 0:
+                raise RuntimeError("Hailo: no request finished")
+            self.cim.wait_for_async_ready(timeout_ms=left_ms)
+            if self._closing:
+                raise RuntimeError("Hailo pipeline closed")
+            self.cim.run_async(
+                [bindings], partial(self._done, bindings=bindings, request=request)
+            )
+        except Exception:
+            started = self.started.pop(request, None)
+            if self.diagnostics and started is not None:
+                self.diagnostics.record(time.monotonic() - started, False)
+            self._free.put(bindings)
+            raise
+
+    def _done(self, completion_info, bindings, request: str) -> None:
+        # Runs on HailoRT's completion thread, so nothing may escape. The result
+        # is postprocessed before the bindings go back: HailoRT's NMS output is
+        # views into the bindings' buffer, which the next request overwrites.
+        success = False
+        try:
+            if completion_info.exception:
+                # The first error ends the pipeline. HailoRT then aborts the
+                # rest, and close() aborts what is in flight, so neither is
+                # logged.
+                if self.error is None and not self._closing:
+                    logger.error("Inference error: %s", completion_info.exception)
+                self.error = self.error or completion_info.exception
+            else:
+                self._results.put((request, to_detections(read_output(bindings))))
+                success = True
+        except Exception as e:
+            # left unanswered: the runner expires it
+            logger.error("Hailo: result for %s lost: %s", request, e)
+        finally:
+            started = self.started.pop(request, None)
+            if self.diagnostics and started is not None:
+                self.diagnostics.record(time.monotonic() - started, success)
+            self._free.put(bindings)
+
+    def receive(self) -> tuple[str | None, np.ndarray | None]:
+        """The next finished request and its detections, or (None, None) after
+        ASYNC_WAIT_S with nothing finished."""
+        try:
+            return self._results.get(timeout=ASYNC_WAIT_S)
+        except queue.Empty:
+            return None, None
+
+    def close(self) -> None:
+        """Stop taking sends, wake a waiting one, and shut the pipeline down."""
+        if self._closing:
+            return
+        self._closing = True
+        self._free.put(None)  # wakes a send waiting for a slot
+        self.cim.shutdown()
+        if self.diagnostics:
+            self.diagnostics.close()
+
+
 # ----------------- HailoDetector Class ----------------- #
 class HailoDetector(DetectionApi):
     type_key = DETECTOR_KEY
+
+    @classmethod
+    def pipelined(cls, detector_config):
+        return detector_config.async_mode
+
+    def set_stop_event(self, stop_event):
+        self.stop_event = stop_event
 
     def __init__(self, detector_config: "HailoDetectorConfig"):
         global ARCH
@@ -283,6 +492,7 @@ class HailoDetector(DetectionApi):
         self.batch_size = 1
         self.input_store = RequestStore()
         self.response_store = ResponseStore()
+        self.pipeline: HailoPipeline | None = None
 
         try:
             logger.debug(f"[INIT] Loading HEF model from {self.working_model_path}")
@@ -295,10 +505,22 @@ class HailoDetector(DetectionApi):
             )
             self.input_shape = self.inference_engine.get_input_shape()
             logger.debug(f"[INIT] Model input shape: {self.input_shape}")
-            self.inference_thread = threading.Thread(
-                target=self.inference_engine.run, daemon=True
-            )
-            self.inference_thread.start()
+            if detector_config.async_mode:
+                self.pipeline = HailoPipeline(
+                    self.inference_engine,
+                    detector_config.batch_size,
+                    detector_config.max_in_flight,
+                )
+                logger.info(
+                    "Hailo async mode: up to %d requests in flight, bursts of up to %d",
+                    self.pipeline.queue_size,
+                    self.pipeline.burst,
+                )
+            else:
+                self.inference_thread = threading.Thread(
+                    target=self.inference_engine.run, daemon=True
+                )
+                self.inference_thread.start()
         except Exception as e:
             logger.error(f"[INIT] Failed to initialize HailoAsyncInference: {e}")
             raise
@@ -392,33 +614,32 @@ class HailoDetector(DetectionApi):
 
             return np.zeros((20, 6), dtype=np.float32)
 
-        if isinstance(infer_results, list) and len(infer_results) == 1:
-            infer_results = infer_results[0]
+        return to_detections(infer_results)
 
-        threshold = 0.4
-        all_detections = []
-        for class_id, detection_set in enumerate(infer_results):
-            if not isinstance(detection_set, np.ndarray) or detection_set.size == 0:
-                continue
-            for det in detection_set:
-                if det.shape[0] < 5:
-                    continue
-                score = float(det[4])
-                if score < threshold:
-                    continue
-                all_detections.append([class_id, score, det[0], det[1], det[2], det[3]])
+    # async mode, under PipelinedDetectorRunner
+    def send_input(self, request: str, tensor_input: np.ndarray) -> None:
+        """Start inference on a request (see DetectionApi.pipelined)."""
+        assert self.pipeline is not None
+        # preprocess makes a new array, so the device never reads the shared
+        # memory the camera writes its next region into
+        self.pipeline.send(request, self.preprocess(tensor_input))
 
-        if len(all_detections) == 0:
-            detections_array = np.zeros((20, 6), dtype=np.float32)
-        else:
-            detections_array = np.array(all_detections, dtype=np.float32)
-            if detections_array.shape[0] > 20:
-                detections_array = detections_array[:20, :]
-            elif detections_array.shape[0] < 20:
-                pad = np.zeros((20 - detections_array.shape[0], 6), dtype=np.float32)
-                detections_array = np.vstack((detections_array, pad))
+    def receive_output(self) -> tuple[str | None, np.ndarray | None]:
+        """A finished request and its detections (see DetectionApi.pipelined)."""
+        # shutdown() may clear the pipeline while the result thread is here
+        pipeline = self.pipeline
+        if pipeline is None:
+            return None, None
+        return pipeline.receive()
 
-        return detections_array
+    def shutdown(self) -> None:
+        """Stop the pipeline and release the device."""
+        try:
+            if self.pipeline is not None:
+                self.pipeline.close()
+        finally:
+            self.pipeline = None
+            self.close()
 
     def preprocess(self, image):
         if isinstance(image, np.ndarray):
@@ -443,6 +664,10 @@ class HailoDetector(DetectionApi):
                     "Hailo inference did not stop; preserving live buffers until process exit"
                 )
                 return
+        pipeline = getattr(self, "pipeline", None)
+        if pipeline is not None:
+            pipeline.close()
+            self.pipeline = None
         self.inference_engine.target.release()
 
     def __del__(self):
@@ -468,4 +693,30 @@ class HailoDetectorConfig(BaseDetectorConfig):
         default="PCIe",
         title="Device Type",
         description="The device to use for Hailo inference (e.g. 'PCIe', 'M.2').",
+    )
+    async_mode: bool = Field(
+        default=False,
+        title="Async Mode",
+        description="Keep many requests in flight so the device runs queued requests in bursts. Faster for models with several contexts.",
+    )
+    batch_size: int = Field(
+        default=4,
+        ge=1,
+        le=16,
+        title="Maximum object batch size",
+        description="Maximum object burst in async mode, 1 to 16. Larger bursts may delay other models. Requires restart.",
+    )
+    max_in_flight: int = Field(
+        default=16,
+        ge=1,
+        le=64,
+        title="Maximum outstanding object requests",
+        description="Bound request buffers and queued work in async mode, 1 to 64. Effective batch is capped by this limit and SDK capacity. Requires restart.",
+    )
+    parallel_regions: int = Field(
+        default=1,
+        ge=1,
+        le=MAX_REGIONS_IN_FLIGHT,
+        title="Parallel Regions",
+        description="How many of a camera's regions are in flight at once. Used only in async mode, when this is the only detector.",
     )

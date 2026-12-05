@@ -284,6 +284,26 @@ Message published when a trigger defined in a camera's `semantic_search` configu
 
 Same data available at `/api/stats` published at a configurable interval.
 
+Each camera's stats include these counters. They are cumulative since the camera's processes started, and reset whenever the camera's processes are recreated (when Frigate restarts, or when the camera is added again or refreshed at runtime):
+
+- `frames_total`: frames read from the camera's detect stream
+- `skipped_total`: frames read but skipped because processing could not keep up (as counted by `skipped_fps`)
+- `frames_with_regions_total`: frames with regions sent to the object detector
+- `slow_frames_total`: of those, frames whose regions were not all answered within 0.2 seconds of the frame being taken for processing
+- `frames_dropped_total`: processed frames dropped because the tracked object queue was full
+- `regions_missed_total`: regions that received no detections because the detector did not answer in time
+
+With them, `counters_since` is when the camera's counters last started from zero, in seconds since the epoch. It changes exactly when they reset, so a consumer can tell a reset from the counters' ordinary growth.
+
+Each pipelined detector's entry under `detectors` also includes two counters, cumulative since Frigate started:
+
+- `timeouts_total`: requests sent to this detector that expired, or were superseded by a newer request from the same camera slot, unanswered
+- `late_results_total`: results from this detector that arrived after a newer request from the same camera slot was sent to it
+
+With several pipelined detectors, a request superseded on, or a result overtaken by, another detector is not counted.
+
+A pipelined detector's `inference_speed` is measured from sending a request to its result, so it includes time spent waiting in the device's queue, and only each camera slot's latest request is averaged.
+
 ### `frigate/camera_activity`
 
 Returns data about each camera, its current features, and if it is detecting motion, objects, etc. Can be triggered by publishing to `frigate/onConnect`

@@ -46,6 +46,14 @@ Metrics are available at `/api/metrics` by default. No additional Frigate config
 - `frigate_detection_enabled{camera_name=""}` - Detection enabled status for camera
 - `frigate_audio_dBFS{camera_name=""}` - Audio dBFS for camera
 - `frigate_audio_rms{camera_name=""}` - Audio RMS for camera
+- `frigate_camera_frames_total{camera_name=""}` - Frames read from the camera's detect stream
+- `frigate_camera_skipped_frames_total{camera_name=""}` - Frames read but skipped for processing
+- `frigate_camera_frames_with_regions_total{camera_name=""}` - Frames with regions sent to the object detector
+- `frigate_camera_slow_frames_total{camera_name=""}` - Frames whose regions were not all answered within 0.2 seconds
+- `frigate_camera_dropped_frames_total{camera_name=""}` - Processed frames dropped because the tracked object queue was full
+- `frigate_camera_missed_regions_total{camera_name=""}` - Regions that received no detections because the detector did not answer in time
+
+The last six are counters, cumulative since the camera's processes started; they reset whenever the camera's processes are recreated: when Frigate restarts, or when the camera is added again or refreshed at runtime.
 
 ### Detector Metrics
 

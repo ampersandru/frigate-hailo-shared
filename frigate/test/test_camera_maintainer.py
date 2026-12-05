@@ -75,5 +75,41 @@ class TestMaintainerUnlinkFrameSlotsOnRemove(unittest.TestCase):
         self.assertEqual(maintainer.frame_manager.delete.call_count, 2)
 
 
+class TestCameraTrackerRequestIds(unittest.TestCase):
+    def start(self, pipelined: bool) -> MagicMock:
+        maintainer = CameraMaintainer.__new__(CameraMaintainer)
+        maintainer.config = MagicMock()
+        maintainer.regions_in_flight = 1
+        maintainer.camera_processes = {}
+        maintainer.camera_metrics = {"cam": MagicMock()}
+        maintainer.camera_counters = {"cam": MagicMock()}
+        maintainer.ptz_metrics = {"cam": MagicMock()}
+        maintainer.region_grids = {"cam": []}
+        maintainer.detection_queue = MagicMock()
+        maintainer.detected_frames_queue = MagicMock()
+        with (
+            patch("frigate.camera.maintainer.CameraTracker") as tracker,
+            patch(
+                "frigate.camera.maintainer.all_pipelined", return_value=pipelined
+            ) as all_pipelined,
+            patch.object(
+                CameraMaintainer,
+                "_CameraMaintainer__ensure_camera_stop_event",
+                return_value=MagicMock(),
+            ),
+        ):
+            maintainer._CameraMaintainer__start_camera_processor(
+                "cam", MagicMock(enabled_in_config=True)
+            )
+        all_pipelined.assert_called_once_with(maintainer.config.detectors)
+        return tracker
+
+    def test_cameras_send_request_ids_only_to_pipelined_detectors(self) -> None:
+        for pipelined in (False, True):
+            with self.subTest(pipelined=pipelined):
+                tracker = self.start(pipelined)
+                self.assertIs(tracker.call_args.kwargs["request_ids"], pipelined)
+
+
 if __name__ == "__main__":
     unittest.main()

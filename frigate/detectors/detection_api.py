@@ -23,6 +23,38 @@ class DetectionApi(ABC):
     def detect_raw(self, tensor_input):
         pass
 
+    @classmethod
+    def pipelined(cls, detector_config: BaseDetectorConfig) -> bool:
+        """Whether this detector keeps several requests in flight.
+
+        A pipelined detector runs under PipelinedDetectorRunner. It implements
+        send_input(request, tensor_input), receive_output() returning the
+        (request, detections) of a finished request, or (None, None) after a
+        short wait, and shutdown(), and may implement set_stop_event(stop_event).
+        send_input gets the transformed tensor and runs on a different thread
+        from receive_output. Each result must come back with the request it
+        answers, and send_input must copy tensor_input if it keeps it after
+        returning (the camera reuses the buffer). detect_raw is not called.
+
+        When every detector is pipelined, cameras send request ids
+        (make_request), so a detector's late result is never taken for its
+        own newer request. With several pipelined detectors, they share each
+        camera's output buffer, so one's late result can still overwrite
+        another's newer one.
+        Otherwise cameras send their name and, as with other detectors, a late
+        result can be taken for a newer request. The detector is restarted
+        when sent requests go unanswered, so its device must reopen after one.
+        """
+        return False
+
+    @classmethod
+    def regions_in_flight(cls, detector_config: BaseDetectorConfig) -> int:
+        """How many of a camera's regions this detector takes at once.
+
+        Honored only for a pipelined detector that is the only detector.
+        """
+        return 1
+
     def calculate_grids_strides(self, expanded=True) -> None:
         grids = []
         expanded_strides = []

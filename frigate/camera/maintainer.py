@@ -7,7 +7,7 @@ from multiprocessing import Queue
 from multiprocessing.managers import DictProxy, SyncManager
 from multiprocessing.synchronize import Event as MpEvent
 
-from frigate.camera import CameraMetrics, PTZMetrics
+from frigate.camera import CameraCounters, CameraMetrics, PTZMetrics
 from frigate.config import FrigateConfig
 from frigate.config.camera import CameraConfig
 from frigate.config.camera.updater import (
@@ -15,7 +15,9 @@ from frigate.config.camera.updater import (
     CameraConfigUpdateSubscriber,
 )
 from frigate.const import REPLAY_CAMERA_PREFIX
+from frigate.detectors import all_pipelined, detection_input_size, regions_in_flight
 from frigate.models import Regions
+from frigate.object_detection.base import open_detection_shms
 from frigate.util.builtin import empty_and_close_queue
 from frigate.util.image import SharedMemoryFrameManager, UntrackedSharedMemory
 from frigate.util.object import get_camera_regions_grid
@@ -32,6 +34,7 @@ class CameraMaintainer(threading.Thread):
         detection_queue: Queue,
         detected_frames_queue: Queue,
         camera_metrics: DictProxy,
+        camera_counters: dict[str, CameraCounters],
         ptz_metrics: dict[str, PTZMetrics],
         stop_event: MpEvent,
         metrics_manager: SyncManager,
@@ -42,7 +45,9 @@ class CameraMaintainer(threading.Thread):
         self.detected_frames_queue = detected_frames_queue
         self.stop_event = stop_event
         self.camera_metrics = camera_metrics
+        self.camera_counters = camera_counters
         self.ptz_metrics = ptz_metrics
+        self.regions_in_flight = regions_in_flight(self.config.detectors)
         self.frame_manager = SharedMemoryFrameManager()
         self.region_grids: dict[str, list[list[dict[str, int]]]] = {}
         self.update_subscriber = CameraConfigUpdateSubscriber(
@@ -59,6 +64,9 @@ class CameraMaintainer(threading.Thread):
         self.capture_processes: dict[str, mp.Process] = {}
         self.camera_stop_events: dict[str, MpEvent] = {}
         self.metrics_manager = metrics_manager
+        # request slot shared memory this thread created for cameras added at
+        # runtime (the app owns the startup cameras'), unlinked when it exits
+        self.detection_shms: list[UntrackedSharedMemory] = []
 
     def __ensure_camera_stop_event(self, camera: str) -> MpEvent:
         camera_stop_event = self.camera_stop_events.get(camera)
@@ -98,7 +106,15 @@ class CameraMaintainer(threading.Thread):
             f"frames for each camera in SHM"
         )
 
-        if shm_stats["shm_frame_count"] < 20:
+        if self.regions_in_flight > 1 and shm_stats["shm_frame_count"] <= 2:
+            logger.error(
+                "The current SHM size of %sMB leaves room for at most 2 frames per "
+                "camera, so frames can be overwritten while in use; increase it to "
+                "at least %sMB",
+                shm_stats["total"],
+                shm_stats["min_shm"],
+            )
+        elif shm_stats["shm_frame_count"] < 20:
             logger.warning(
                 f"The current SHM size of {shm_stats['total']}MB is too small, "
                 f"recommend increasing it to at least {shm_stats['min_shm']}MB."
@@ -116,6 +132,7 @@ class CameraMaintainer(threading.Thread):
         camera_stop_event = self.__ensure_camera_stop_event(name)
 
         if runtime:
+            self.camera_counters[name] = CameraCounters()
             self.camera_metrics[name] = CameraMetrics(self.metrics_manager)
             self.ptz_metrics[name] = PTZMetrics(
                 autotracker_enabled=config.onvif.autotracking.enabled
@@ -126,23 +143,28 @@ class CameraMaintainer(threading.Thread):
                 max(self.config.model.width, self.config.model.height),
             )
 
-            try:
-                largest_frame = max(
-                    [
-                        det.model.height * det.model.width * 3
-                        if det.model is not None
-                        else 320
-                        for det in self.config.detectors.values()
-                    ]
-                )
-                UntrackedSharedMemory(name=f"out-{name}", create=True, size=20 * 6 * 4)
-                UntrackedSharedMemory(
-                    name=name,
-                    create=True,
-                    size=largest_frame,
-                )
-            except FileExistsError:
-                pass
+            if self.regions_in_flight > 1:
+                self.__open_detection_shms(name)
+            else:
+                try:
+                    largest_frame = max(
+                        [
+                            det.model.height * det.model.width * 3
+                            if det.model is not None
+                            else 320
+                            for det in self.config.detectors.values()
+                        ]
+                    )
+                    UntrackedSharedMemory(
+                        name=f"out-{name}", create=True, size=20 * 6 * 4
+                    )
+                    UntrackedSharedMemory(
+                        name=name,
+                        create=True,
+                        size=largest_frame,
+                    )
+                except FileExistsError:
+                    pass
 
         camera_process = CameraTracker(
             config,
@@ -151,15 +173,37 @@ class CameraMaintainer(threading.Thread):
             self.detection_queue,
             self.detected_frames_queue,
             self.camera_metrics[name],
+            self.camera_counters[name],
             self.ptz_metrics[name],
             self.region_grids[name],
             camera_stop_event,
             self.config.logger,
+            request_ids=all_pipelined(self.config.detectors),
+            regions_in_flight=self.regions_in_flight,
         )
         self.camera_processes[name] = camera_process
         camera_process.start()
         self.camera_metrics[name].process_pid.value = camera_process.pid
         logger.info(f"Camera processor started for {name}: {camera_process.pid}")
+
+    def __open_detection_shms(self, camera: str) -> None:
+        """Every request slot of a camera added at runtime."""
+        for shm, created in open_detection_shms(
+            camera,
+            self.regions_in_flight,
+            detection_input_size(self.config.detectors),
+        ):
+            if created:
+                self.detection_shms.append(shm)
+            else:
+                # the app's, or made when this camera was first added
+                shm.close()
+
+    def __unlink_detection_shms(self) -> None:
+        while self.detection_shms:
+            shm = self.detection_shms.pop()
+            shm.close()
+            shm.unlink()
 
     def __start_camera_capture(
         self, name: str, config: CameraConfig, runtime: bool = False
@@ -180,6 +224,7 @@ class CameraMaintainer(threading.Thread):
             config,
             count,
             self.camera_metrics[name],
+            self.camera_counters[name],
             camera_stop_event,
             self.config.logger,
         )
@@ -282,6 +327,7 @@ class CameraMaintainer(threading.Thread):
                         self.camera_stop_events.pop(camera, None)
                         self.region_grids.pop(camera, None)
                         self.camera_metrics.pop(camera, None)
+                        self.camera_counters.pop(camera, None)
                         self.ptz_metrics.pop(camera, None)
                 elif update_type == CameraConfigUpdateEnum.refresh.name:
                     # Recycle replay cameras so detect width/height/fps
@@ -326,3 +372,4 @@ class CameraMaintainer(threading.Thread):
 
         self.update_subscriber.stop()
         self.frame_manager.cleanup()
+        self.__unlink_detection_shms()

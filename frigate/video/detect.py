@@ -10,7 +10,7 @@ from typing import Any
 
 import cv2
 
-from frigate.camera import CameraMetrics, PTZMetrics
+from frigate.camera import CameraCounters, CameraMetrics, PTZMetrics, increment
 from frigate.comms.inter_process import InterProcessRequestor
 from frigate.config import CameraConfig, DetectConfig, LoggerConfig, ModelConfig
 from frigate.config.camera.camera import CameraTypeEnum
@@ -21,6 +21,7 @@ from frigate.config.camera.updater import (
 from frigate.const import (
     PROCESS_PRIORITY_HIGH,
     REQUEST_REGION_GRID,
+    SLOW_FRAME_SECONDS,
 )
 from frigate.motion import MotionDetector
 from frigate.motion.improved_motion import ImprovedMotionDetector
@@ -62,10 +63,13 @@ class CameraTracker(FrigateProcess):
         detection_queue: Queue,
         detected_objects_queue,
         camera_metrics: CameraMetrics,
+        camera_counters: CameraCounters,
         ptz_metrics: PTZMetrics,
         region_grid: list[list[dict[str, Any]]],
         stop_event: MpEvent,
         log_config: LoggerConfig | None = None,
+        request_ids: bool = False,
+        regions_in_flight: int = 1,
     ) -> None:
         super().__init__(
             stop_event,
@@ -75,10 +79,13 @@ class CameraTracker(FrigateProcess):
         )
         self.config = config
         self.model_config = model_config
+        self.request_ids = request_ids
+        self.regions_in_flight = regions_in_flight
         self.labelmap = labelmap
         self.detection_queue = detection_queue
         self.detected_objects_queue = detected_objects_queue
         self.camera_metrics = camera_metrics
+        self.camera_counters = camera_counters
         self.ptz_metrics = ptz_metrics
         self.region_grid = region_grid
         self.log_config = log_config
@@ -101,6 +108,9 @@ class CameraTracker(FrigateProcess):
             self.detection_queue,
             self.model_config,
             self.stop_event,
+            request_ids=self.request_ids,
+            regions_in_flight=self.regions_in_flight,
+            camera_counters=self.camera_counters,
         )
 
         object_tracker = NorfairTracker(self.config, self.ptz_metrics)
@@ -122,9 +132,11 @@ class CameraTracker(FrigateProcess):
             object_tracker,
             self.detected_objects_queue,
             self.camera_metrics,
+            self.camera_counters,
             self.stop_event,
             self.ptz_metrics,
             self.region_grid,
+            regions_in_flight=self.regions_in_flight,
         )
 
         # empty the frame queue
@@ -146,9 +158,49 @@ def detect(
     object_filters,
 ):
     tensor_input = create_tensor_input(frame, model_config, region)
-
-    detections = []
     region_detections = object_detector.detect(tensor_input)
+    return to_frame_detections(
+        detect_config, region, region_detections, objects_to_track, object_filters
+    )
+
+
+def detect_regions(
+    object_detector,
+    frame,
+    model_config: ModelConfig,
+    camera_config: CameraConfig,
+    regions: list,
+) -> list:
+    """Every region's detections, in region order, with several in flight
+    (object_detector.detect_many)."""
+    found = object_detector.detect_many(
+        regions, lambda region: create_tensor_input(frame, model_config, region)
+    )
+    detections = []
+
+    for region, region_detections in zip(regions, found):
+        detections.extend(
+            to_frame_detections(
+                camera_config.detect,
+                region,
+                region_detections,
+                camera_config.objects.track,
+                camera_config.objects.filters,
+            )
+        )
+
+    return detections
+
+
+def to_frame_detections(
+    detect_config: DetectConfig,
+    region,
+    region_detections: list,
+    objects_to_track,
+    object_filters,
+) -> list:
+    """A region's detections in frame coordinates, filtered."""
+    detections = []
     for d in region_detections:
         box = d[2]
         size = region[2] - region[0]
@@ -185,10 +237,12 @@ def process_frames(
     object_tracker: ObjectTracker,
     detected_objects_queue: Queue,
     camera_metrics: CameraMetrics,
+    camera_counters: CameraCounters,
     stop_event: MpEvent,
     ptz_metrics: PTZMetrics,
     region_grid: list[list[dict[str, Any]]],
     exit_on_empty: bool = False,
+    regions_in_flight: int = 1,
 ):
     next_region_update = get_tomorrow_at_time(2)
     config_subscriber = CameraConfigUpdateSubscriber(
@@ -278,6 +332,7 @@ def process_frames(
                 break
             continue
 
+        dequeued_at = time.monotonic()
         camera_metrics.detection_frame.value = frame_time
         ptz_metrics.frame_time.value = frame_time
 
@@ -405,18 +460,34 @@ def process_frames(
                 if obj["id"] in stationary_object_ids
             ]
 
-            for region in regions:
+            if regions_in_flight > 1:
                 detections.extend(
-                    detect(
-                        camera_config.detect,
-                        object_detector,
-                        frame,
-                        model_config,
-                        region,
-                        camera_config.objects.track,
-                        camera_config.objects.filters,
+                    detect_regions(
+                        object_detector, frame, model_config, camera_config, regions
                     )
                 )
+            else:
+                for region in regions:
+                    detections.extend(
+                        detect(
+                            camera_config.detect,
+                            object_detector,
+                            frame,
+                            model_config,
+                            region,
+                            camera_config.objects.track,
+                            camera_config.objects.filters,
+                        )
+                    )
+
+            if regions:
+                increment(camera_counters.frames_with_regions_total)
+
+                if (
+                    SLOW_FRAME_SECONDS is not None
+                    and time.monotonic() - dequeued_at > SLOW_FRAME_SECONDS
+                ):
+                    increment(camera_counters.slow_frames_total)
 
             consolidated_detections = reduce_detections(frame_shape, detections)
 
@@ -533,6 +604,7 @@ def process_frames(
             )
         # add to the queue if not full
         if detected_objects_queue.full():
+            increment(camera_counters.frames_dropped_total)
             frame_manager.close(frame_name)
             continue
         else:

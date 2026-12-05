@@ -12,6 +12,7 @@ from typing import Any
 import requests
 from requests.exceptions import RequestException
 
+from frigate.camera import CameraCounters
 from frigate.config import FrigateConfig
 from frigate.const import CACHE_DIR, CLIPS_DIR, RECORD_DIR
 from frigate.data_processing.types import DataProcessorMetrics
@@ -63,12 +64,14 @@ def get_latest_version(config: FrigateConfig) -> str:
 def stats_init(
     config: FrigateConfig,
     camera_metrics: DictProxy,
+    camera_counters: dict[str, CameraCounters],
     embeddings_metrics: DataProcessorMetrics,
     detectors: dict[str, ObjectDetectProcess],
     processes: dict[str, int],
 ) -> StatsTrackingTypes:
     stats_tracking: StatsTrackingTypes = {
         "camera_metrics": camera_metrics,
+        "camera_counters": camera_counters,
         "embeddings_metrics": embeddings_metrics,
         "detectors": detectors,
         "started": int(time.time()),
@@ -153,6 +156,8 @@ def get_detector_stats(
         detector_type_indices[detector_type] = current_index + 1
 
         detector_stat = {
+            # a pipelined detector's is send to result, its queue included
+            # (PipelinedDetectorRunner._result_worker)
             "inference_speed": round(detector.avg_inference_speed.value * 1000, 2),  # type: ignore[attr-defined]
             # issue https://github.com/python/typeshed/issues/8799
             # from mypy 0.981 onwards
@@ -161,6 +166,14 @@ def get_detector_stats(
             # from mypy 0.981 onwards
             "pid": pid,
         }
+
+        if detector.pipelined:
+            # cumulative, for this detector only: requests sent to it that
+            # expired, or were superseded after being sent, unanswered; and its
+            # results dropped as not their slot's latest. A request superseded
+            # on, or a result overtaken by, another detector is not counted.
+            detector_stat["timeouts_total"] = detector.timeouts_total.value
+            detector_stat["late_results_total"] = detector.late_results_total.value
 
         temp = get_detector_temperature(detector_type, {detector_type: current_index})
 
@@ -348,6 +361,7 @@ def stats_snapshot(
 ) -> dict[str, Any]:
     """Get a snapshot of the current stats that are being tracked."""
     camera_metrics = stats_tracking["camera_metrics"]
+    camera_counters = stats_tracking["camera_counters"]
     stats: dict[str, Any] = {}
 
     total_camera_fps = total_process_fps = total_skipped_fps = total_detection_fps = 0
@@ -408,6 +422,15 @@ def stats_snapshot(
             "audio_dBFS": round(camera_stats.audio_dBFS.value, 4),
             **connection_quality,
         }
+
+        # a camera removed since camera_metrics was read has no counters
+        counters = camera_counters.get(name)
+
+        if counters is not None:
+            # counters_since is a stamp, not a counter
+            stats["cameras"][name].update(
+                counters.values(), counters_since=counters.since
+            )
 
     stats["detectors"] = get_detector_stats(stats_tracking)
     stats["camera_fps"] = round(total_camera_fps, 2)

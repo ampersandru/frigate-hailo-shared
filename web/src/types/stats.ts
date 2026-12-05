@@ -79,6 +79,13 @@ export type CameraStats = {
   expected_fps: number;
   reconnects_last_hour: number;
   stalls_last_hour: number;
+  frames_total?: number;
+  skipped_total?: number;
+  frames_with_regions_total?: number;
+  slow_frames_total?: number;
+  frames_dropped_total?: number;
+  regions_missed_total?: number;
+  counters_since?: number;
   ffmpeg_cpu?: string;
   capture_cpu?: string;
   detect_cpu?: string;

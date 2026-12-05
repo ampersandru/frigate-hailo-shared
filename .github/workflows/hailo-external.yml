@@ -3,7 +3,7 @@ name: External HailoRT build validation
 on:
   workflow_dispatch:
   push:
-    branches: [hailo-mps-external]
+    branches: [hailo-mps-external, hailo-mps-parallel]
     paths:
       - docker/hailo-external/**
       - docker/hailo-mps/**

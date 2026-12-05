@@ -11,7 +11,7 @@ from multiprocessing import Queue, Value
 from multiprocessing.synchronize import Event as MpEvent
 from typing import Any
 
-from frigate.camera import CameraMetrics
+from frigate.camera import CameraCounters, CameraMetrics, increment
 from frigate.comms.inter_process import InterProcessRequestor
 from frigate.comms.recordings_updater import (
     RecordingsDataSubscriber,
@@ -49,6 +49,7 @@ def capture_frames(
     fps: Value,
     skipped_fps: Value,
     current_frame: Value,
+    camera_counters: CameraCounters,
     stop_event: MpEvent,
 ) -> None:
     frame_size = frame_shape[0] * frame_shape[1]
@@ -97,6 +98,7 @@ def capture_frames(
                 continue
 
             frame_rate.update()
+            increment(camera_counters.frames_total)
 
             # don't lock the queue to check, just try since it should rarely be full
             try:
@@ -106,6 +108,7 @@ def capture_frames(
             except queue.Full:
                 # if the queue is full, skip this frame
                 skipped_eps.update()
+                increment(camera_counters.skipped_total)
 
             frame_index = 0 if frame_index == shm_frame_count - 1 else frame_index + 1
     finally:
@@ -124,6 +127,7 @@ class CameraWatchdog(threading.Thread):
         stalls,
         reconnects,
         detection_frame,
+        camera_counters: CameraCounters,
         stop_event,
     ):
         threading.Thread.__init__(self)
@@ -148,6 +152,7 @@ class CameraWatchdog(threading.Thread):
         self.stalls = stalls
         self.reconnects = reconnects
         self.detection_frame = detection_frame
+        self.camera_counters = camera_counters
 
         self.config_subscriber = CameraConfigUpdateSubscriber(
             None,
@@ -571,6 +576,7 @@ class CameraWatchdog(threading.Thread):
             self.frame_queue,
             self.camera_fps,
             self.skipped_fps,
+            self.camera_counters,
             self.stop_event,
         )
         self.capture_thread.start()
@@ -624,6 +630,7 @@ class CameraCaptureRunner(threading.Thread):
         frame_queue: Queue,
         fps: Value,
         skipped_fps: Value,
+        camera_counters: CameraCounters,
         stop_event: MpEvent,
     ):
         threading.Thread.__init__(self)
@@ -636,6 +643,7 @@ class CameraCaptureRunner(threading.Thread):
         self.fps = fps
         self.stop_event = stop_event
         self.skipped_fps = skipped_fps
+        self.camera_counters = camera_counters
         self.frame_manager = SharedMemoryFrameManager()
         self.ffmpeg_process = ffmpeg_process
         self.current_frame = Value("d", 0.0)
@@ -653,6 +661,7 @@ class CameraCaptureRunner(threading.Thread):
             self.fps,
             self.skipped_fps,
             self.current_frame,
+            self.camera_counters,
             self.stop_event,
         )
 
@@ -663,6 +672,7 @@ class CameraCapture(FrigateProcess):
         config: CameraConfig,
         shm_frame_count: int,
         camera_metrics: CameraMetrics,
+        camera_counters: CameraCounters,
         stop_event: MpEvent,
         log_config: LoggerConfig | None = None,
     ) -> None:
@@ -675,6 +685,7 @@ class CameraCapture(FrigateProcess):
         self.config = config
         self.shm_frame_count = shm_frame_count
         self.camera_metrics = camera_metrics
+        self.camera_counters = camera_counters
         self.log_config = log_config
 
     def run(self) -> None:
@@ -689,6 +700,7 @@ class CameraCapture(FrigateProcess):
             self.camera_metrics.stalls_last_hour,
             self.camera_metrics.reconnects_last_hour,
             self.camera_metrics.detection_frame,
+            self.camera_counters,
             self.stop_event,
         )
         camera_watchdog.start()

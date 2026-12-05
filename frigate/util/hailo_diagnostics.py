@@ -36,6 +36,7 @@ class ModelDiagnostics:
         self.errors = 0
         self.last_ms = None
         self.calls = deque(maxlen=60)
+        self.recent_calls = deque(maxlen=32)
         self.published = 0.0
         self.lock = threading.RLock()
         self.timer = None
@@ -51,6 +52,13 @@ class ModelDiagnostics:
     def _record(self, elapsed: float, success: bool):
         if self.closed:
             return
+        self.recent_calls.append(
+            {
+                "timestamp": time.time(),
+                "duration_ms": round(elapsed * 1000, 3),
+                "success": bool(success),
+            }
+        )
         if success:
             self.completed += 1
             self.last_ms = round(elapsed * 1000, 3)
@@ -91,6 +99,8 @@ class ModelDiagnostics:
             temporary.write_text(
                 json.dumps(
                     {
+                        "service": os.environ.get("HAILO_CLIENT_NAME", "frigate"),
+                        "recent_calls": list(self.recent_calls),
                         "pid": self.pid,
                         "client_id": self.path.stem,
                         "process_started": self.started,
@@ -108,6 +118,9 @@ class ModelDiagnostics:
                 encoding="utf-8",
             )
             temporary.replace(self.path)
+            from frigate.util.hailo_telemetry import publish
+
+            publish(json.loads(self.path.read_text(encoding="utf-8")))
         except OSError:
             logger.debug("Unable to publish Hailo diagnostics", exc_info=True)
 

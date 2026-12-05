@@ -19,7 +19,12 @@ from pydantic import (
 from ruamel.yaml import YAML
 
 from frigate.const import REGEX_JSON
-from frigate.detectors import DetectorConfig, ModelConfig
+from frigate.detectors import (
+    DetectorConfig,
+    ModelConfig,
+    is_pipelined,
+    requested_regions_in_flight,
+)
 from frigate.detectors.detector_config import BaseDetectorConfig
 from frigate.plus import PlusApi
 from frigate.util.builtin import (
@@ -750,6 +755,21 @@ class FrigateConfig(FrigateBaseModel):
                     "The model key should be specified at the root level of the config, not under detectors. The nested model key will be ignored."
                 )
                 detector_config.model = None
+
+            if is_pipelined(detector_config) and len(self.detectors) != 1:
+                raise ValueError("Pipelined mode currently requires exactly one configured object detector")
+
+            requested = requested_regions_in_flight(detector_config)
+
+            if requested > 1 and (
+                len(self.detectors) > 1 or not is_pipelined(detector_config)
+            ):
+                logger.warning(
+                    "Detector %s asks for %d regions in flight, which needs it to be "
+                    "the only detector and pipelined; regions will be detected one at a time",
+                    key,
+                    requested,
+                )
 
             model_config = self.model.model_dump(exclude_unset=True, warnings="none")
 
