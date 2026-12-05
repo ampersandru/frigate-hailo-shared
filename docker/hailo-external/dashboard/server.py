@@ -1,6 +1,7 @@
 """Read-only service dashboard and bounded instrumented-client snapshot receiver."""
 
 import hmac
+import importlib.metadata
 import json
 import logging
 import math
@@ -24,6 +25,15 @@ class State:
         self.daemon = None
         self.sensors = {"available": False, "reason": "No sample yet"}
         self.started = time.time()
+        try:
+            runtime = importlib.metadata.version("hailort")
+        except importlib.metadata.PackageNotFoundError:
+            runtime = None
+        try:
+            driver = Path("/sys/module/hailo_pci/version").read_text().strip()
+        except OSError:
+            driver = None
+        self.versions = {"hailort": runtime, "driver": driver}
 
     def ingest(self, payload):
         """Whitelist fields and bound memory, including clients that disappear."""
@@ -99,6 +109,7 @@ class State:
         ]
         calls.sort(key=lambda event: event["timestamp"], reverse=True)
         return {
+            "versions": self.versions,
             "uptime_s": now - self.started,
             "daemon": process,
             "sensors": sensors,
@@ -128,7 +139,7 @@ def sensor_loop(state, stop):
                     sample = {
                         "available": True,
                         "temperature_c": temp.ts0_temperature,
-                        "temperature_2_c": temp.ts1_temperature,
+                        "temperature_2_c": getattr(temp, "ts1_temperature", None),
                         "identity": str(device.control.identify()),
                         "sampled_at": time.time(),
                         "core_power_w": None,

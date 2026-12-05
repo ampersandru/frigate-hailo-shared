@@ -23,6 +23,8 @@ jobs:
             frigate.test.test_pipelined_detector_runner \
             frigate.test.test_regions_in_flight \
             frigate.test.test_camera_counters \
+            frigate.test.test_camera_maintainer \
+            frigate.test.test_object_detector \
             frigate.test.test_object_detector_signaler \
             frigate.test.test_hailo_mps \
             frigate.test.test_hailo_diagnostics \
