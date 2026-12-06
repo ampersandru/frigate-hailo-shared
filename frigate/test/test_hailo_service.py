@@ -111,23 +111,76 @@ class TestHailoService(unittest.TestCase):
         )
         with tempfile.TemporaryDirectory() as directory:
             config = Path(directory) / "config.yaml"
-            self.assertEqual(startup.load_address(config, {}), "hailort-service:50051")
+            self.assertEqual(startup.load_address(config), "")
             self.assertEqual(
-                startup.load_address(config, {"HAILORT_SERVICE_ADDRESS": "env:1234"}),
-                "env:1234",
+                startup.load_address(config),
+                "",
             )
             config.write_text(
                 "networking:\n  hailo_service_address: saved:2345\npassword: !secret unrelated\n"
             )
             self.assertEqual(
-                startup.load_address(config, {"HAILORT_SERVICE_ADDRESS": "env:1234"}),
+                startup.load_address(config),
                 "saved:2345",
             )
             config.write_text(
                 "networking:\n  hailo_service_address: 'http://invalid'\n"
             )
             with self.assertRaises(ValueError):
-                startup.load_address(config, {})
+                startup.load_address(config)
+
+    def test_unified_image_selects_bundled_or_external_before_native_load(self):
+        startup = load_script(
+            "unified_startup", "docker/hailo-external/launch_frigate.py"
+        )
+        environment = {
+            "HAILORT_SERVICE_ADDRESS": "stale:50051",
+            "HAILO_SERVICE_SHARED_MEMORY_OFF": "1",
+            "HAILO_MPS_EXTERNAL": "1",
+        }
+        startup.configure_environment("", environment)
+        self.assertEqual(environment["HAILO_MPS_MODE"], "bundled")
+        self.assertEqual(environment["HAILO_MPS_EXTERNAL"], "0")
+        self.assertNotIn("HAILORT_SERVICE_ADDRESS", environment)
+        self.assertNotIn("HAILO_SERVICE_SHARED_MEMORY_OFF", environment)
+        with self.assertRaisesRegex(ValueError, "restarting the container"):
+            startup.configure_environment(
+                "remote:50051", environment, process_restart=True
+            )
+        startup.configure_environment("remote:50051", environment)
+        self.assertEqual(environment["HAILO_MPS_EXTERNAL"], "1")
+        self.assertEqual(environment["HAILORT_SERVICE_ADDRESS"], "remote:50051")
+        startup.configure_environment("other:50052", environment, process_restart=True)
+        self.assertEqual(environment["HAILORT_SERVICE_ADDRESS"], "other:50052")
+        with self.assertRaisesRegex(ValueError, "restarting the container"):
+            startup.configure_environment("", environment, process_restart=True)
+
+    def test_blank_config_overrides_stale_environment_and_alias_is_unified(self):
+        startup = load_script(
+            "unified_config", "docker/hailo-external/launch_frigate.py"
+        )
+        with tempfile.TemporaryDirectory() as directory:
+            config = Path(directory) / "config.yaml"
+            config.write_text("networking:\n  hailo_service_address: ''\n")
+            with patch.dict(
+                os.environ,
+                {"HAILORT_SERVICE_ADDRESS": "stale:50051", "HAILO_MPS_EXTERNAL": "1"},
+            ):
+                self.assertEqual(startup.load_address(config), "")
+        root = Path(__file__).resolve().parents[2]
+        dockerfile = (root / "docker/hailo-mps/Dockerfile").read_text()
+        bundled = dockerfile.split("FROM mps-base AS frigate-mps")[1].split(
+            "FROM frigate-mps AS external-frigate"
+        )[0]
+        alias = dockerfile.split("FROM frigate-mps AS external-frigate")[1].split(
+            "FROM mps-base AS hailort-service"
+        )[0]
+        self.assertIn(
+            'ENTRYPOINT ["python3", "/opt/frigate/docker/hailo-external/launch_frigate.py"]',
+            bundled,
+        )
+        self.assertNotIn("ENV HAILO_MPS_EXTERNAL=1", alias)
+        self.assertNotIn("ENTRYPOINT", alias)
 
     def test_pinned_whisper_adapter_is_explicit_mps_and_bounded(self):
         adapter = load_script(

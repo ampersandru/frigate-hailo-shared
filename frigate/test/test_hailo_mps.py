@@ -283,6 +283,25 @@ class TestHailoMPSConfig(unittest.TestCase):
                 )
 
 
+class TestUnifiedServiceConfig(unittest.TestCase):
+    @unittest.skipUnless(sys.platform == "linux", "Full Frigate config requires Linux")
+    def test_unified_bundled_image_enables_mps_for_object_only(self):
+        from frigate.config.config import FrigateConfig
+
+        with patch.dict(
+            os.environ, {"HAILO_MPS_MODE": "bundled", "HAILO_MPS_EXTERNAL": "0"}
+        ):
+            config = FrigateConfig.parse_object(
+                {
+                    "mqtt": {"enabled": False},
+                    "cameras": {},
+                    "detectors": {"hailo": {"type": "hailo8l"}},
+                    "model": {"path": "/config/model_cache/test.hef"},
+                }
+            )
+        self.assertTrue(config.detectors["hailo"].multi_process_service)
+
+
 class TestHailoBirdAdapter(unittest.TestCase):
     def test_output_semantics_and_no_stale_results(self):
         from frigate.util.hailo_models import HailoBirdInterpreter

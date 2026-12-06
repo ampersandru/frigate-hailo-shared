@@ -1,0 +1,31 @@
+# Default deployment: one Frigate image, bundled native MPS.
+# Leave networking.hailo_service_address blank in the Frigate config.
+name: frigate-hailo-mps
+services:
+  frigate:
+    image: frigate-hailo-mps:0.18.3-test
+    build:
+      context: ../..
+      dockerfile: docker/hailo-mps/Dockerfile
+      target: frigate-mps
+      args:
+        SOURCE_REVISION: ${FRIGATE_MPS_REVISION:-unknown}
+    shm_size: 512mb
+    devices:
+      - /dev/hailo0:/dev/hailo0
+      - /dev/dri:/dev/dri
+    environment:
+      PLUS_API_KEY: ${PLUS_API_KEY:-}
+    volumes:
+      - ${FRIGATE_CONFIG_DIR:?Set FRIGATE_CONFIG_DIR}:/config
+      - ${FRIGATE_DB_DIR:?Set FRIGATE_DB_DIR}:/db-shared
+      - ${FRIGATE_MEDIA_DIR:?Set FRIGATE_MEDIA_DIR}:/media/frigate
+      - /etc/localtime:/etc/localtime:ro
+    ports:
+      - "8971:8971"
+      - "1984:1984"
+      - "8554:8554"
+      - "8555:8555/tcp"
+      - "8555:8555/udp"
+    restart: unless-stopped
+    stop_grace_period: 30s

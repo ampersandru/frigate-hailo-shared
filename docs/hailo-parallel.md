@@ -7,6 +7,17 @@ native MPS protocol are unchanged. The Frigate request pipeline is adapted from
 Brian's Frigate 0.18.2 patch set (pipeline/counter patches 0003 through
 0011). Unrelated camera-guard and GenAI backports are not included.
 
+## Service mode
+
+The default `frigate-mps` image now selects its native service from config. Leave
+`networking.hailo_service_address` blank for built-in MPS; set host:port to disable
+the built-in daemon and use an external service. Switching modes requires a
+container restart/recreation and correct `/dev/hailo0` ownership. The old
+`external-frigate` build target is an alias, not a separate implementation.
+Use [the bundled Compose](../docker/hailo-mps/compose.bundled.yaml) for a one-container
+setup. The external Compose remains the service/dashboard/Whisper option. There
+is no silent fallback from an unreachable external endpoint.
+
 ## Controls
 
 ```yaml

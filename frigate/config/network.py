@@ -55,7 +55,7 @@ class NetworkingConfig(FrigateBaseModel):
     hailo_service_address: str = Field(
         default="",
         title="External HailoRT service address",
-        description="Host:port of the native HailoRT MPS service, for example hailort-service:50051. Used by the external-service Frigate image; blank uses its container environment/default. Requires a Frigate restart. This is native gRPC, not an HTTP URL.",
+        description="Leave blank to run built-in HailoRT MPS. Set host:port, for example hailort-service:50051, to disable the built-in daemon and use an external native service. Switching modes requires a container restart and matching device mappings; changing an external address requires a Frigate restart. This is native gRPC, not HTTP.",
     )
 
     @field_validator("hailo_service_address")

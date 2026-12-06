@@ -51,7 +51,9 @@ COPY docker/hailo-mps/ /opt/frigate/docker/hailo-mps/
 COPY docker/hailo-external/ /opt/frigate/docker/hailo-external/
 COPY docker/hailo-mps/rootfs/ /
 COPY generate_config_translations.py /opt/frigate/generate_config_translations.py
-RUN chmod +x /etc/s6-overlay/s6-rc.d/hailort/run \
+RUN cp /etc/s6-overlay/s6-rc.d/frigate/run /etc/s6-overlay/s6-rc.d/frigate/run.bundled
+COPY docker/hailo-external/frigate.run /etc/s6-overlay/s6-rc.d/frigate/run
+RUN chmod +x /etc/s6-overlay/s6-rc.d/frigate/run /etc/s6-overlay/s6-rc.d/hailort/run \
     && python3 -c "import importlib.metadata as m; assert m.version('hailort') == '4.21.0'" \
     && python3 /opt/frigate/docker/hailo-mps/check_runtime.py \
     && python3 /opt/frigate/docker/hailo-mps/write_build_info.py \
@@ -59,17 +61,13 @@ RUN chmod +x /etc/s6-overlay/s6-rc.d/hailort/run \
     && python3 -m unittest frigate.test.test_hailo_mps frigate.test.test_hailo_diagnostics frigate.test.test_hailo_service \
     && python3 generate_config_translations.py \
     && cp web/public/locales/en/config/*.json web/locales/en/config/
-# /init remains PID 1. s6 supervises Hailo's daemon, not a Frigate inference server.
-
-# Separate image: no bundled daemon is started; the endpoint is read before /init.
-FROM frigate-mps AS external-frigate
-LABEL org.opencontainers.image.title="Frigate external HailoRT MPS client"
-COPY docker/hailo-external/ /opt/frigate/docker/hailo-external/
-RUN cp /etc/s6-overlay/s6-rc.d/frigate/run /etc/s6-overlay/s6-rc.d/frigate/run.bundled
-COPY docker/hailo-external/frigate.run /etc/s6-overlay/s6-rc.d/frigate/run
-RUN chmod +x /etc/s6-overlay/s6-rc.d/frigate/run
-ENV HAILO_MPS_EXTERNAL=1 HAILO_SERVICE_SHARED_MEMORY_OFF=1
+# One Frigate image: blank configured address runs bundled MPS; a TCP address
+# disables its local daemon. /init remains PID 1 under the bootstrap.
 ENTRYPOINT ["python3", "/opt/frigate/docker/hailo-external/launch_frigate.py"]
+
+# Compatibility build-target alias; identical automatic mode selection.
+FROM frigate-mps AS external-frigate
+LABEL org.opencontainers.image.title="Frigate Hailo MPS (bundled or external)"
 
 # Vendor daemon only. Reuse the same ABI-compatible base rather than guessing its distro.
 FROM mps-base AS hailort-service

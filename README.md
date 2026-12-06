@@ -1,10 +1,23 @@
 # frigate-hailo-shared: parallel requests over native HailoRT MPS
 
-The **`hailo-mps-parallel`** branch extends `hailo-mps-external` with opt-in object request pipelining, bounded batch/concurrency controls, parallel camera regions, and a service dashboard with resource graphs and optional explicit no-token access. Frigate 0.18.3 and optional Whisper clients share one accelerator through **Hailo's official `hailort_service`**, in a separate container. The vendor daemon and inference protocol are unchanged. This addition was added with help from Brian B's created code.
+The **`hailo-mps-parallel`** branch extends `hailo-mps-external` with opt-in object request pipelining, bounded batch/concurrency controls, parallel camera regions, and a service dashboard with resource graphs and optional explicit no-token access. One Frigate 0.18.3 image runs **Hailo's official `hailort_service` inside Frigate by default**. Setting an external address in config disables its bundled daemon and connects native clients to a separate service instead; optional Whisper clients can share that external service. The vendor daemon and inference protocol are unchanged. This addition was added with help from Brian B's created code.
 
 **Hardware status:** a user-reported December 5, 2026 DXP2800 Hailo-8 deployment passed bounded async load tests, recording checks and concurrent Whisper transcription. This does not establish long-term reliability or a universal throughput gain. Live bird classification remains unverified. Model weights are not included. This is an independent experimental fork, not an official Frigate release.
 
 [Parallel setup and validation](docs/hailo-parallel.md) · [External-service guide](docs/hailo-external-service.md) · [Face and bird model builds](#building-face-and-bird-hefs)
+
+## One image, built-in MPS by default
+
+Build target **`frigate-mps`** supports both modes. There is no separate external-only Frigate implementation to select.
+
+| Frigate config | Behavior | Device mapping |
+| --- | --- | --- |
+| Address omitted or `networking.hailo_service_address: ""` | Starts the built-in native HailoRT service | `/dev/hailo0` on Frigate |
+| `networking.hailo_service_address: hailort-service:50051` (or another host:port) | Disables the built-in daemon and uses the external service | `/dev/hailo0` on the service, not Frigate |
+
+The saved config controls the mode. Stale `HAILORT_SERVICE_ADDRESS` environment overrides do not enable external mode or override a blank address. Switching bundled/external requires **restarting/recreating the container** and adjusting device mappings; a Frigate-process-only restart refuses the change so the old daemon and new clients cannot conflict. Changing one external address to another requires a Frigate restart. An unreachable external service does not trigger a fallback to the bundled daemon.
+
+Async settings work in either mode. Hailo object detectors automatically use MPS in this image; the existing `multi_process_service: true` setting remains valid. Default bundled setup uses [compose.bundled.yaml](docker/hailo-mps/compose.bundled.yaml). External service, dashboard and Whisper setup uses [the external Compose](docker/hailo-external/compose.yaml). The older `external-frigate` build target is retained only as a compatibility alias of the same image.
 
 ## How parallel async requests work
 
@@ -56,7 +69,7 @@ Settings require a Frigate restart and are available in the schema-driven detect
 
 The current pipeline supports **one configured object detector**, while continuing to share MPS with face, bird and Whisper clients. Larger bursts can increase other models' wait times, so measure those workloads too. No HEF recompilation or host driver update is required by these changes.
 
-## Container layout
+## Optional external-service container layout
 
 ```mermaid
 flowchart LR
@@ -97,9 +110,9 @@ CPU work still includes crop preparation, face alignment/gallery matching, audio
 
 **System > General > Detectors > Detector Info** displays client activity, model-call durations/errors, external endpoint and build provenance. Remote service PID/memory and chip sensors can be unavailable. External mode skips local PCIe sensor probes instead of repeatedly trying to open a device absent from Frigate.
 
-## Build the three images
+## Build and setup
 
-Use a Linux Docker host. Builds can run on a faster machine, such as Unraid, and the resulting images can be transferred to the accelerator host with `docker save` / `docker load`.
+Use a Linux Docker host. Build only the Frigate image for bundled mode; the service and Whisper targets are optional for an external deployment. Builds can run on a faster machine, such as Unraid, and the resulting images can be transferred to the accelerator host with `docker save` / `docker load`.
 
 ```sh
 git clone --branch hailo-mps-parallel https://github.com/ampersandru/frigate-hailo-shared.git
@@ -122,6 +135,16 @@ HAILORT_CLIENT_ADDRESS=hailort-service:50051
 
 Set `WHISPER_API_KEY` locally. Preserve `PLUS_API_KEY` if using Frigate+. These paths are examples, not required locations. No replacement data directory is necessary.
 
+For the default built-in service, leave the config address blank and build/start one container:
+
+```sh
+export FRIGATE_MPS_REVISION="$(git rev-parse HEAD)"
+docker compose --env-file docker/hailo-external/.env -f docker/hailo-mps/compose.bundled.yaml build
+docker compose --env-file docker/hailo-external/.env -f docker/hailo-mps/compose.bundled.yaml up -d
+```
+
+For an external service with optional Whisper, set the config address before starting:
+
 ```sh
 export FRIGATE_MPS_REVISION="$(git rev-parse HEAD)"
 docker compose -f docker/hailo-external/compose.yaml --profile whisper build
@@ -129,24 +152,24 @@ docker compose -f docker/hailo-external/compose.yaml --profile whisper build
 
 | Build target | Compose image |
 | --- | --- |
-| `external-frigate` | `frigate-hailo-external:0.18.3-test` |
+| `frigate-mps` | `frigate-hailo-mps:0.18.3-test` (bundled or external, selected in config) |
 | `hailort-service` | `frigate-hailort-service:4.21.0-test` |
 | `whisper` | `hailo-whisper-mps:4.21.0-test` |
 
-Use unique revision tags when deploying and transferring images. The Dockerfile still supports **`frigate-mps`**, with the vendor daemon inside Frigate, and preserves that target as its default output. The separate [`hailo-mps` branch](https://github.com/ampersandru/frigate-hailo-shared/tree/hailo-mps) documents that bundled deployment.
+Use unique revision tags when deploying and transferring images. The Dockerfile's default output is this same unified Frigate image. The separate [`hailo-mps` branch](https://github.com/ampersandru/frigate-hailo-shared/tree/hailo-mps) documents that bundled deployment.
 
 The tested external baseline uses HailoRT, host driver and firmware **4.21.0**. These images do not install host drivers. Available evidence does not establish 4.24 as required; do not upgrade a working host merely to use external MPS. See [runtime research and packaging details](docs/hailo-external-service.md#runtime-research-is-424-required).
 
 ## Configure and start
 
-Prepare compatible HEFs first using the model guides below. Preserve existing object, face and bird settings when moving a working MPS deployment. Add this setting to the existing config:
+Prepare compatible HEFs first using the model guides below. Preserve existing object, face and bird settings. Default bundled mode needs no external-address setting. **Only for an external service**, add:
 
 ```yaml
 networking:
   hailo_service_address: hailort-service:50051
 ```
 
-The UI equivalent is **Networking > External HailoRT service address**. Saving the endpoint requires a Frigate restart. The external image reads it before loading the native runtime. Compatible `plus://` object models remain supported; do not replace them with a different HEF merely to use external MPS.
+The UI equivalent is **Networking > External HailoRT service address**. Leave it blank for the built-in daemon. Switching modes requires a container restart/recreation; changing an external endpoint requires a Frigate restart. The unified image reads it before loading the native runtime. Compatible `plus://` object models remain supported; do not replace them with a different HEF merely to use external MPS.
 
 The supplied Compose maps config to `/config`, the database directory to `/db-shared`, and media to `/media/frigate`. Ensure the configured database path matches your mount. It publishes Frigate ports 8971, 1984, 8554 and 8555; adapt it to preserve your existing ports, environment, reverse-proxy networks and recording directory.
 
@@ -203,6 +226,8 @@ Warm batch-4 async throughput was approximately **30–50% higher** than the two
 The selected configuration remains **async enabled, batch 4, requested max_in_flight 16 (effective 8), parallel_regions 1**. These bounded tests support further use and monitoring; long-term reliability, live bird results and shared-daemon recovery remain unverified.
 
 ## Service dashboard
+
+This dashboard is packaged with the optional **external service container**. In bundled mode, Frigate's Detector Info remains available; the standalone service dashboard is not started inside Frigate.
 
 The dashboard is disabled by default. Choose one of the following authentication modes in the private stack environment.
 

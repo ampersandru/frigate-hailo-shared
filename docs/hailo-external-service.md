@@ -1,12 +1,11 @@
 # External HailoRT service and Whisper proof
 
-This branch provides three Docker build targets. It preserves the working bundled
-MPS image as target `frigate-mps` and the default Dockerfile output.
+This branch provides three Docker build targets. Target `frigate-mps` is the unified Frigate image and default Dockerfile output. It starts bundled MPS when the config address is blank, or disables its bundled daemon when an external address is configured.
 
 | Target | What runs |
 | --- | --- |
 | `hailort-service` | Unmodified vendor `hailort_service standalone`, owning the Hailo-8 |
-| `external-frigate` | Frigate with native MPS clients, no active bundled daemon |
+| `frigate-mps` | Unified Frigate: bundled MPS by default, external when configured (`external-frigate` is a compatibility alias) |
 | `whisper` | Separate, opt-in Whisper Tiny/Base transcription HTTP API and file-test CLI |
 
 ```mermaid
@@ -70,17 +69,23 @@ networking:
   hailo_service_address: hailort-service:50051
 ```
 
-The external image reads this before `/init` and again before each fresh Frigate
-process starts. The native library reads the address at library initialization,
-so saving the field requires a **Frigate restart**. The external image's s6
-wrapper rereads it before loading the library; hot-reloading an existing Python
-process cannot change the active endpoint. Changing container environment or
-Docker networking still requires container recreation.
-The saved config takes precedence over the container's `HAILORT_SERVICE_ADDRESS`;
-blank uses that environment variable, then `hailort-service:50051`.
-Use the external image for this setting. The bundled image retains its local
-daemon behavior. All Hailo object detectors in external mode use native MPS;
-face/bird settings and Frigate+ `plus://` model paths otherwise remain unchanged.
+The unified Frigate image reads this before `/init` and again before each fresh
+Frigate process starts. **Blank or omitted selects the built-in service.** A nonempty
+address disables the built-in daemon and selects native TCP. This config field,
+not the container's `HAILORT_SERVICE_ADDRESS`, selects the mode; the bootstrap
+clears stale TCP environment values in bundled mode.
+
+Switching modes requires a **container restart/recreation** so the supervised
+daemon is started or disabled consistently. Move `/dev/hailo0` to Frigate for
+bundled mode, or to the external service container for external mode. Stop the old
+device owner first. A process-only restart refuses a mode change. Changing one
+external address to another can use a Frigate restart. There is no automatic
+local fallback if the configured external service is unreachable.
+
+The same `frigate-mps` build target handles both modes. Async configuration is
+independent of service placement. Existing face/bird and Frigate+ model settings
+remain unchanged. The separate dashboard is packaged in the external daemon
+container; bundled mode retains Frigate's Detector Info.
 
 TCP mode copies inference data through the vendor protocol. It avoids shared
 buffer mounts and may add overhead compared with the tested local-socket build.
