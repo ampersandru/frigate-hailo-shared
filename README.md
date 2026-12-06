@@ -273,15 +273,18 @@ Only instrumented clients are visible. [Dashboard setup, security and telemetry 
 
 ## Building face and bird HEFs
 
-See the [face and bird model build guide](https://github.com/ampersandru/frigate-hailo-shared/blob/fb6ac9530eb4ea5a6667ae661eee1ff8cb3cfbf1/docs/building-hailo-models.md), including SDK prerequisites, calibration, compilation and validation:
+Start with the [script-first face and bird model build guide](docs/building-hailo-models.md).
+It explains the manual Hailo developer-account download, selecting **Archive** and
+**Dataflow Compiler 3.31.0**, and placing the wheel in `.hailo-build/vendor/`.
+The helper downloads hash-checked public sources and keeps converter and compiler
+environments separate. SCRFD's pinned Model Zoo route is documented separately.
 
-- [SCRFD face detector](https://github.com/ampersandru/frigate-hailo-shared/blob/fb6ac9530eb4ea5a6667ae661eee1ff8cb3cfbf1/docs/building-hailo-models.md#3-scrfd-face-detector)
-- [ArcFace face encoder and MobileFaceNet alternative](https://github.com/ampersandru/frigate-hailo-shared/blob/fb6ac9530eb4ea5a6667ae661eee1ff8cb3cfbf1/docs/building-hailo-models.md#4-face-embedding-provenance-correction-and-supported-route)
-- [Bird classifier build requirements and conversion limits](https://github.com/ampersandru/frigate-hailo-shared/blob/fb6ac9530eb4ea5a6667ae661eee1ff8cb3cfbf1/docs/building-hailo-models.md#5-bird-species-supported-build-boundary)
-
-That guide and its compiler helpers are pinned to the earlier `hailo-shared` source revision. Use a **separate checkout of that revision for model building**, following sections 1 through 6. For the resulting HEFs, use [this branch's native MPS configuration and model contracts](docs/hailo-mps.md#bring-compatible-models); do not apply the older guide's worker/manifest deployment instructions in sections 7 and 8. MPS changes device sharing, not the required HEF tensor/preprocessing contracts.
-
-The bird route requires a separately verified compatible ONNX or licensed HEF; the guide does **not** provide a validated end-to-end TFLite-to-ONNX conversion. All newly built models still require numerical and real-input validation. Model weights are not included, and compiling them does not change their licensing terms.
+The recovered bird converter now has a ten-fixture ONNX equivalence check, but
+its new QDQ-preserving graph has **not yet passed DFC compilation or hardware
+validation**. The guide distinguishes that candidate from the historically tested
+bird HEF. Use [this branch's native MPS configuration](docs/hailo-mps.md#bring-compatible-models)
+for validated artifacts; no old shared-worker manifest is needed. Weights are
+not bundled, and compilation does not change their licensing terms.
 
 The remaining sections retain upstream Frigate documentation, attribution and licence information.
 
