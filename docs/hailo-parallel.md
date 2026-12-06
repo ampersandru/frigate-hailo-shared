@@ -30,7 +30,7 @@ detectors:
     max_in_flight: 16
     parallel_regions: 1
 networking:
-  hailo_service_address: hailort-service:50051
+  hailo_service_address: ""  # Built-in MPS; set host:port for external MPS
 ```
 
 | Setting | Default | Range / behavior |

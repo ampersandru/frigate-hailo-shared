@@ -62,7 +62,7 @@ detectors:
     max_in_flight: 16      # Requested outstanding limit, range 1 to 64
     parallel_regions: 1   # Regions per camera frame, range 1 to 4
 networking:
-  hailo_service_address: hailort-service:50051
+  hailo_service_address: ""  # Built-in MPS; set host:port for external MPS
 ```
 
 Settings require a Frigate restart and are available in the schema-driven detector settings UI. The effective burst/concurrency limits depend on SDK capacity. The tested batch-4 deployment requested 16 outstanding requests but reported **8 effective slots**. That is an observation for that configuration, not a universal 2×batch rule.
