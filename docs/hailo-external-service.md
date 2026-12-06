@@ -1,5 +1,7 @@
 # External HailoRT service and Whisper proof
 
+Use the primary **`hailo-mps-parallel`** branch for this guide. External mode is a configuration option of the consolidated image, not a separate branch requirement. [Historical checkpoints](hailo-checkpoints.md) remain available as tags.
+
 This branch provides three Docker build targets. Target `frigate-mps` is the unified Frigate image and default Dockerfile output. It starts bundled MPS when the config address is blank, or disables its bundled daemon when an external address is configured.
 
 | Target | What runs |

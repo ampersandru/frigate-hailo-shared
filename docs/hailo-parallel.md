@@ -1,6 +1,9 @@
 # Parallel Frigate clients and HailoRT service dashboard
 
-This branch is based on `hailo-mps-external`. A December 5, 2026 operator report
+The primary `hailo-mps-parallel` branch consolidates bundled and external native
+MPS with optional async object requests. Its external-service implementation
+originated on `hailo-mps-external`; no branch switch is needed for either mode.
+A December 5, 2026 operator report
 validated bounded async load tests and concurrent Whisper on a full Hailo-8; see
 [the measured results and caveats](../README.md#reported-parallel-mps-hardware-results). The vendor HailoRT 4.21 daemon and
 native MPS protocol are unchanged. The Frigate request pipeline is adapted from

@@ -1,6 +1,8 @@
 # Native HailoRT multi-process service (experimental)
 
-This branch starts from upstream Frigate **v0.18.3**, rather than layering another transport over the earlier shared-worker fork. Each detector/enrichment process opens a native HailoRT service client. Hailo's daemon owns the device and schedules configured models. There is no Frigate inference sidecar, custom socket protocol, model manifest, or required hash field.
+Use the primary **`hailo-mps-parallel`** branch for this guide. It includes bundled and external native MPS plus optional async object requests; switching to the historical `hailo-mps` branch is unnecessary. [Earlier implementations and tested checkpoints](hailo-checkpoints.md) are retained as tags.
+
+The implementation starts from upstream Frigate **v0.18.3**, rather than layering another transport over the earlier shared-worker fork. Each detector/enrichment process opens a native HailoRT service client. Hailo's daemon owns the device and schedules configured models. There is no Frigate inference sidecar, custom socket protocol, model manifest, or required hash field.
 
 This is an experimental implementation. A user reported successful native-MPS object detection and face recognition on a Hailo-8 on December 3, 2026; see the [reported setup, measurements and limits](../README.md#user-reported-hailo-8-results). Bird was configured but had no completed calls. Local software tests use a simulated SDK. Verify model outputs, mixed workloads, restart recovery and clean shutdown on your own hardware before relying on it. Concurrent requests are scheduled by the device; this does not promise simultaneous execution of different networks or a particular throughput gain.
 

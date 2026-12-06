@@ -1,5 +1,7 @@
 # frigate-hailo-shared: parallel requests over native HailoRT MPS
 
+**Primary branch: `hailo-mps-parallel`.** This is the consolidated implementation for bundled or external native HailoRT MPS, with async object requests optional. Start here for new deployments. Earlier implementations are preserved as [checkpoint tags](docs/hailo-checkpoints.md); their branches remain temporarily for reference, not as separate recommended installation paths.
+
 The **`hailo-mps-parallel`** branch extends `hailo-mps-external` with opt-in object request pipelining, bounded batch/concurrency controls, parallel camera regions, and a service dashboard with resource graphs and optional explicit no-token access. One Frigate 0.18.3 image runs **Hailo's official `hailort_service` inside Frigate by default**. Setting an external address in config disables its bundled daemon and connects native clients to a separate service instead; optional Whisper clients can share that external service. The vendor daemon and inference protocol are unchanged. This addition was added with help from Brian B's created code.
 
 **Hardware status:** a user-reported December 5, 2026 DXP2800 Hailo-8 deployment passed bounded async load tests, recording checks and concurrent Whisper transcription. This does not establish long-term reliability or a universal throughput gain. Live bird classification remains unverified. Model weights are not included. This is an independent experimental fork, not an official Frigate release.
@@ -156,7 +158,7 @@ docker compose -f docker/hailo-external/compose.yaml --profile whisper build
 | `hailort-service` | `frigate-hailort-service:4.21.0-test` |
 | `whisper` | `hailo-whisper-mps:4.21.0-test` |
 
-Use unique revision tags when deploying and transferring images. The Dockerfile's default output is this same unified Frigate image. The separate [`hailo-mps` branch](https://github.com/ampersandru/frigate-hailo-shared/tree/hailo-mps) documents that bundled deployment.
+Use unique revision tags when deploying and transferring images. The Dockerfile's default output is this same unified Frigate image. Use [this branch's bundled Compose](docker/hailo-mps/compose.bundled.yaml) and [native MPS guide](docs/hailo-mps.md) for bundled deployment; no branch switch is needed.
 
 The tested external baseline uses HailoRT, host driver and firmware **4.21.0**. These images do not install host drivers. Available evidence does not establish 4.24 as required; do not upgrade a working host merely to use external MPS. See [runtime research and packaging details](docs/hailo-external-service.md#runtime-research-is-424-required).
 
