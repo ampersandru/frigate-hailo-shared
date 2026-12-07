@@ -7,7 +7,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from frigate.util.hailo_model_download import ensure_r50_model
+from frigate.util.hailo_model_download import ensure_bird_model, ensure_r50_model
 
 
 class TestR50Download(unittest.TestCase):
@@ -72,3 +72,61 @@ class TestR50Download(unittest.TestCase):
             ensure_r50_model(str(self.path), "arcface_r50")
         self.assertFalse(self.path.exists())
         self.assertFalse(list(self.path.parent.glob("*.part")))
+
+
+class TestBirdDownload(unittest.TestCase):
+    def setUp(self):
+        self.directory = tempfile.TemporaryDirectory()
+        self.addCleanup(self.directory.cleanup)
+        root = Path(self.directory.name)
+        self.model = root / "bird.hef"
+        self.labels = root / "birdmap.txt"
+        self.payload = b"bird model"
+        self.label_bytes = b"bird species\nbackground\n"
+        patches = patch.multiple(
+            "frigate.util.hailo_model_download",
+            BIRD_PATH=str(self.model),
+            BIRD_LABEL_PATH=str(self.labels),
+            BIRD_SHA256=hashlib.sha256(self.payload).hexdigest(),
+            BIRD_LABEL_SHA256=hashlib.sha256(self.label_bytes).hexdigest(),
+        )
+        patches.start()
+        self.addCleanup(patches.stop)
+
+    def test_model_and_exact_labels_download_once(self):
+        with patch(
+            "frigate.util.hailo_model_download.urllib.request.urlopen",
+            side_effect=[io.BytesIO(self.payload), io.BytesIO(self.label_bytes)],
+        ) as request:
+            ensure_bird_model(str(self.model), str(self.labels), "logits")
+            ensure_bird_model(str(self.model), str(self.labels), "logits")
+        self.assertEqual(request.call_count, 2)
+        self.assertEqual(self.labels.read_bytes(), self.label_bytes)
+
+    def test_custom_paths_do_not_download_and_wrong_semantics_are_rejected(self):
+        with patch(
+            "frigate.util.hailo_model_download.urllib.request.urlopen"
+        ) as request:
+            ensure_bird_model("/custom/bird.hef", str(self.labels), "logits")
+            ensure_bird_model(str(self.model), "/custom/labels.txt", "logits")
+            with self.assertRaisesRegex(ValueError, "requires output_kind"):
+                ensure_bird_model(str(self.model), str(self.labels), "probabilities")
+        request.assert_not_called()
+
+    def test_label_download_failure_retries_without_redownloading_model(self):
+        with (
+            patch(
+                "frigate.util.hailo_model_download.urllib.request.urlopen",
+                side_effect=[io.BytesIO(self.payload), TimeoutError("network")],
+            ),
+            self.assertRaises(TimeoutError),
+        ):
+            ensure_bird_model(str(self.model), str(self.labels), "logits")
+        self.assertTrue(self.model.exists())
+        self.assertFalse(self.labels.exists())
+        with patch(
+            "frigate.util.hailo_model_download.urllib.request.urlopen",
+            return_value=io.BytesIO(self.label_bytes),
+        ) as request:
+            ensure_bird_model(str(self.model), str(self.labels), "logits")
+        self.assertEqual(request.call_count, 1)

@@ -75,7 +75,7 @@ class HailoBirdConfig(FrigateBaseModel):
         default="/config/model_cache/hailo/bird_species.hef",
         min_length=1,
         title="Bird classifier HEF",
-        description="Local 224x224 RGB uint8 bird HEF. Requires the HailoRT multi-process service and a restart.",
+        description="224x224 RGB uint8 bird HEF. Default model and label paths download a hash-verified Hailo-8 preset from this fork's GitHub Release on restart. Custom paths require your own compatible files.",
     )
     labelmap: str = Field(
         default="/config/model_cache/bird/birdmap.txt",

@@ -1,0 +1,10 @@
+Bird species Hailo-8 test model
+Derived from Google Coral test_data mobilenet_v2_1.0_224_inat_bird_quant.
+Upstream repository: https://github.com/google-coral/test_data
+License: Apache License 2.0; accompanying license retained.
+Changes: TFLite converted to ONNX with tflite2onnx 0.4.1; classifier shape
+adjusted, final softmax removed, raw pixel normalization baked in; historical
+activation requantization operations removed; compiled for Hailo-8 with DFC 3.31.
+This is the historical experimental artifact, not the newer QDQ-preserving graph.
+No affiliation or endorsement by Google, Hailo, or Frigate is implied.
+Live bird species classification and general accuracy remain unverified.

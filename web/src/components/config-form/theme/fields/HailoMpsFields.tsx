@@ -185,6 +185,9 @@ export function HailoBirdOptions({
       {value && (
         <>
           <p className="text-sm text-muted-foreground">
+            {t("hailoMps.birdDownloadHelp")}
+          </p>
+          <p className="text-sm text-muted-foreground">
             {t("hailoMps.serviceHelp")}
           </p>
           <details className="rounded-lg border border-secondary p-3">

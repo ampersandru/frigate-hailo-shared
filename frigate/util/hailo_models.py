@@ -5,7 +5,7 @@ from pathlib import Path
 import numpy as np
 
 from frigate.util.hailo_face import decode_scrfd, prepare_scrfd, restore_scrfd
-from frigate.util.hailo_model_download import ensure_r50_model
+from frigate.util.hailo_model_download import ensure_bird_model, ensure_r50_model
 from frigate.util.hailo_mps import MPSModel
 
 
@@ -52,6 +52,7 @@ class HailoBirdInterpreter:
     """Expose the native bird interpreter interface around a service-backed HEF."""
 
     def __init__(self, config):
+        ensure_bird_model(config.model, config.labelmap, config.output_kind)
         self.labels = []
         for line in Path(config.labelmap).read_text(encoding="utf-8").splitlines():
             label = line.strip()

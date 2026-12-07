@@ -59,7 +59,43 @@ R100 and R50 vectors are not mixed. Validate thresholds and recognition quality
 after switching models. R50's download and software path are verified; its
 hardware inference and recognition in this fork still need testing.
 
-Model weights and HEFs are not included. Check their redistribution/use licences separately. Merely matching a filename or output shape does not establish preprocessing compatibility or recognition accuracy.
+### Optional automatic bird model download
+
+Enable **Bird classification**, then **Use Hailo for bird classification**.
+Keep both default advanced paths and `output_kind: logits`, save and restart
+Frigate. It downloads the bird HEF and matching 965-class labels from
+[this fork's bird model release](https://github.com/ampersandru/frigate-hailo-shared/releases/tag/bird-species-hailo8-v1),
+verifies both SHA256 hashes and caches them under `/config/model_cache/`.
+No compiler, calibration set or Hailo developer account is needed for this
+prebuilt bird preset. It is **Hailo-8 only**, not Hailo-8L. Classification refines
+an already detected `bird`; ensure the object model detects birds and `bird` is
+in the relevant camera's `objects.track`.
+
+```yaml
+classification:
+  bird:
+    enabled: true
+    background_index: 964
+    hailo: {}  # default HEF, labels and logits settings enable the download
+```
+
+The release contains the historical compiled model supplied by the operator:
+HEF SHA256 `3aea941764840ee98bd65c60235827c82f2a32fec8d8d00e9532b7ad8cbb862f`;
+labels SHA256 `a16108dfe3f8daff015b87a97ab6a17e717b9b1bccd719f6d8f747746d7b9277`.
+It is not a new build of the QDQ-preserving ONNX candidate in the build guide.
+The original conversion removed activation requantization operations; numerical
+equivalence and broad/live species accuracy are not established. Treat this as
+an experimental test artifact. The release includes Apache-2.0 attribution,
+modification notes and source/build provenance.
+
+Downloads occur only for the default HEF **and** label paths. If either is
+customized, provide both compatible files yourself. Existing preset caches are
+verified and reused offline; a mismatch is reported instead of overwriting an
+unknown file. First use requires Internet access and a writable config cache.
+Neither model is bundled in the Docker image. Keep the
+[model build guide](building-hailo-models.md) for custom builds or validation.
+Other HEFs must be supplied separately. Check their use terms; matching a file
+name or output shape alone does not establish preprocessing compatibility.
 
 | Model | Required contract |
 | --- | --- |
@@ -78,7 +114,7 @@ Run from the repository root on a Linux Docker host:
 ```sh
 mkdir -p docker/hailo-mps/lab-config/model_cache/hailo docker/hailo-mps/lab-media
 cp docker/hailo-mps/config.example.yaml docker/hailo-mps/lab-config/config.yaml
-# Place your licensed, compatible HEFs and bird label map in lab-config/model_cache.
+# Supply SCRFD and any custom HEFs; default R50 and bird presets download on restart.
 # Edit config.yaml for your actual model paths, labels, and a test camera.
 export FRIGATE_MPS_REVISION="$(git rev-parse HEAD)"
 docker compose -f docker/hailo-mps/compose.yaml build frigate

@@ -1,0 +1,16 @@
+{
+  "artifact": "bird_species.hef",
+  "architecture": "hailo8",
+  "compiler": "3.31.0",
+  "sha256": "3aea941764840ee98bd65c60235827c82f2a32fec8d8d00e9532b7ad8cbb862f",
+  "source_url": "https://raw.githubusercontent.com/google-coral/test_data/master/mobilenet_v2_1.0_224_inat_bird_quant.tflite",
+  "source_sha256": "350fcd8cf1df1560060d464595dfed8b174b05792788052896004848d9ad04f9",
+  "input": "uint8 RGB HWC 224x224x3; normalization compiled in",
+  "output": "965 logits; apply softmax once; background index 964",
+  "labels": {
+    "file": "birdmap.txt",
+    "sha256": "a16108dfe3f8daff015b87a97ab6a17e717b9b1bccd719f6d8f747746d7b9277"
+  },
+  "accuracy_status": "experimental; historical conversion not numerically identical to TFLite; live species accuracy not validated",
+  "license": "Apache-2.0; see LICENSE-Apache-2.0.txt and NOTICE.txt"
+}

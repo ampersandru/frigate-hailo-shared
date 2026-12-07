@@ -4,7 +4,10 @@
 **Hailo > ArcFace R50 (Hailo Model Zoo)** in the face settings and restart.
 The default R50 path downloads a hash-pinned precompiled Hailo-8 HEF directly
 from Hailo and caches it. See [R50 setup and limits](hailo-mps.md#optional-model-zoo-arcface-r50).
-SCRFD still needs a compatible detector HEF. The build procedures below remain
+The default **Hailo bird classifier** also downloads its HEF and matching labels
+from [this repository's model release](https://github.com/ampersandru/frigate-hailo-shared/releases/tag/bird-species-hailo8-v1)
+on restart. Both prebuilt presets target Hailo-8 and need no compiler or developer
+account. SCRFD still needs a compatible detector HEF. The build procedures below remain
 available for the existing ResNet-100 encoder and the bird candidate.
 
 ## Start here: scripted build option

@@ -1,4 +1,4 @@
-"""Download the optional, pinned Model Zoo R50 encoder without partial cache files."""
+"""Download optional pinned Hailo models without partial cache files."""
 
 import hashlib
 import logging
@@ -14,6 +14,14 @@ R50_URL = (
     "ModelZoo/Compiled/v2.15.0/hailo8/arcface_r50.hef"
 )
 R50_SHA256 = "c22b2fea961251023068166dc26b02039b2556559d846f5a4cd7cf4c0d38b0c9"
+BIRD_PATH = "/config/model_cache/hailo/bird_species.hef"
+BIRD_LABEL_PATH = "/config/model_cache/bird/birdmap.txt"
+BIRD_RELEASE_URL = (
+    "https://github.com/ampersandru/frigate-hailo-shared/"
+    "releases/download/bird-species-hailo8-v1"
+)
+BIRD_SHA256 = "3aea941764840ee98bd65c60235827c82f2a32fec8d8d00e9532b7ad8cbb862f"
+BIRD_LABEL_SHA256 = "a16108dfe3f8daff015b87a97ab6a17e717b9b1bccd719f6d8f747746d7b9277"
 
 
 def file_sha256(path: Path) -> str:
@@ -29,32 +37,49 @@ def ensure_r50_model(path: str, model_type: str) -> None:
     """Fetch only the selected preset's default Hailo-8 artifact, never custom paths."""
     if model_type != "arcface_r50" or Path(path) != Path(R50_PATH):
         return
+    download_pinned(path, R50_URL, R50_SHA256, "ArcFace R50 HEF")
+
+
+def ensure_bird_model(path: str, labels: str, output_kind: str) -> None:
+    """Download only the bundled bird preset and its exact ordered label map."""
+    if Path(path) != Path(BIRD_PATH) or Path(labels) != Path(BIRD_LABEL_PATH):
+        return
+    if output_kind != "logits":
+        raise ValueError("The downloadable bird preset requires output_kind: logits")
+    download_pinned(
+        path, f"{BIRD_RELEASE_URL}/bird_species.hef", BIRD_SHA256, "Bird HEF"
+    )
+    download_pinned(
+        labels, f"{BIRD_RELEASE_URL}/birdmap.txt", BIRD_LABEL_SHA256, "Bird label map"
+    )
+
+
+def download_pinned(path: str, url: str, expected: str, name: str) -> None:
+    """Verify cached or newly downloaded bytes before exposing a complete asset."""
     target = Path(path)
     if target.exists():
-        if file_sha256(target) != R50_SHA256:
-            raise ValueError(
-                "Cached ArcFace R50 HEF hash mismatch; refusing to load it"
-            )
+        if file_sha256(target) != expected:
+            raise ValueError(f"Cached {name} hash mismatch; refusing to load it")
         return
     target.parent.mkdir(parents=True, exist_ok=True)
     temporary = None
-    logger.info("Downloading ArcFace R50 HEF from Hailo Model Zoo")
+    logger.info("Downloading %s from %s", name, url)
     try:
         with tempfile.NamedTemporaryFile(
-            dir=target.parent, prefix=".arcface-r50-", suffix=".part", delete=False
+            dir=target.parent, prefix=".hailo-download-", suffix=".part", delete=False
         ) as output:
             temporary = Path(output.name)
-            with urllib.request.urlopen(R50_URL, timeout=30) as response:
+            with urllib.request.urlopen(url, timeout=30) as response:
                 size = 0
                 while chunk := response.read(1024 * 1024):
                     size += len(chunk)
                     if size > 40 * 1024 * 1024:
-                        raise ValueError("ArcFace R50 download exceeds expected size")
+                        raise ValueError(f"{name} download exceeds expected size")
                     output.write(chunk)
-        if file_sha256(temporary) != R50_SHA256:
-            raise ValueError("Downloaded ArcFace R50 HEF hash mismatch")
+        if file_sha256(temporary) != expected:
+            raise ValueError(f"Downloaded {name} hash mismatch")
         os.replace(temporary, target)
-        logger.info("ArcFace R50 HEF download verified and cached")
+        logger.info("%s download verified and cached", name)
     finally:
         if temporary is not None:
             temporary.unlink(missing_ok=True)

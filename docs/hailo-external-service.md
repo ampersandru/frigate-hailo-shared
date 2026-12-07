@@ -22,6 +22,18 @@ remain separate from Frigate. The HailoRT service speaks the vendor's native
 protocol; the Whisper application exposes a limited OpenAI-compatible HTTP
 transcription API. It is not a Wyoming server.
 
+## Optional prebuilt face and bird models
+
+Selecting **Hailo > ArcFace R50** downloads the pinned encoder directly from
+Hailo Model Zoo on restart. Enabling **Use Hailo** for bird classification with
+the default model/label paths downloads the bird HEF and matching labels from
+this fork's GitHub Release. Both downloads are hash-verified, persist in the
+config cache, and target Hailo-8. Supply SCRFD and custom models separately.
+No compiler or developer account is needed for these prebuilt presets. See
+[automatic model downloads](hailo-mps.md#bring-compatible-models) for setup,
+limitations and YAML, or retain the [build guide](building-hailo-models.md) for
+custom compilation. This works with either internal or external MPS.
+
 ## Runtime research: is 4.24 required?
 
 **No evidence establishes 4.24 as a prerequisite for this design.** The pinned

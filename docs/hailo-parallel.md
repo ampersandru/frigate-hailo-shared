@@ -10,6 +10,18 @@ native MPS protocol are unchanged. The Frigate request pipeline is adapted from
 Brian's Frigate 0.18.2 patch set (pipeline/counter patches 0003 through
 0011). Unrelated camera-guard and GenAI backports are not included.
 
+## Optional prebuilt face and bird models
+
+Selecting **Hailo > ArcFace R50** downloads the pinned encoder directly from
+Hailo Model Zoo on restart. Enabling **Use Hailo** for bird classification with
+the default model/label paths downloads the bird HEF and matching labels from
+this fork's GitHub Release. Both downloads are hash-verified, persist in the
+config cache, and target Hailo-8. Supply SCRFD and custom models separately.
+No compiler or developer account is needed for these prebuilt presets. See
+[automatic model downloads](hailo-mps.md#bring-compatible-models) for setup,
+limitations and YAML, or retain the [build guide](building-hailo-models.md) for
+custom compilation. This works with either internal or external MPS.
+
 ## Service mode
 
 The default `frigate-mps` image now selects its native service from config. Leave

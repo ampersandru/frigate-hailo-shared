@@ -1987,6 +1987,7 @@
     "faceDetector": "Face detector HEF",
     "faceEncoder": "Face encoder HEF",
     "useForBird": "Use Hailo for bird classification",
+    "birdDownloadHelp": "With the default model and label paths, restarting downloads the Hailo-8 bird HEF and matching labels from this fork's GitHub Release, verifies their hashes and caches them. Custom paths require your own files. Model building is optional.",
     "birdModel": "Bird classifier HEF",
     "labels": "Species label file",
     "output": "Classifier output",

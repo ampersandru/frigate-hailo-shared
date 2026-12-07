@@ -4,7 +4,7 @@
 
 The **`hailo-mps-parallel`** branch extends `hailo-mps-external` with opt-in object request pipelining, bounded batch/concurrency controls, parallel camera regions, and a service dashboard with resource graphs and optional explicit no-token access. One Frigate 0.18.3 image runs **Hailo's official `hailort_service` inside Frigate by default**. Setting an external address in config disables its bundled daemon and connects native clients to a separate service instead; optional Whisper clients can share that external service. The vendor daemon and inference protocol are unchanged. This addition was added with help from Brian B's created code.
 
-**Hardware status:** a user-reported December 5, 2026 DXP2800 Hailo-8 deployment passed bounded async load tests, recording checks and concurrent Whisper transcription. This does not establish long-term reliability or a universal throughput gain. Live bird classification remains unverified. Model weights are not included. This is an independent experimental fork, not an official Frigate release.
+**Hardware status:** a user-reported December 5, 2026 DXP2800 Hailo-8 deployment passed bounded async load tests, recording checks and concurrent Whisper transcription. This does not establish long-term reliability or a universal throughput gain. Live bird classification remains unverified. Optional prebuilt presets download on demand; weights are not bundled in the image. This is an independent experimental fork, not an official Frigate release.
 
 [Parallel setup and validation](docs/hailo-parallel.md) · [External-service guide](docs/hailo-external-service.md) · [Face and bird model builds](#building-face-and-bird-hefs)
 
@@ -104,7 +104,7 @@ Only the service container receives `/dev/hailo0`. Frigate retains `/dev/dri` fo
 | --- | --- |
 | Object detection | Native `hailo8l` MPS detector; compatible Frigate+ Hailo models retain `plus://` configuration |
 | Face recognition | **Small / Large / Hailo** selector; Hailo offers existing ArcFace ResNet-100 or optional Model Zoo R50, with advanced HEF paths. R50 downloads from Hailo and verifies its hash on restart at its default cache path ([details](docs/hailo-mps.md#optional-model-zoo-arcface-r50)); Hailo-8 hardware validation pending |
-| Bird classification | Enable bird classification, then optional **Use Hailo** switch, off by default; advanced HEF, labels and output settings |
+| Bird classification | Enable bird classification, then **Use Hailo** (off by default). Default HEF and labels download from this fork's GitHub Release on restart, with SHA256 verification; advanced custom paths remain supported |
 | Whisper | Separate optional HTTP service, local Tiny or Base HEFs; start with Tiny |
 | Semantic image/text embeddings, LPR, custom object classifiers | Existing Frigate backends; not moved to Hailo by this branch |
 
@@ -164,7 +164,7 @@ The tested external baseline uses HailoRT, host driver and firmware **4.21.0**. 
 
 ## Configure and start
 
-Prepare compatible HEFs first using the model guides below. Preserve existing object, face and bird settings. Default bundled mode needs no external-address setting. **Only for an external service**, add:
+Select **ArcFace R50** for Hailo face recognition and/or enable **Use Hailo** for bird classification to use prebuilt downloads on restart. R50 comes directly from Hailo Model Zoo; the bird HEF and matching labels come from this fork's [GitHub Release](https://github.com/ampersandru/frigate-hailo-shared/releases/tag/bird-species-hailo8-v1). Both presets target Hailo-8, require writable cache storage and Internet access on first use, and need no compiler or Hailo developer account. Keep default paths to use automatic downloads. Supply SCRFD and any custom HEFs separately; [details and YAML](docs/hailo-mps.md#bring-compatible-models). Preserve existing object, face and bird settings. Default bundled mode needs no external-address setting. **Only for an external service**, add:
 
 ```yaml
 networking:
@@ -275,7 +275,7 @@ Only instrumented clients are visible. [Dashboard setup, security and telemetry 
 
 ## Building face and bird HEFs
 
-Start with the [script-first face and bird model build guide](docs/building-hailo-models.md).
+For custom builds, keep using the [script-first face and bird model build guide](docs/building-hailo-models.md).
 It explains the manual Hailo developer-account download, selecting **Archive** and
 **Dataflow Compiler 3.31.0**, and placing the wheel in `.hailo-build/vendor/`.
 The helper downloads hash-checked public sources and keeps converter and compiler
