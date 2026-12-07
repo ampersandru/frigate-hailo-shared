@@ -55,8 +55,8 @@ def clip_image_pixels(image: bytes | Image.Image) -> np.ndarray:
 def decode_lprnet(output: np.ndarray) -> tuple[str, list[float]]:
     """Use Model Zoo's height mean and blank/repeat CTC rules (digits only)."""
     output = np.asarray(output, np.float32)
-    if output.shape != (5, 19, 11) or not np.isfinite(output).all():
-        raise ValueError("LPRNet requires finite [5,19,11] output")
+    if output.shape not in ((1, 19, 11), (5, 19, 11)) or not np.isfinite(output).all():
+        raise ValueError("LPRNet requires finite [1,19,11] or [5,19,11] output")
     logits = output.mean(axis=0)
     probabilities = np.exp(logits - logits.max(axis=-1, keepdims=True))
     probabilities /= probabilities.sum(axis=-1, keepdims=True)

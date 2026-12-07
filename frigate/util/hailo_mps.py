@@ -44,11 +44,18 @@ def validate_outputs(kind: str, shapes: dict[str, tuple], classes: int | None):
             or np.prod(next(iter(shapes.values()))) != classes
         ):
             raise ValueError("Bird output size must match the ordered label map")
-    elif kind in ("semantic_image", "semantic_text", "lpr"):
+    elif kind == "lpr":
+        # The pinned compiled HEF exposes avgpool1, with height already pooled.
+        # Source/other exports may retain height 5 for the host's mean reduction.
+        if len(shapes) != 1 or next(iter(shapes.values())) not in (
+            (1, 19, 11),
+            (5, 19, 11),
+        ):
+            raise ValueError(f"Unexpected lpr output contract: {shapes}")
+    elif kind in ("semantic_image", "semantic_text"):
         expected = {
             "semantic_image": 512,
             "semantic_text": 77 * 512,
-            "lpr": 5 * 19 * 11,
         }[kind]
         if len(shapes) != 1 or np.prod(next(iter(shapes.values()))) != expected:
             raise ValueError(f"Unexpected {kind} output contract: {shapes}")

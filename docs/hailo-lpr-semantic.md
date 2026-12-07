@@ -30,7 +30,12 @@ On first use, it downloads **Model Zoo v2.15 Hailo-8 LPRNet** to
 `/config/model_cache/hailo/lprnet-v2.15/lprnet.hef`, checks its SHA256 and configures
 it through MPS. Input is a plate crop resized bicubically to RGB 75x300 with
 normalization in the HEF. The decoder follows Model Zoo's height mean and greedy
-CTC repeat/blank rules for its 5x19x11 output. No fallback to CPU OCR occurs if
+CTC repeat/blank rules. The pinned v2.15 HEF was observed by the operator to
+expose `lprnet/avgpool1` with shape **1x19x11**, already height-pooled. The adapter
+also accepts source-style 5x19x11 outputs and averages their height dimension;
+both produce the same decoder input after pooling. The initial draft's gate
+incorrectly required 5x19x11 and rejected the pinned HEF; the regression test
+covers the observed pooled output and invalid permutations. No fallback to CPU OCR occurs if
 the selected Hailo recognizer fails. Return to `paddleocr` and restart to disable.
 
 ## Image and text semantic search

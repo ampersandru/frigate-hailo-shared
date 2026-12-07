@@ -15,6 +15,7 @@ from frigate.util.hailo_experimental import (
     lpr_pixels,
     normalize_embedding,
 )
+from frigate.util.hailo_mps import validate_outputs
 from frigate.util.hailo_search_index import HAILO_MODEL, ensure_search_space
 
 
@@ -28,6 +29,20 @@ class TestExperimentalMath(unittest.TestCase):
         self.assertEqual(text, "112")
         self.assertEqual(len(scores), 3)
         self.assertTrue(all(value > 0.99 for value in scores))
+
+    def test_pinned_hef_pooled_output_matches_source_height_mean(self):
+        source = np.full((5, 19, 11), -20, np.float32)
+        tokens = [1, 1, 10, 1, 2] + [10] * 14
+        for step, token in enumerate(tokens):
+            source[:, step, token] = 20
+        pooled = source.mean(axis=0, keepdims=True)
+        validate_outputs("lpr", {"lprnet/avgpool1": pooled.shape}, None)
+        self.assertEqual(decode_lprnet(pooled), decode_lprnet(source))
+        for shape in ((19, 1, 11), (1, 19, 10), (1, 20, 11)):
+            with self.assertRaises(ValueError):
+                validate_outputs("lpr", {"wrong": shape}, None)
+            with self.assertRaises(ValueError):
+                decode_lprnet(np.zeros(shape, np.float32))
 
     def test_clip_padding_preserves_cosine_geometry(self):
         rng = np.random.default_rng(12)
