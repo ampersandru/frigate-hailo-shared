@@ -164,7 +164,7 @@ The tested external baseline uses HailoRT, host driver and firmware **4.21.0**. 
 
 ## Configure and start
 
-Select **ArcFace R50** for Hailo face recognition and/or enable **Use Hailo** for bird classification to use prebuilt downloads on restart. R50 comes directly from Hailo Model Zoo; the bird HEF and matching labels come from this fork's [GitHub Release](https://github.com/ampersandru/frigate-hailo-shared/releases/tag/bird-species-hailo8-v1). Both presets target Hailo-8, require writable cache storage and Internet access on first use, and need no compiler or Hailo developer account. Keep default paths to use automatic downloads. Supply SCRFD and any custom HEFs separately; [details and YAML](docs/hailo-mps.md#bring-compatible-models). Preserve existing object, face and bird settings. Default bundled mode needs no external-address setting. **Only for an external service**, add:
+Select **ArcFace R50** for Hailo face recognition and/or enable **Use Hailo** for bird classification to use prebuilt downloads on restart. R50 comes directly from Hailo Model Zoo; the bird HEF and matching labels come from this fork's [GitHub Release](https://github.com/ampersandru/frigate-hailo-shared/releases/tag/bird-species-hailo8-v1). Both presets target Hailo-8, require writable cache storage and Internet access on first use, and need no compiler or Hailo developer account. Keep default paths to use automatic downloads. The default SCRFD detector also downloads directly from Hailo. Supply custom HEFs separately; [details and YAML](docs/hailo-mps.md#bring-compatible-models). Preserve existing object, face and bird settings. Default bundled mode needs no external-address setting. **Only for an external service**, add:
 
 ```yaml
 networking:

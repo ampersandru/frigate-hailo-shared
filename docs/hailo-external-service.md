@@ -28,7 +28,7 @@ Selecting **Hailo > ArcFace R50** downloads the pinned encoder directly from
 Hailo Model Zoo on restart. Enabling **Use Hailo** for bird classification with
 the default model/label paths downloads the bird HEF and matching labels from
 this fork's GitHub Release. Both downloads are hash-verified, persist in the
-config cache, and target Hailo-8. Supply SCRFD and custom models separately.
+config cache, and target Hailo-8. Default SCRFD also downloads directly from Hailo; supply custom models separately.
 No compiler or developer account is needed for these prebuilt presets. See
 [automatic model downloads](hailo-mps.md#bring-compatible-models) for setup,
 limitations and YAML, or retain the [build guide](building-hailo-models.md) for

@@ -91,6 +91,9 @@ export function HailoFacePaths({
         </summary>
         <div className="mt-3 space-y-3">
           <Label htmlFor={`${id}-detector`}>{t("hailoMps.faceDetector")}</Label>
+          <p className="text-sm text-muted-foreground">
+            {t("hailoMps.faceDetectorHelp")}
+          </p>
           <Input
             id={`${id}-detector`}
             value={value.detection_model}

@@ -5,7 +5,11 @@ from pathlib import Path
 import numpy as np
 
 from frigate.util.hailo_face import decode_scrfd, prepare_scrfd, restore_scrfd
-from frigate.util.hailo_model_download import ensure_bird_model, ensure_r50_model
+from frigate.util.hailo_model_download import (
+    ensure_bird_model,
+    ensure_r50_model,
+    ensure_scrfd_model,
+)
 from frigate.util.hailo_mps import MPSModel
 
 
@@ -13,6 +17,7 @@ class HailoFaceModels:
     """Keep SCRFD and the encoder configured without a custom inference server."""
 
     def __init__(self, config):
+        ensure_scrfd_model(config.detection_model)
         ensure_r50_model(
             config.recognition_model,
             getattr(config, "recognition_model_type", "arcface_r100"),

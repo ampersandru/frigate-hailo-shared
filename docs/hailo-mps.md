@@ -18,6 +18,21 @@ Saving a backend or model-path change requires a Frigate restart. Native face se
 
 ## Bring compatible models
 
+### Automatic SCRFD detector download
+
+Selecting Hailo face recognition downloads missing SCRFD 2.5G weights directly
+from Hailo at the default `/config/model_cache/hailo/scrfd_2.5g-v2.15.hef`
+path on restart. This works with either the existing ResNet-100 or optional R50
+encoder. The download is the same artifact previously tested in this fork:
+SHA256 `7625b68b15655193ce129f292272c0a3948a443e87a93874ab4517d2103ac01a`,
+3,263,919 bytes, [Model Zoo v2.15 Hailo-8 SCRFD](https://hailo-model-zoo.s3.eu-west-2.amazonaws.com/ModelZoo/Compiled/v2.15.0/hailo8/scrfd_2.5g.hef).
+Cached files are hash-verified and reused offline. Custom paths are never
+downloaded or overwritten. The preset targets Hailo-8, not Hailo-8L.
+
+No SCRFD weights are mirrored in this GitHub repository. Review the original
+[InsightFace model usage terms](https://github.com/deepinsight/insightface/tree/master/model_zoo);
+a direct download does not grant additional usage or redistribution rights.
+
 ### Optional Model Zoo ArcFace R50
 
 In the face settings select **Hailo**, then choose the face encoder:
@@ -28,8 +43,7 @@ Selecting R50 sets `/config/model_cache/hailo/arcface_r50.hef`. On the next
 Frigate restart, a missing file at that default path is downloaded directly
 from Hailo and verified before being atomically installed in the persistent cache.
 Subsequent starts reuse the verified cache without a network request. No compiler
-or calibration is needed for this precompiled encoder. SCRFD is still required
-separately. Custom paths are never downloaded or overwritten automatically.
+or calibration is needed for this precompiled encoder. SCRFD is still required; its default path also downloads directly from Hailo. Custom paths are never downloaded or overwritten automatically.
 
 ```yaml
 face_recognition:
@@ -114,7 +128,7 @@ Run from the repository root on a Linux Docker host:
 ```sh
 mkdir -p docker/hailo-mps/lab-config/model_cache/hailo docker/hailo-mps/lab-media
 cp docker/hailo-mps/config.example.yaml docker/hailo-mps/lab-config/config.yaml
-# Supply SCRFD and any custom HEFs; default R50 and bird presets download on restart.
+# Default SCRFD, R50 and bird presets download on restart; supply custom HEFs separately.
 # Edit config.yaml for your actual model paths, labels, and a test camera.
 export FRIGATE_MPS_REVISION="$(git rev-parse HEAD)"
 docker compose -f docker/hailo-mps/compose.yaml build frigate

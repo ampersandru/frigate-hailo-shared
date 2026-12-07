@@ -7,7 +7,11 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from frigate.util.hailo_model_download import ensure_bird_model, ensure_r50_model
+from frigate.util.hailo_model_download import (
+    ensure_bird_model,
+    ensure_r50_model,
+    ensure_scrfd_model,
+)
 
 
 class TestR50Download(unittest.TestCase):
@@ -34,6 +38,26 @@ class TestR50Download(unittest.TestCase):
         self.assertEqual(self.path.read_bytes(), self.payload)
         self.assertEqual(request.call_count, 1)
         self.assertFalse(list(self.path.parent.glob("*.part")))
+
+    def test_scrfd_preset_downloads_and_reuses_cache_without_touching_custom_paths(
+        self,
+    ):
+        with (
+            patch.multiple(
+                "frigate.util.hailo_model_download",
+                SCRFD_PATH=str(self.path),
+                SCRFD_SHA256=hashlib.sha256(self.payload).hexdigest(),
+            ),
+            patch(
+                "frigate.util.hailo_model_download.urllib.request.urlopen",
+                return_value=io.BytesIO(self.payload),
+            ) as request,
+        ):
+            ensure_scrfd_model(str(self.path))
+            ensure_scrfd_model(str(self.path))
+            ensure_scrfd_model(str(self.path.parent / "custom.hef"))
+        self.assertEqual(self.path.read_bytes(), self.payload)
+        self.assertEqual(request.call_count, 1)
 
     def test_wrong_download_is_not_installed(self):
         with (

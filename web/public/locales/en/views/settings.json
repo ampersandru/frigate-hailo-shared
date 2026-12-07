@@ -1985,6 +1985,7 @@
     "serviceHelp": "Uses the shared HailoRT service. Hailo object detectors automatically use the service when these models are enabled. Model changes require a Frigate restart.",
     "advancedModels": "Advanced model paths",
     "faceDetector": "Face detector HEF",
+    "faceDetectorHelp": "The default SCRFD path downloads a verified Hailo-8 detector directly from Hailo on restart if missing, then caches it. Custom detector paths require your own compatible HEF.",
     "faceEncoder": "Face encoder HEF",
     "useForBird": "Use Hailo for bird classification",
     "birdDownloadHelp": "With the default model and label paths, restarting downloads the Hailo-8 bird HEF and matching labels from this fork's GitHub Release, verifies their hashes and caches them. Custom paths require your own files. Model building is optional.",

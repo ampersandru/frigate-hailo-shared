@@ -14,6 +14,12 @@ R50_URL = (
     "ModelZoo/Compiled/v2.15.0/hailo8/arcface_r50.hef"
 )
 R50_SHA256 = "c22b2fea961251023068166dc26b02039b2556559d846f5a4cd7cf4c0d38b0c9"
+SCRFD_PATH = "/config/model_cache/hailo/scrfd_2.5g-v2.15.hef"
+SCRFD_URL = (
+    "https://hailo-model-zoo.s3.eu-west-2.amazonaws.com/"
+    "ModelZoo/Compiled/v2.15.0/hailo8/scrfd_2.5g.hef"
+)
+SCRFD_SHA256 = "7625b68b15655193ce129f292272c0a3948a443e87a93874ab4517d2103ac01a"
 BIRD_PATH = "/config/model_cache/hailo/bird_species.hef"
 BIRD_LABEL_PATH = "/config/model_cache/bird/birdmap.txt"
 BIRD_RELEASE_URL = (
@@ -38,6 +44,12 @@ def ensure_r50_model(path: str, model_type: str) -> None:
     if model_type != "arcface_r50" or Path(path) != Path(R50_PATH):
         return
     download_pinned(path, R50_URL, R50_SHA256, "ArcFace R50 HEF")
+
+
+def ensure_scrfd_model(path: str) -> None:
+    """Fetch the default SCRFD detector from its original Hailo distribution."""
+    if Path(path) == Path(SCRFD_PATH):
+        download_pinned(path, SCRFD_URL, SCRFD_SHA256, "SCRFD 2.5G HEF")
 
 
 def ensure_bird_model(path: str, labels: str, output_kind: str) -> None:

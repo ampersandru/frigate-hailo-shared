@@ -47,7 +47,7 @@ class HailoFaceConfig(FrigateBaseModel):
         default="/config/model_cache/hailo/scrfd_2.5g-v2.15.hef",
         min_length=1,
         title="Face detector HEF",
-        description="Local SCRFD 2.5G HEF path. Requires the HailoRT multi-process service and a restart.",
+        description="SCRFD 2.5G HEF path. The default path downloads a hash-verified Hailo-8 model directly from Hailo on restart if missing. Custom paths require your own compatible HEF.",
     )
     recognition_model: str = Field(
         default="/config/model_cache/hailo/arcface-dfc331.hef",
