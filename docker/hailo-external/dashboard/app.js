@@ -33,7 +33,7 @@ async function poll(current) {
       metric("Core-rail power", "power", data.sensors.available ? data.sensors.core_power_w : null, "W"),
     );
     el("device").textContent = `HailoRT: ${data.versions?.hailort ?? "Unavailable"} · Driver: ${data.versions?.driver ?? "Unavailable"}\n` + (data.sensors.available ? `Chip temperature: ${data.sensors.temperature_c} °C\nSecond sensor: ${data.sensors.temperature_2_c} °C\nCore power: Unavailable\nSample: ${new Date(data.sensors.sampled_at * 1000).toLocaleTimeString()}\n${data.sensors.identity}` : "Sensors unavailable: " + data.sensors.reason);
-    table("clients", data.clients.map(c => [c.service, `${c.model} (${c.kind})`, c.pid, c.stale ? "No recent telemetry" : c.loaded ? "Configured" : "Closed", c.completed, c.errors]));
+    table("clients", data.clients.map(c => [c.service, `${c.model} (${c.kind})`, c.pid, c.stale ? "No recent telemetry" : c.loaded ? "Configured" : "Closed", c.completed, Number.isFinite(c.average_call_ms) ? `${c.average_call_ms.toFixed(2)} ms` : null, c.errors]));
     table("calls", data.recent_calls.map(c => [new Date(c.timestamp * 1000).toLocaleTimeString(), c.service, `${c.model} (${c.kind})`, c.async_mode === true ? `Async · limit ${c.batch_limit ?? "unknown"}; actual batch unknown` : c.async_mode === false ? "Serial" : "Not reported", c.in_flight_at_submit, `${c.duration_ms.toFixed(2)} ms`, c.success ? "Completed" : "Failed"]));
     el("coverage").textContent = data.coverage;
   } catch (error) { if (current === generation) el("status").textContent = error.message; }

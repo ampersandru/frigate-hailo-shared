@@ -1,5 +1,8 @@
 name: Parallel MPS software tests
 on:
+  pull_request:
+    branches: [hailo-mps-parallel]
+    paths: ['frigate/**', 'docker/**', 'web/**', '.github/workflows/hailo-parallel.yml']
   workflow_dispatch:
   push:
     branches: [hailo-mps-parallel]
@@ -28,6 +31,7 @@ jobs:
             frigate.test.test_object_detector_signaler \
             frigate.test.test_hailo_mps \
             frigate.test.test_hailo_model_download \
+            frigate.test.test_hailo_experimental \
             frigate.test.test_hailo_diagnostics \
             frigate.test.test_hailo_service \
             frigate.test.test_hailo_parallel

@@ -649,4 +649,4 @@ class FaceRealTimeProcessor(RealTimeProcessorApi):
     def shutdown(self) -> None:
         """Release Hailo clients only after background gallery work stops."""
         if self.face_config.model_size == "hailo":
-            self.recognizer.close()
+            cast("HailoFaceRecognizer", self.recognizer).close()

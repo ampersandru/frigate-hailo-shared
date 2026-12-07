@@ -29,6 +29,40 @@ def load(name, path):
 
 
 class TestDashboard(unittest.TestCase):
+    def test_client_average_is_validated_and_column_is_between_completed_and_errors(
+        self,
+    ):
+        sample = self.sample()
+        sample["average_call_ms"] = 15.25
+        self.state.ingest(sample)
+        self.assertEqual(self.state.snapshot()["clients"][0]["average_call_ms"], 15.25)
+        for invalid in (float("nan"), float("inf"), -1, "15"):
+            with self.assertRaises(ValueError):
+                self.state.ingest(dict(sample, average_call_ms=invalid))
+        self.state.ingest(dict(sample, completed=0, average_call_ms=None))
+        self.assertIsNone(self.state.snapshot()["clients"][0]["average_call_ms"])
+        self.state.ingest(self.sample())
+        self.assertIsNone(self.state.snapshot()["clients"][0]["average_call_ms"])
+        html = (ROOT / "docker/hailo-external/dashboard/index.html").read_text(
+            encoding="utf-8"
+        )
+        self.assertIn(
+            "<th>Completed</th><th>Average call duration</th><th>Errors</th>", html
+        )
+
+    def test_plus_identifier_is_not_exposed_in_clients_or_recent_calls(self):
+        for name in ("a" * 32, "b" * 32 + ".hef", "plus://" + "c" * 32):
+            self.state.ingest(dict(self.sample(), model=name))
+            snapshot = self.state.snapshot()
+            self.assertEqual(snapshot["clients"][0]["model"], "Frigate+ Object Model")
+            self.assertEqual(
+                snapshot["recent_calls"][0]["model"], "Frigate+ Object Model"
+            )
+        self.state.ingest(dict(self.sample(), model="YOLOv9m Hailo-8"))
+        self.assertEqual(
+            self.state.snapshot()["clients"][0]["model"], "YOLOv9m Hailo-8"
+        )
+
     def setUp(self):
         self.module = load(
             "dashboard_server", "docker/hailo-external/dashboard/server.py"

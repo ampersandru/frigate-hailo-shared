@@ -62,7 +62,7 @@ export function HailoFacePaths({
       <Select
         value={value.recognition_model_type ?? "arcface_r100"}
         disabled={disabled}
-        onValueChange={(model: "arcface_r100" | "arcface_r50") =>
+        onValueChange={(model: keyof typeof FACE_ENCODER_PATHS) =>
           onChange({
             ...value,
             recognition_model_type: model,
@@ -79,6 +79,9 @@ export function HailoFacePaths({
           </SelectItem>
           <SelectItem value="arcface_r50">
             {t("hailoMps.arcfaceR50")}
+          </SelectItem>
+          <SelectItem value="arcface_mobilefacenet">
+            {t("hailoMps.mobileFaceNet")}
           </SelectItem>
         </SelectContent>
       </Select>

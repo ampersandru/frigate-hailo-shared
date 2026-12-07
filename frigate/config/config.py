@@ -748,6 +748,12 @@ class FrigateConfig(FrigateBaseModel):
                     self.classification.bird.enabled
                     and self.classification.bird.hailo is not None
                 )
+                or (self.lpr.enabled and self.lpr.recognition_backend == "hailo_lprnet")
+                or (
+                    self.semantic_search.enabled
+                    and self.semantic_search.model
+                    == SemanticSearchModelEnum.hailo_clip_vit_b32
+                )
             ):
                 detector_config.multi_process_service = True
 
@@ -759,7 +765,9 @@ class FrigateConfig(FrigateBaseModel):
                 detector_config.model = None
 
             if is_pipelined(detector_config) and len(self.detectors) != 1:
-                raise ValueError("Pipelined mode currently requires exactly one configured object detector")
+                raise ValueError(
+                    "Pipelined mode currently requires exactly one configured object detector"
+                )
 
             requested = requested_regions_in_flight(detector_config)
 

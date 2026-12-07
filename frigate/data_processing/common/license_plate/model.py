@@ -15,8 +15,19 @@ class LicensePlateModelRunner(DataProcessorModelRunner):
         requestor: InterProcessRequestor,
         device: str = "CPU",
         model_size: str = "small",
+        recognition_backend: str = "paddleocr",
     ):
         super().__init__(requestor, device, model_size)
+        self.hailo_recognition = None
+        if recognition_backend == "hailo_lprnet":
+            from .hailo import HailoLPRNet
+
+            self.hailo_recognition = HailoLPRNet()
+            self.yolov9_detection_model = LicensePlateDetector(
+                model_size=model_size, requestor=requestor, device=device
+            )
+            self.yolov9_detection_model._load_model_and_utils()
+            return
         self.detection_model = PaddleOCRDetection(
             model_size=model_size, requestor=requestor, device=device
         )

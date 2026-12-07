@@ -44,6 +44,7 @@ const lpr: SectionConfigOverrides = {
   global: {
     fieldOrder: [
       "enabled",
+      "recognition_backend",
       "model_size",
       "detection_threshold",
       "min_area",
@@ -69,8 +70,22 @@ const lpr: SectionConfigOverrides = {
       "device",
       "replace_rules",
     ],
-    restartRequired: ["model_size", "enhancement", "device"],
+    restartRequired: [
+      "model_size",
+      "enhancement",
+      "device",
+      "recognition_backend",
+    ],
     fieldMessages: [
+      {
+        key: "hailo-lpr-digits",
+        field: "recognition_backend",
+        messageKey: "configMessages.lpr.hailoDigits",
+        severity: "warning",
+        position: "after",
+        condition: (ctx) =>
+          ctx.formData?.recognition_backend === "hailo_lprnet",
+      },
       {
         key: "model-size-large",
         field: "model_size",

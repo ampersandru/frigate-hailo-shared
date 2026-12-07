@@ -4,9 +4,9 @@
 
 The **`hailo-mps-parallel`** branch extends `hailo-mps-external` with opt-in object request pipelining, bounded batch/concurrency controls, parallel camera regions, and a service dashboard with resource graphs and optional explicit no-token access. One Frigate 0.18.3 image runs **Hailo's official `hailort_service` inside Frigate by default**. Setting an external address in config disables its bundled daemon and connects native clients to a separate service instead; optional Whisper clients can share that external service. The vendor daemon and inference protocol are unchanged. This addition was added with help from Brian B's created code.
 
-**Hardware status:** a user-reported December 5, 2026 DXP2800 Hailo-8 deployment passed bounded async load tests, recording checks and concurrent Whisper transcription. This does not establish long-term reliability or a universal throughput gain. Live bird classification remains unverified. Optional prebuilt presets download on demand; weights are not bundled in the image. This is an independent experimental fork, not an official Frigate release.
+**Hardware status:** operator-reported DXP2800 Hailo-8 tests through December 7, 2026 include bounded async load tests, concurrent Whisper transcription, live R50 face recognition, and offline LPRNet/CLIP inference. See the [benchmark record](benchmarks/README.md) for timing scopes, accuracy limits and historical controls. This does not establish long-term reliability or a universal throughput gain. Live bird classification remains unverified. Optional prebuilt presets download on demand; weights are not bundled in the image. This is an independent experimental fork, not an official Frigate release.
 
-[Quick start: build and UI settings](docs/hailo-quick-start.md) · [Parallel setup and validation](docs/hailo-parallel.md) · [External-service guide](docs/hailo-external-service.md) · [Face and bird model builds](#building-face-and-bird-hefs)
+[Quick start: build and UI settings](docs/hailo-quick-start.md) · [Benchmarks and validation](benchmarks/README.md) · [Parallel setup and validation](docs/hailo-parallel.md) · [External-service guide](docs/hailo-external-service.md) · [Face and bird model builds](#building-face-and-bird-hefs)
 
 ## One image, built-in MPS by default
 
@@ -103,10 +103,21 @@ Only the service container receives `/dev/hailo0`. Frigate retains `/dev/dri` fo
 | Feature | Backend / control |
 | --- | --- |
 | Object detection | Native `hailo8l` MPS detector; compatible Frigate+ Hailo models retain `plus://` configuration |
-| Face recognition | **Small / Large / Hailo** selector; Hailo offers existing ArcFace ResNet-100 or optional Model Zoo R50, with advanced HEF paths. R50 downloads from Hailo and verifies its hash on restart at its default cache path ([details](docs/hailo-mps.md#optional-model-zoo-arcface-r50)); Hailo-8 hardware validation pending |
+| Face recognition | **Small / Large / Hailo** selector; Hailo offers existing ArcFace ResNet-100 or optional Model Zoo R50 (31.0M parameters) or MobileFaceNet (2.04M), with advanced HEF paths. The Model Zoo encoders download from Hailo and verify their hashes on restart at its default cache path ([details](docs/hailo-mps.md#optional-model-zoo-arcface-r50)); R50 is in the operator's live deployment, while MobileFaceNet preset hardware validation remains pending |
 | Bird classification | Enable bird classification, then **Use Hailo** (off by default). Default HEF and labels download from this fork's GitHub Release on restart, with SHA256 verification; advanced custom paths remain supported |
 | Whisper | Separate optional HTTP service, local Tiny or Base HEFs; start with Tiny |
-| Semantic image/text embeddings, LPR, custom object classifiers | Existing Frigate backends; not moved to Hailo by this branch |
+| Semantic image/text embeddings and LPR | Existing defaults retained; optional experimental paired CLIP and digits-only LPRNet presets download from Model Zoo |
+| Custom object classifiers | Existing Frigate backends; unchanged |
+
+**Optional experimental models:** [LPRNet and paired CLIP setup](docs/hailo-lpr-semantic.md)
+is included in this branch. Both have offline Hailo-8 execution evidence, but
+LPRNet supports **digits only** and read just 3/40 real-plate fixtures correctly.
+CLIP measured **112.57 ms image / 64.28 ms text mean complete-operation time**
+on the small reported set. CPU reference timers had narrower scopes, so these
+are not speedup comparisons. Keep existing defaults unless deliberately testing;
+changing semantic embedding spaces requires a database backup and explicit reindex.
+The [benchmark record](benchmarks/README.md) collects model timings, accuracy
+checks, async comparisons and their limitations.
 
 CPU work still includes crop preparation, face alignment/gallery matching, audio preprocessing, tokenization and decoding control. There is no silent CPU neural-network fallback for the configured Hailo paths.
 
@@ -269,7 +280,9 @@ The responsive UI includes rolling CPU/memory/temperature graphs, available devi
 
 Recent-call rows include async mode, the batch limit, outstanding requests at submission and per-call duration. Actual hardware batch membership and whole-burst duration are not exposed by native completion callbacks, so they remain unknown rather than being inferred from the batch limit.
 
-**Latest deployment verification:** the December 5 operator report for [`70c61261ad3b1b4d8c2b04c79aaa5728b09806cc`](https://github.com/ampersandru/frigate-hailo-shared/commit/70c61261ad3b1b4d8c2b04c79aaa5728b09806cc) confirmed no-token dashboard access on the trusted LAN, continued Frigate inference/recording, and three correct Whisper fixture transcriptions with Whisper API authentication still enabled. Detector Info showed requested 16/effective 8 outstanding requests, batch limit 4, and zero displayed timeout/late-result counters. The update took approximately 6.3 minutes, including an initial failed registry pull; deploying the loaded images with `pull:false` resolved it. These are operator-reported deployment checks, not a new throughput benchmark.
+**Dashboard authentication verification:** the December 5 operator report for [`70c61261ad3b1b4d8c2b04c79aaa5728b09806cc`](https://github.com/ampersandru/frigate-hailo-shared/commit/70c61261ad3b1b4d8c2b04c79aaa5728b09806cc) confirmed no-token dashboard access on the trusted LAN, continued Frigate inference/recording, and three correct Whisper fixture transcriptions with Whisper API authentication still enabled. Detector Info showed requested 16/effective 8 outstanding requests, batch limit 4, and zero displayed timeout/late-result counters. The update took approximately 6.3 minutes, including an initial failed registry pull; deploying the loaded images with `pull:false` resolved it. These are operator-reported deployment checks, not a new throughput benchmark.
+
+Frigate+ object models use the cached model metadata name when available, or **Frigate+ Object Model**. Opaque cache identifiers are replaced in both model-client and recent-call rows, including telemetry from older clients.
 
 Only instrumented clients are visible. [Dashboard setup, security and telemetry limits](docs/hailo-parallel.md#dashboard-availability-and-scope).
 

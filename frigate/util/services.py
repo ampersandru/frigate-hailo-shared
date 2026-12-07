@@ -962,7 +962,9 @@ def get_hailo_temps() -> dict[str, float]:
                             "architecture": str(identity.device_architecture),
                             "firmware": str(identity.firmware_version),
                             "temperature": round(temp_info.ts0_temperature, 1),
-                            "temperature_second": round(second, 1) if second is not None else None,
+                            "temperature_second": round(second, 1)
+                            if second is not None
+                            else None,
                             "sampled_at": time.time(),
                             "core_power_w": None,
                         }

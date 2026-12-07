@@ -5,6 +5,7 @@ import importlib.metadata
 import json
 import logging
 import math
+import re
 import threading
 import time
 from collections import OrderedDict
@@ -45,12 +46,26 @@ class State:
             if not isinstance(value, str) or not value or len(value) > 200:
                 raise ValueError("Invalid client metadata")
             row[key] = value
+        # Older clients publish the Frigate+ cache identifier as the model name.
+        if row["kind"] == "object" and (
+            row["model"].startswith("plus://")
+            or re.fullmatch(r"[0-9a-fA-F]{32}(?:\.hef)?", row["model"])
+        ):
+            row["model"] = "Frigate+ Object Model"
         for key in ("completed", "errors", "pid"):
             value = payload.get(key)
             if type(value) is not int or not 0 <= value <= 2**63 - 1:
                 raise ValueError("Invalid counter")
             row[key] = value
         row["loaded"] = payload.get("loaded") is True
+        average = payload.get("average_call_ms")
+        if average is not None and (
+            type(average) not in (int, float)
+            or not math.isfinite(average)
+            or average < 0
+        ):
+            raise ValueError("Invalid average call duration")
+        row["average_call_ms"] = average if row["completed"] else None
         events = payload.get("recent_calls", [])
         if not isinstance(events, list) or len(events) > 32:
             raise ValueError("Invalid recent calls")

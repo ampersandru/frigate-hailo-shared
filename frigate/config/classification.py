@@ -19,6 +19,7 @@ __all__ = [
 class SemanticSearchModelEnum(str, Enum):
     jinav1 = "jinav1"
     jinav2 = "jinav2"
+    hailo_clip_vit_b32 = "hailo_clip_vit_b32"
 
 
 class EnrichmentsDeviceEnum(str, Enum):
@@ -38,10 +39,12 @@ class FaceModelSizeEnum(str, Enum):
 
 
 class HailoFaceConfig(FrigateBaseModel):
-    recognition_model_type: Literal["arcface_r100", "arcface_r50"] = Field(
+    recognition_model_type: Literal[
+        "arcface_r100", "arcface_r50", "arcface_mobilefacenet"
+    ] = Field(
         default="arcface_r100",
         title="Face encoder model",
-        description="Keep the existing ArcFace ResNet-100 or select Model Zoo ArcFace R50. R50 downloads a hash-verified Hailo-8 HEF at its default path on restart. Custom paths require your own compatible HEF. A restart rebuilds gallery embeddings from saved images.",
+        description="Keep existing ResNet-100 or select Model Zoo R50 (31.0M parameters) or MobileFaceNet (2.04M). The Model Zoo presets download hash-verified Hailo-8 HEFs at their default paths on restart. Custom paths require compatible files. Restart rebuilds gallery embeddings from saved images.",
     )
     detection_model: str = Field(
         default="/config/model_cache/hailo/scrfd_2.5g-v2.15.hef",
@@ -62,10 +65,12 @@ class HailoFaceConfig(FrigateBaseModel):
         """Choose a preset only when no explicit encoder path was supplied."""
         if isinstance(value, dict) and "recognition_model" not in value:
             value = dict(value)
-            value["recognition_model"] = (
-                "/config/model_cache/hailo/arcface_r50.hef"
-                if value.get("recognition_model_type") == "arcface_r50"
-                else "/config/model_cache/hailo/arcface-dfc331.hef"
+            value["recognition_model"] = {
+                "arcface_r50": "/config/model_cache/hailo/arcface_r50.hef",
+                "arcface_mobilefacenet": "/config/model_cache/hailo/arcface_mobilefacenet.hef",
+            }.get(
+                value.get("recognition_model_type"),
+                "/config/model_cache/hailo/arcface-dfc331.hef",
             )
         return value
 
@@ -251,7 +256,7 @@ class SemanticSearchConfig(FrigateBaseModel):
     model: SemanticSearchModelEnum | str | None = Field(
         default=SemanticSearchModelEnum.jinav1,
         title="Semantic search model or GenAI provider name",
-        description="The embeddings model to use for semantic search (for example 'jinav1'), or the name of a GenAI provider with the embeddings role.",
+        description="Select Jina, an embeddings provider, or experimental hailo_clip_vit_b32 (paired Model Zoo image/text HEFs downloaded on restart). Switching to or from Hailo requires reindexing; vectors cannot be mixed. Hailo-8 runtime compatibility and accuracy require hardware validation.",
     )
 
     @field_validator("model", mode="before")
@@ -420,6 +425,11 @@ class ReplaceRule(FrigateBaseModel):
 
 
 class LicensePlateRecognitionConfig(FrigateBaseModel):
+    recognition_backend: Literal["paddleocr", "hailo_lprnet"] = Field(
+        default="paddleocr",
+        title="Plate recognition backend",
+        description="PaddleOCR is the default. Experimental hailo_lprnet downloads Model Zoo LPRNet and recognizes DIGITS ONLY (0-9), not letters or general US plates. Plate localization remains on the existing backend. Requires native HailoRT MPS and restart.",
+    )
     enabled: bool = Field(
         default=False,
         title="Enable LPR",

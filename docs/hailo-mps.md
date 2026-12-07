@@ -73,6 +73,31 @@ R100 and R50 vectors are not mixed. Validate thresholds and recognition quality
 after switching models. R50's download and software path are verified; its
 hardware inference and recognition in this fork still need testing.
 
+### Optional MobileFaceNet encoder
+
+Select **Hailo > MobileFaceNet (2.04M parameters, Model Zoo)**, save and restart.
+It uses the same SCRFD five-point alignment and 512-D embedding adapter, but
+rebuilds gallery vectors in MobileFaceNet's own space from saved enrollment images.
+R50 and ResNet-100 remain selectable. Thresholds and accuracy need validation
+for each encoder; do not compare vectors across them.
+
+The default `/config/model_cache/hailo/arcface_mobilefacenet.hef` downloads from
+[Model Zoo v2.15 Hailo-8](https://hailo-model-zoo.s3.eu-west-2.amazonaws.com/ModelZoo/Compiled/v2.15.0/hailo8/arcface_mobilefacenet.hef),
+SHA256 `d177f1e5fdceb889a61f980425796398bd847b96ed1580a642989f7867b7209e`,
+3,552,250 bytes. It is verified and cached; custom paths are never overwritten.
+The [official model table](https://github.com/hailo-ai/hailo_model_zoo/blob/v2.15/docs/public_models/HAILO8/HAILO8_face_recognition.rst)
+lists **MobileFaceNet 2.04M** and **ArcFace R50 31.0M** parameters. R50 means
+50 layers, not 50 million parameters. The MobileFaceNet preset's download and
+software contracts are verified; hardware recognition still needs testing.
+
+```yaml
+face_recognition:
+  enabled: true
+  model_size: hailo
+  hailo:
+    recognition_model_type: arcface_mobilefacenet
+```
+
 ### Optional automatic bird model download
 
 Enable **Bird classification**, then **Use Hailo for bird classification**.

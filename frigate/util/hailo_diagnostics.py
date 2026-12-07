@@ -5,6 +5,7 @@ import json
 import logging
 import math
 import os
+import re
 import threading
 import time
 import uuid
@@ -35,6 +36,32 @@ def latency_sample(calls) -> dict:
     }
 
 
+def diagnostic_model_name(kind: str, path: str) -> str:
+    """Use a cached Frigate+ name without exposing its opaque model identifier."""
+    filename = Path(path).name
+    if kind != "object" or not (
+        path.startswith("plus://")
+        or re.fullmatch(r"[0-9a-fA-F]{32}(?:\.hef)?", filename)
+    ):
+        return filename
+    if not path.startswith("plus://"):
+        metadata = Path(f"{path}.json")
+        try:
+            if metadata.stat().st_size <= 262144:
+                info = json.loads(metadata.read_text(encoding="utf-8"))
+                name = info.get("name") if isinstance(info, dict) else None
+                if (
+                    isinstance(name, str)
+                    and 0 < len(name.strip()) <= 120
+                    and all(character.isprintable() for character in name)
+                    and not re.fullmatch(r"[0-9a-fA-F]{32}", name.strip())
+                ):
+                    return name.strip()
+        except (OSError, ValueError):
+            pass
+    return "Frigate+ Object Model"
+
+
 class ModelDiagnostics:
     """Publish small atomic snapshots at most once per second per model client."""
 
@@ -46,11 +73,12 @@ class ModelDiagnostics:
             self.started = time.time()
         self.path = (directory or METRICS_DIR) / f"{self.pid}-{uuid.uuid4().hex}.json"
         self.kind = kind
-        self.model = Path(path).name
+        self.model = diagnostic_model_name(kind, path)
         self.loaded = False
         self.completed = 0
         self.errors = 0
         self.last_ms = None
+        self.total_success_ms = 0.0
         self.calls = deque(maxlen=60)
         self.recent_calls = deque(maxlen=32)
         self.published = 0.0
@@ -81,6 +109,7 @@ class ModelDiagnostics:
         )
         if success:
             self.completed += 1
+            self.total_success_ms += elapsed * 1000
             self.last_ms = round(elapsed * 1000, 3)
             second = int(time.time())
             if self.calls and self.calls[-1][0] == second:
@@ -129,6 +158,11 @@ class ModelDiagnostics:
                         "model": self.model,
                         "loaded": self.loaded,
                         "completed": self.completed,
+                        "average_call_ms": round(
+                            self.total_success_ms / self.completed, 3
+                        )
+                        if self.completed
+                        else None,
                         "errors": self.errors,
                         "last_call_ms": self.last_ms,
                         "calls": list(self.calls),

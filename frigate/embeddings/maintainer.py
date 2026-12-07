@@ -176,7 +176,9 @@ class EmbeddingMaintainer(threading.Thread):
                 self.requestor,
                 device=self.config.lpr.device,
                 model_size=self.config.lpr.model_size,
+                recognition_backend=self.config.lpr.recognition_backend,
             )
+            self._hailo_lpr = lpr_model_runner.hailo_recognition
 
         # realtime processors
         self.realtime_processors: list[RealTimeProcessorApi] = []
@@ -341,6 +343,14 @@ class EmbeddingMaintainer(threading.Thread):
         # Shutdown deferred processors
         for processor in self.realtime_processors:
             processor.shutdown()
+
+        if (
+            self.config.semantic_search.enabled
+            and self.config.semantic_search.model == "hailo_clip_vit_b32"
+        ):
+            self.embeddings.embedding.close()
+        if model := getattr(self, "_hailo_lpr", None):
+            model.close()
 
         self.config_updater.stop()
         self.enrichment_config_subscriber.stop()

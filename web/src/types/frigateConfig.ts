@@ -28,11 +28,14 @@ export interface FaceRecognitionConfig {
   recognition_threshold: number;
 }
 
-export type SearchModel = "jinav1" | "jinav2";
+export type SearchModel = "jinav1" | "jinav2" | "hailo_clip_vit_b32";
 export type SearchModelSize = "small" | "large";
 export type FaceModelSize = SearchModelSize | "hailo";
 export type HailoFaceConfig = {
-  recognition_model_type?: "arcface_r100" | "arcface_r50";
+  recognition_model_type?:
+    | "arcface_r100"
+    | "arcface_r50"
+    | "arcface_mobilefacenet";
   detection_model: string;
   recognition_model: string;
 };

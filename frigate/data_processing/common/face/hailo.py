@@ -5,6 +5,7 @@ import os
 import queue
 import threading
 import time
+from typing import cast
 
 import cv2
 import numpy as np
@@ -26,21 +27,23 @@ logger = logging.getLogger(__name__)
 class HailoFaceRecognizer(FaceRecognizer):
     """Keep model-specific vectors in memory and use SCRFD alignment throughout."""
 
-    def __init__(self, config: FrigateConfig):
+    def __init__(self, config: FrigateConfig) -> None:
         self.config = config
         if config.face_recognition.hailo is None:
             raise ValueError("The Hailo face backend is not configured")
         self.models = HailoFaceModels(config.face_recognition.hailo)
         self.diagnostics = FaceDiagnostics()
         self.mean_embs: dict[str, np.ndarray] = {}
-        self.pending: queue.Queue | None = None
+        self.pending: queue.Queue[tuple[int, dict[str, np.ndarray]]] | None = None
         self.generation = 0
         self.retry_after = 0.0
         self.lock = threading.Lock()
         self.stopping = threading.Event()
         self.builder: threading.Thread | None = None
 
-    def detect(self, image: np.ndarray, threshold: float, source: str = "live"):
+    def detect(
+        self, image: np.ndarray, threshold: float, source: str = "live"
+    ) -> tuple[tuple[int, int, int, int], np.ndarray] | None:
         """Return the largest detected face and its aligned RGB crop."""
         validate_image(image)
         started = time.monotonic()
@@ -55,7 +58,7 @@ class HailoFaceRecognizer(FaceRecognizer):
         aligned = align_scrfd(image, face[5:].reshape(5, 2))
         rgb = cv2.cvtColor(aligned, cv2.COLOR_BGR2RGB)
         self.diagnostics.stage(f"{source}_alignment", time.monotonic() - started)
-        return tuple(face[:4].astype(int)), rgb
+        return (int(face[0]), int(face[1]), int(face[2]), int(face[3])), rgb
 
     def clear(self) -> None:
         """Invalidate pending work as well as the current gallery."""
@@ -73,7 +76,7 @@ class HailoFaceRecognizer(FaceRecognizer):
         norm = np.linalg.norm(embedding)
         if norm < 1e-9:
             raise ValueError("Zero Hailo MPS embedding")
-        return embedding / norm
+        return np.asarray(embedding / norm)
 
     def build(self) -> None:
         """Build the model-specific gallery on a bounded background thread."""
@@ -93,12 +96,14 @@ class HailoFaceRecognizer(FaceRecognizer):
             return
         if time.monotonic() < self.retry_after:
             return
-        result_queue = queue.Queue(maxsize=1)
+        result_queue: queue.Queue[tuple[int, dict[str, np.ndarray]]] = queue.Queue(
+            maxsize=1
+        )
         self.pending = result_queue
         generation = self.generation
         self.diagnostics.gallery(len(self.mean_embs), True)
 
-        def build_gallery():
+        def build_gallery() -> None:
             gallery = {}
             try:
                 for person in sorted(os.listdir(FACE_DIR)):
@@ -109,7 +114,10 @@ class HailoFaceRecognizer(FaceRecognizer):
                     for filename in sorted(os.listdir(folder)):
                         if self.stopping.is_set():
                             return
-                        image = cv2.imread(os.path.join(folder, filename))
+                        image = cast(
+                            "np.ndarray | None",
+                            cv2.imread(os.path.join(folder, filename)),
+                        )
                         if image is None:
                             continue
                         detected = self.detect(image, 0.5, source="gallery")
@@ -130,7 +138,9 @@ class HailoFaceRecognizer(FaceRecognizer):
         )
         self.builder.start()
 
-    def classify_aligned(self, rgb: np.ndarray, original: np.ndarray):
+    def classify_aligned(
+        self, rgb: np.ndarray, original: np.ndarray
+    ) -> tuple[str, float]:
         """Classify a face already aligned with the SCRFD landmarks."""
         embedding = self._embedding(rgb)
         if not self.mean_embs:
@@ -142,15 +152,17 @@ class HailoFaceRecognizer(FaceRecognizer):
             gallery = dict(self.mean_embs)
         started = time.monotonic()
         for name, mean in gallery.items():
-            cosine = float(np.dot(embedding, mean) / max(np.linalg.norm(mean), 1e-9))
+            cosine = float(
+                np.dot(embedding, mean) / max(float(np.linalg.norm(mean)), 1e-9)
+            )
             candidate = similarity_to_confidence(cosine)
             if candidate > confidence:
                 label, confidence = name, candidate
         reduction = self.get_blur_confidence_reduction(original)
         self.diagnostics.stage("live_match", time.monotonic() - started)
-        return label, max(0, round(confidence - reduction, 2))
+        return label, max(0.0, round(confidence - reduction, 2))
 
-    def classify(self, face_image: np.ndarray):
+    def classify(self, face_image: np.ndarray) -> tuple[str, float] | None:
         """Detect and align gallery/reprocessing crops before embedding them."""
         try:
             detected = self.detect(face_image, 0.5)

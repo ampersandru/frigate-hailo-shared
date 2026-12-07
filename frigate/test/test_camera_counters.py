@@ -355,7 +355,7 @@ class TestStats(unittest.TestCase):
             detectors={},
             face_recognition=SimpleNamespace(enabled=False),
             classification=SimpleNamespace(bird=SimpleNamespace(enabled=False)),
-            cameras={"c": SimpleNamespace(detect=SimpleNamespace(fps=5, enabled=True))}
+            cameras={"c": SimpleNamespace(detect=SimpleNamespace(fps=5, enabled=True))},
         )
         metrics = MagicMock()
         for name in ("camera_fps", "reconnects_last_hour", "stalls_last_hour"):

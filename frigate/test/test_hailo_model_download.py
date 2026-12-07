@@ -9,12 +9,34 @@ from unittest.mock import patch
 
 from frigate.util.hailo_model_download import (
     ensure_bird_model,
+    ensure_mobilefacenet_model,
     ensure_r50_model,
     ensure_scrfd_model,
 )
 
 
 class TestR50Download(unittest.TestCase):
+    def test_mobilefacenet_selection_downloads_only_its_default_preset(self):
+        with (
+            patch.multiple(
+                "frigate.util.hailo_model_download",
+                MFN_PATH=str(self.path),
+                MFN_SHA256=hashlib.sha256(self.payload).hexdigest(),
+            ),
+            patch(
+                "frigate.util.hailo_model_download.urllib.request.urlopen",
+                return_value=io.BytesIO(self.payload),
+            ) as request,
+        ):
+            ensure_mobilefacenet_model(str(self.path), "arcface_r100")
+            ensure_mobilefacenet_model(
+                str(self.path.parent / "custom.hef"), "arcface_mobilefacenet"
+            )
+            request.assert_not_called()
+            ensure_mobilefacenet_model(str(self.path), "arcface_mobilefacenet")
+            ensure_mobilefacenet_model(str(self.path), "arcface_mobilefacenet")
+            self.assertEqual(request.call_count, 1)
+
     def setUp(self):
         self.directory = tempfile.TemporaryDirectory()
         self.addCleanup(self.directory.cleanup)

@@ -47,9 +47,11 @@ export function SemanticSearchModelSizeWidget(props: WidgetProps) {
       <Select value="" disabled>
         <SelectTrigger className={fieldClassName}>
           <SelectValue
-            placeholder={t("configForm.semanticSearchModelSize.notApplicable", {
-              defaultValue: "Not applicable for GenAI providers",
-            })}
+            placeholder={
+              model === "hailo_clip_vit_b32"
+                ? t("configForm.semanticSearchModelSize.hailoFixed")
+                : t("configForm.semanticSearchModelSize.notApplicable")
+            }
           />
         </SelectTrigger>
         <SelectContent />
