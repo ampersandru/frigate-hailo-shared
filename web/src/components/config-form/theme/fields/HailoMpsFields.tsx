@@ -15,7 +15,11 @@ import {
 } from "@/components/ui/select";
 import type { HailoBirdConfig, HailoFaceConfig } from "@/types/frigateConfig";
 
-import { DEFAULT_FACE_MODELS, DEFAULT_BIRD_MODEL } from "@/utils/hailoModels";
+import {
+  DEFAULT_FACE_MODELS,
+  DEFAULT_BIRD_MODEL,
+  FACE_ENCODER_PATHS,
+} from "@/utils/hailoModels";
 
 function sectionChange(
   props: FieldProps,
@@ -53,6 +57,33 @@ export function HailoFacePaths({
     <div className="space-y-3">
       <p className="text-sm text-muted-foreground">
         {t("hailoMps.serviceHelp")}
+      </p>
+      <Label htmlFor={`${id}-encoder-type`}>{t("hailoMps.encoderModel")}</Label>
+      <Select
+        value={value.recognition_model_type ?? "arcface_r100"}
+        disabled={disabled}
+        onValueChange={(model: "arcface_r100" | "arcface_r50") =>
+          onChange({
+            ...value,
+            recognition_model_type: model,
+            recognition_model: FACE_ENCODER_PATHS[model],
+          })
+        }
+      >
+        <SelectTrigger id={`${id}-encoder-type`}>
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value="arcface_r100">
+            {t("hailoMps.arcfaceR100")}
+          </SelectItem>
+          <SelectItem value="arcface_r50">
+            {t("hailoMps.arcfaceR50")}
+          </SelectItem>
+        </SelectContent>
+      </Select>
+      <p className="text-sm text-muted-foreground">
+        {t("hailoMps.encoderHelp")}
       </p>
       <details className="rounded-lg border border-secondary p-3">
         <summary className="cursor-pointer text-sm font-medium">

@@ -242,6 +242,22 @@ def isolated_config_module():
 
 
 class TestHailoMPSConfig(unittest.TestCase):
+    def test_encoder_presets_keep_legacy_paths_and_custom_overrides(self):
+        config = isolated_config_module()
+        legacy = config.HailoFaceConfig()
+        self.assertEqual(legacy.recognition_model_type, "arcface_r100")
+        self.assertTrue(legacy.recognition_model.endswith("arcface-dfc331.hef"))
+        r50 = config.HailoFaceConfig(recognition_model_type="arcface_r50")
+        self.assertTrue(r50.recognition_model.endswith("arcface_r50.hef"))
+        custom = config.HailoFaceConfig(
+            recognition_model_type="arcface_r50", recognition_model="/custom/r50.hef"
+        )
+        self.assertEqual(custom.recognition_model, "/custom/r50.hef")
+        with self.assertRaises(ValueError):
+            config.HailoFaceConfig(recognition_model_type="unrecognized")
+        with self.assertRaises(ValueError):
+            config.HailoFaceConfig(recognition_model="")
+
     def test_native_defaults_and_explicit_hailo_selection(self):
         config = isolated_config_module()
         native = config.FaceRecognitionConfig()

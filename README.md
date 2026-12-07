@@ -103,7 +103,7 @@ Only the service container receives `/dev/hailo0`. Frigate retains `/dev/dri` fo
 | Feature | Backend / control |
 | --- | --- |
 | Object detection | Native `hailo8l` MPS detector; compatible Frigate+ Hailo models retain `plus://` configuration |
-| Face recognition | **Small / Large / Hailo** selector; Hailo reveals SCRFD and face-encoder HEF paths |
+| Face recognition | **Small / Large / Hailo** selector; Hailo offers existing ArcFace ResNet-100 or optional Model Zoo R50, with advanced HEF paths. R50 downloads from Hailo and verifies its hash on restart at its default cache path ([details](docs/hailo-mps.md#optional-model-zoo-arcface-r50)); Hailo-8 hardware validation pending |
 | Bird classification | Enable bird classification, then optional **Use Hailo** switch, off by default; advanced HEF, labels and output settings |
 | Whisper | Separate optional HTTP service, local Tiny or Base HEFs; start with Tiny |
 | Semantic image/text embeddings, LPR, custom object classifiers | Existing Frigate backends; not moved to Hailo by this branch |

@@ -32,6 +32,7 @@ export type SearchModel = "jinav1" | "jinav2";
 export type SearchModelSize = "small" | "large";
 export type FaceModelSize = SearchModelSize | "hailo";
 export type HailoFaceConfig = {
+  recognition_model_type?: "arcface_r100" | "arcface_r50";
   detection_model: string;
   recognition_model: string;
 };

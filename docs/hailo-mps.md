@@ -18,6 +18,47 @@ Saving a backend or model-path change requires a Frigate restart. Native face se
 
 ## Bring compatible models
 
+### Optional Model Zoo ArcFace R50
+
+In the face settings select **Hailo**, then choose the face encoder:
+**ArcFace ResNet-100 (existing model)** or **ArcFace R50 (Hailo Model Zoo)**.
+Existing configurations keep ResNet-100 and their current HEF path.
+
+Selecting R50 sets `/config/model_cache/hailo/arcface_r50.hef`. On the next
+Frigate restart, a missing file at that default path is downloaded directly
+from Hailo and verified before being atomically installed in the persistent cache.
+Subsequent starts reuse the verified cache without a network request. No compiler
+or calibration is needed for this precompiled encoder. SCRFD is still required
+separately. Custom paths are never downloaded or overwritten automatically.
+
+```yaml
+face_recognition:
+  enabled: true
+  model_size: hailo
+  hailo:
+    recognition_model_type: arcface_r50
+    # recognition_model is optional; defaults to the auto-download cache path
+    detection_model: /config/model_cache/hailo/scrfd_2.5g-v2.15.hef
+```
+
+The pinned download is [Model Zoo v2.15 Hailo-8 arcface_r50.hef](https://hailo-model-zoo.s3.eu-west-2.amazonaws.com/ModelZoo/Compiled/v2.15.0/hailo8/arcface_r50.hef),
+31,192,912 bytes, SHA256
+`c22b2fea961251023068166dc26b02039b2556559d846f5a4cd7cf4c0d38b0c9`.
+Hailo lists this release as compiled with DFC 3.31.0. The automatic preset is
+**Hailo-8 only**, not Hailo-8L. Do not rename it to retarget the architecture.
+For Hailo-8L use a separately validated matching artifact and a custom path.
+Downloads require Internet access and writable cache storage; failures or a
+cached hash mismatch prevent this encoder from loading instead of falling back
+to another model. A mismatched cached file must be inspected and removed or
+replaced explicitly. Weight usage terms still apply; downloading from Hailo
+does not change upstream licensing.
+
+Restarting creates a new in-memory gallery by re-embedding saved face images
+through the selected encoder. Original enrolled images are preserved, and CPU,
+R100 and R50 vectors are not mixed. Validate thresholds and recognition quality
+after switching models. R50's download and software path are verified; its
+hardware inference and recognition in this fork still need testing.
+
 Model weights and HEFs are not included. Check their redistribution/use licences separately. Merely matching a filename or output shape does not establish preprocessing compatibility or recognition accuracy.
 
 | Model | Required contract |

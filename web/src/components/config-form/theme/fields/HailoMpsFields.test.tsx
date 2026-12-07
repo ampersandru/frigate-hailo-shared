@@ -6,6 +6,7 @@ import validator from "@rjsf/validator-ajv8";
 import {
   HailoFaceField,
   HailoBirdField,
+  HailoFacePaths,
 } from "@/components/config-form/theme/fields/HailoMpsFields";
 
 vi.mock("react-i18next", () => ({
@@ -39,6 +40,30 @@ describe("Hailo MPS configuration forms", () => {
     HailoFaceField,
     HailoBirdField,
   };
+
+  it("shows the R50 encoder selection and retains an explicit advanced path", async () => {
+    await act(async () =>
+      root.render(
+        <HailoFacePaths
+          value={{
+            recognition_model_type: "arcface_r50",
+            recognition_model: "/custom/r50.hef",
+            detection_model: "/custom/scrfd.hef",
+          }}
+          onChange={vi.fn()}
+        />,
+      ),
+    );
+    expect(container.querySelector('[role="combobox"]')?.textContent).toContain(
+      "hailoMps.arcfaceR50",
+    );
+    expect(
+      [...container.querySelectorAll<HTMLInputElement>("input")].map(
+        (input) => input.value,
+      ),
+    ).toEqual(["/custom/scrfd.hef", "/custom/r50.hef"]);
+    expect(container.textContent).toContain("hailoMps.encoderHelp");
+  });
 
   it("uses one small/large/hailo dropdown and clears Hailo settings when returning to native", async () => {
     function Harness() {

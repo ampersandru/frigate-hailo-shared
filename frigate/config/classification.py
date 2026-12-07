@@ -38,6 +38,11 @@ class FaceModelSizeEnum(str, Enum):
 
 
 class HailoFaceConfig(FrigateBaseModel):
+    recognition_model_type: Literal["arcface_r100", "arcface_r50"] = Field(
+        default="arcface_r100",
+        title="Face encoder model",
+        description="Keep the existing ArcFace ResNet-100 or select Model Zoo ArcFace R50. R50 downloads a hash-verified Hailo-8 HEF at its default path on restart. Custom paths require your own compatible HEF. A restart rebuilds gallery embeddings from saved images.",
+    )
     detection_model: str = Field(
         default="/config/model_cache/hailo/scrfd_2.5g-v2.15.hef",
         min_length=1,
@@ -50,6 +55,19 @@ class HailoFaceConfig(FrigateBaseModel):
         title="Face encoder HEF",
         description="Local 112x112, 512-element face encoder HEF. Normalization must be compiled into the model.",
     )
+
+    @model_validator(mode="before")
+    @classmethod
+    def select_encoder_path(cls, value):
+        """Choose a preset only when no explicit encoder path was supplied."""
+        if isinstance(value, dict) and "recognition_model" not in value:
+            value = dict(value)
+            value["recognition_model"] = (
+                "/config/model_cache/hailo/arcface_r50.hef"
+                if value.get("recognition_model_type") == "arcface_r50"
+                else "/config/model_cache/hailo/arcface-dfc331.hef"
+            )
+        return value
 
 
 class HailoBirdConfig(FrigateBaseModel):

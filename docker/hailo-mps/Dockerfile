@@ -58,7 +58,7 @@ RUN chmod +x /etc/s6-overlay/s6-rc.d/frigate/run /etc/s6-overlay/s6-rc.d/hailort
     && python3 /opt/frigate/docker/hailo-mps/check_runtime.py \
     && python3 /opt/frigate/docker/hailo-mps/write_build_info.py \
     && python3 -m compileall -q frigate \
-    && python3 -m unittest frigate.test.test_hailo_mps frigate.test.test_hailo_diagnostics frigate.test.test_hailo_service \
+    && python3 -m unittest frigate.test.test_hailo_mps frigate.test.test_hailo_model_download frigate.test.test_hailo_diagnostics frigate.test.test_hailo_service \
     && python3 generate_config_translations.py \
     && cp web/public/locales/en/config/*.json web/locales/en/config/
 # One Frigate image: blank configured address runs bundled MPS; a TCP address

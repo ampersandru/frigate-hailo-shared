@@ -1978,6 +1978,10 @@
     }
   },
   "hailoMps": {
+    "encoderModel": "Face encoder model",
+    "arcfaceR100": "ArcFace ResNet-100 (existing model)",
+    "arcfaceR50": "ArcFace R50 (Hailo Model Zoo)",
+    "encoderHelp": "Selecting a model sets its default path. R50 downloads a verified Hailo-8 HEF directly from Hailo on restart if missing, then caches it locally. Custom paths and ResNet-100 require your own compatible HEF. Restart Frigate to rebuild gallery embeddings from saved face images. Validate recognition thresholds after changing models.",
     "serviceHelp": "Uses the shared HailoRT service. Hailo object detectors automatically use the service when these models are enabled. Model changes require a Frigate restart.",
     "advancedModels": "Advanced model paths",
     "faceDetector": "Face detector HEF",

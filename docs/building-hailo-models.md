@@ -1,5 +1,12 @@
 # Build Hailo face and bird models
 
+**Want to test face recognition without compiling an encoder?** Select
+**Hailo > ArcFace R50 (Hailo Model Zoo)** in the face settings and restart.
+The default R50 path downloads a hash-pinned precompiled Hailo-8 HEF directly
+from Hailo and caches it. See [R50 setup and limits](hailo-mps.md#optional-model-zoo-arcface-r50).
+SCRFD still needs a compatible detector HEF. The build procedures below remain
+available for the existing ResNet-100 encoder and the bird candidate.
+
 ## Start here: scripted build option
 
 The helpers in this checkout download hash-pinned public weights, prepare ONNX
