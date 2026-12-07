@@ -5,6 +5,7 @@ import importlib.metadata
 import json
 import logging
 import math
+import re
 import threading
 import time
 from collections import OrderedDict
@@ -45,6 +46,12 @@ class State:
             if not isinstance(value, str) or not value or len(value) > 200:
                 raise ValueError("Invalid client metadata")
             row[key] = value
+        # Older clients publish the Frigate+ cache identifier as the model name.
+        if row["kind"] == "object" and (
+            row["model"].startswith("plus://")
+            or re.fullmatch(r"[0-9a-fA-F]{32}(?:\.hef)?", row["model"])
+        ):
+            row["model"] = "Frigate+ Object Model"
         for key in ("completed", "errors", "pid"):
             value = payload.get(key)
             if type(value) is not int or not 0 <= value <= 2**63 - 1:

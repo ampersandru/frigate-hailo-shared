@@ -11,10 +11,37 @@ from frigate.util.hailo_diagnostics import (
     FaceDiagnostics,
     ModelDiagnostics,
     collect_diagnostics,
+    diagnostic_model_name,
 )
 
 
 class TestHailoDiagnostics(unittest.TestCase):
+    def test_plus_name_uses_cached_metadata_or_generic_label(self):
+        with tempfile.TemporaryDirectory() as directory:
+            model = Path(directory) / ("a" * 32)
+            metadata = Path(f"{model}.json")
+            self.assertEqual(
+                diagnostic_model_name("object", str(model)), "Frigate+ Object Model"
+            )
+            metadata.write_text(json.dumps({"name": "YOLOv9m Hailo-8"}))
+            self.assertEqual(
+                diagnostic_model_name("object", str(model)), "YOLOv9m Hailo-8"
+            )
+            for contents in ("invalid JSON", "[]", json.dumps({"name": "a" * 32})):
+                metadata.write_text(contents)
+                self.assertEqual(
+                    diagnostic_model_name("object", str(model)),
+                    "Frigate+ Object Model",
+                )
+            self.assertEqual(
+                diagnostic_model_name("object", "plus://" + "b" * 32),
+                "Frigate+ Object Model",
+            )
+            self.assertEqual(
+                diagnostic_model_name("object", "/models/yolov9m.hef"),
+                "yolov9m.hef",
+            )
+
     def test_average_includes_successful_calls_older_than_recent_sample(self):
         with tempfile.TemporaryDirectory() as directory:
             model = ModelDiagnostics("embedding", "face.hef", Path(directory))

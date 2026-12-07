@@ -50,6 +50,19 @@ class TestDashboard(unittest.TestCase):
             "<th>Completed</th><th>Average call duration</th><th>Errors</th>", html
         )
 
+    def test_plus_identifier_is_not_exposed_in_clients_or_recent_calls(self):
+        for name in ("a" * 32, "b" * 32 + ".hef", "plus://" + "c" * 32):
+            self.state.ingest(dict(self.sample(), model=name))
+            snapshot = self.state.snapshot()
+            self.assertEqual(snapshot["clients"][0]["model"], "Frigate+ Object Model")
+            self.assertEqual(
+                snapshot["recent_calls"][0]["model"], "Frigate+ Object Model"
+            )
+        self.state.ingest(dict(self.sample(), model="YOLOv9m Hailo-8"))
+        self.assertEqual(
+            self.state.snapshot()["clients"][0]["model"], "YOLOv9m Hailo-8"
+        )
+
     def setUp(self):
         self.module = load(
             "dashboard_server", "docker/hailo-external/dashboard/server.py"
