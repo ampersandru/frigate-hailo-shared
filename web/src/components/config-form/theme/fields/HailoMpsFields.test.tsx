@@ -41,29 +41,35 @@ describe("Hailo MPS configuration forms", () => {
     HailoBirdField,
   };
 
-  it("shows the R50 encoder selection and retains an explicit advanced path", async () => {
-    await act(async () =>
-      root.render(
-        <HailoFacePaths
-          value={{
-            recognition_model_type: "arcface_r50",
-            recognition_model: "/custom/r50.hef",
-            detection_model: "/custom/scrfd.hef",
-          }}
-          onChange={vi.fn()}
-        />,
-      ),
-    );
-    expect(container.querySelector('[role="combobox"]')?.textContent).toContain(
-      "hailoMps.arcfaceR50",
-    );
-    expect(
-      [...container.querySelectorAll<HTMLInputElement>("input")].map(
-        (input) => input.value,
-      ),
-    ).toEqual(["/custom/scrfd.hef", "/custom/r50.hef"]);
-    expect(container.textContent).toContain("hailoMps.encoderHelp");
-  });
+  it.each([
+    ["arcface_r50", "hailoMps.arcfaceR50"],
+    ["arcface_mobilefacenet", "hailoMps.mobileFaceNet"],
+  ] as const)(
+    "shows %s and retains an explicit advanced path",
+    async (model, label) => {
+      await act(async () =>
+        root.render(
+          <HailoFacePaths
+            value={{
+              recognition_model_type: model,
+              recognition_model: "/custom/r50.hef",
+              detection_model: "/custom/scrfd.hef",
+            }}
+            onChange={vi.fn()}
+          />,
+        ),
+      );
+      expect(
+        container.querySelector('[role="combobox"]')?.textContent,
+      ).toContain(label);
+      expect(
+        [...container.querySelectorAll<HTMLInputElement>("input")].map(
+          (input) => input.value,
+        ),
+      ).toEqual(["/custom/scrfd.hef", "/custom/r50.hef"]);
+      expect(container.textContent).toContain("hailoMps.encoderHelp");
+    },
+  );
 
   it("uses one small/large/hailo dropdown and clears Hailo settings when returning to native", async () => {
     function Harness() {

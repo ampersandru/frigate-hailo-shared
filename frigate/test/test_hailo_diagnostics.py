@@ -15,6 +15,21 @@ from frigate.util.hailo_diagnostics import (
 
 
 class TestHailoDiagnostics(unittest.TestCase):
+    def test_average_includes_successful_calls_older_than_recent_sample(self):
+        with tempfile.TemporaryDirectory() as directory:
+            model = ModelDiagnostics("embedding", "face.hef", Path(directory))
+            try:
+                model.record(1.0, True)
+                for _ in range(40):
+                    model.record(0.01, True)
+                model.record(100.0, False)
+                model._flush()
+                row = json.loads(model.path.read_text())
+                self.assertEqual(row["completed"], 41)
+                self.assertEqual(row["average_call_ms"], round(1400 / 41, 3))
+            finally:
+                model.close()
+
     def test_recent_pipeline_metadata_and_bounded_latency_percentiles(self):
         with tempfile.TemporaryDirectory() as directory:
             model = ModelDiagnostics("object", "objects.hef", Path(directory))
@@ -35,6 +50,7 @@ class TestHailoDiagnostics(unittest.TestCase):
                 self.assertEqual(row["latency_sample"]["count"], 2)
                 self.assertEqual(row["latency_sample"]["p50_ms"], 10)
                 self.assertEqual(row["latency_sample"]["p95_ms"], 20)
+                self.assertEqual(row["average_call_ms"], 15)
                 self.assertEqual(row["recent_calls"][0]["batch_limit"], 4)
                 self.assertIsNone(row["recent_calls"][0]["actual_batch_size"])
             finally:

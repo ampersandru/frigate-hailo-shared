@@ -63,7 +63,8 @@ class TestExperimentalMath(unittest.TestCase):
         self.assertEqual(pixels.shape, (224, 224, 3))
         np.testing.assert_array_equal(pixels[0, 0], [10, 20, 30])
         bgr = np.full((20, 80, 3), [30, 20, 10], np.uint8)
-        np.testing.assert_array_equal(lpr_pixels(bgr)[0, 0], [10, 20, 30])
+        # The models have different pixel contracts: CLIP RGB, LPRNet BGR.
+        np.testing.assert_array_equal(lpr_pixels(bgr)[0, 0], [30, 20, 10])
 
 
 class TestIndexBoundary(unittest.TestCase):

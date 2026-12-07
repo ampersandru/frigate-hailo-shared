@@ -51,6 +51,14 @@ class State:
                 raise ValueError("Invalid counter")
             row[key] = value
         row["loaded"] = payload.get("loaded") is True
+        average = payload.get("average_call_ms")
+        if average is not None and (
+            type(average) not in (int, float)
+            or not math.isfinite(average)
+            or average < 0
+        ):
+            raise ValueError("Invalid average call duration")
+        row["average_call_ms"] = average if row["completed"] else None
         events = payload.get("recent_calls", [])
         if not isinstance(events, list) or len(events) > 32:
             raise ValueError("Invalid recent calls")

@@ -3,6 +3,7 @@ import type { HailoBirdConfig, HailoFaceConfig } from "@/types/frigateConfig";
 export const FACE_ENCODER_PATHS = {
   arcface_r100: "/config/model_cache/hailo/arcface-dfc331.hef",
   arcface_r50: "/config/model_cache/hailo/arcface_r50.hef",
+  arcface_mobilefacenet: "/config/model_cache/hailo/arcface_mobilefacenet.hef",
 } as const;
 
 export const DEFAULT_FACE_MODELS: HailoFaceConfig = {

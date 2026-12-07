@@ -51,6 +51,7 @@ class ModelDiagnostics:
         self.completed = 0
         self.errors = 0
         self.last_ms = None
+        self.total_success_ms = 0.0
         self.calls = deque(maxlen=60)
         self.recent_calls = deque(maxlen=32)
         self.published = 0.0
@@ -81,6 +82,7 @@ class ModelDiagnostics:
         )
         if success:
             self.completed += 1
+            self.total_success_ms += elapsed * 1000
             self.last_ms = round(elapsed * 1000, 3)
             second = int(time.time())
             if self.calls and self.calls[-1][0] == second:
@@ -129,6 +131,11 @@ class ModelDiagnostics:
                         "model": self.model,
                         "loaded": self.loaded,
                         "completed": self.completed,
+                        "average_call_ms": round(
+                            self.total_success_ms / self.completed, 3
+                        )
+                        if self.completed
+                        else None,
                         "errors": self.errors,
                         "last_call_ms": self.last_ms,
                         "calls": list(self.calls),

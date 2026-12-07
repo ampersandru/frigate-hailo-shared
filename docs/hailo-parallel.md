@@ -210,3 +210,14 @@ outstanding requests observed at submission, and each call's elapsed duration.
 execution duration.** These fields are deliberately unknown; overlapping requests
 or a configured batch limit do not establish that a particular request was batched.
 This diagnostics update does not change scheduling or add artificial client batches.
+
+## Client average call duration
+
+The HailoRT dashboard's Model clients table shows **Average call duration**
+between Completed and Errors. This is the arithmetic mean of successful call
+durations since that client started, including host/service/scheduler wait.
+Errors are excluded. It resets per client instance. Before the first successful
+call, or for an older client without this metric, it shows Unavailable rather
+than zero. It is separate from recent-call sampling and not pure NPU compute time.
+Rebuild Frigate and the dashboard service image to get the metric and new column;
+rebuild Whisper too if you want its clients to publish the lifetime average.

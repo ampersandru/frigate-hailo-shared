@@ -103,7 +103,8 @@ settings, counters, errors and sampled timings. See
 
 1. Open **Settings > Face recognition** and enable face recognition.
 2. Set **Model size** to **Hailo**.
-3. Choose **ArcFace R50 (Hailo Model Zoo)** for the prebuilt encoder download, or
+3. Choose **ArcFace R50 (31.0M parameters)** or **MobileFaceNet (2.04M parameters)**
+   for a prebuilt encoder download, or
    retain **ArcFace ResNet-100 (existing model)** if you already have its HEF.
 4. Keep the default advanced paths for automatic downloads, then save and restart.
 
@@ -111,6 +112,7 @@ settings, counters, errors and sampled timings. See
 | --- | --- | --- |
 | SCRFD 2.5G face detector | Hailo Model Zoo; required for either Hailo encoder | `/config/model_cache/hailo/scrfd_2.5g-v2.15.hef` |
 | ArcFace R50 face encoder | Hailo Model Zoo, when selected | `/config/model_cache/hailo/arcface_r50.hef` |
+| MobileFaceNet | Hailo Model Zoo, when selected | `/config/model_cache/hailo/arcface_mobilefacenet.hef` |
 | ArcFace ResNet-100 | Supply your own compatible HEF; no automatic download | `/config/model_cache/hailo/arcface-dfc331.hef` |
 
 Missing preset files download on restart with SHA256 verification. Valid cache

@@ -103,7 +103,7 @@ Only the service container receives `/dev/hailo0`. Frigate retains `/dev/dri` fo
 | Feature | Backend / control |
 | --- | --- |
 | Object detection | Native `hailo8l` MPS detector; compatible Frigate+ Hailo models retain `plus://` configuration |
-| Face recognition | **Small / Large / Hailo** selector; Hailo offers existing ArcFace ResNet-100 or optional Model Zoo R50, with advanced HEF paths. R50 downloads from Hailo and verifies its hash on restart at its default cache path ([details](docs/hailo-mps.md#optional-model-zoo-arcface-r50)); Hailo-8 hardware validation pending |
+| Face recognition | **Small / Large / Hailo** selector; Hailo offers existing ArcFace ResNet-100 or optional Model Zoo R50 (31.0M parameters) or MobileFaceNet (2.04M), with advanced HEF paths. The Model Zoo encoders download from Hailo and verify their hashes on restart at its default cache path ([details](docs/hailo-mps.md#optional-model-zoo-arcface-r50)); Hailo-8 hardware validation pending |
 | Bird classification | Enable bird classification, then **Use Hailo** (off by default). Default HEF and labels download from this fork's GitHub Release on restart, with SHA256 verification; advanced custom paths remain supported |
 | Whisper | Separate optional HTTP service, local Tiny or Base HEFs; start with Tiny |
 | Semantic image/text embeddings and LPR | Existing defaults retained; optional experimental CLIP and digits-only LPRNet settings in this draft feature branch |

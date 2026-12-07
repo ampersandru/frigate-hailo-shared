@@ -72,9 +72,7 @@ def decode_lprnet(output: np.ndarray) -> tuple[str, list[float]]:
 
 
 def lpr_pixels(bgr: np.ndarray) -> np.ndarray:
-    """Resize a plate crop to the Model Zoo's RGB 75x300 input."""
+    """Resize BGR plate pixels; the pinned LPR HEF performs BGR-to-RGB itself."""
     if bgr.dtype != np.uint8 or bgr.ndim != 3 or bgr.shape[2] != 3 or not bgr.size:
         raise ValueError("Expected nonempty uint8 BGR plate crop")
-    return cv2.cvtColor(
-        cv2.resize(bgr, (300, 75), interpolation=cv2.INTER_CUBIC), cv2.COLOR_BGR2RGB
-    )
+    return cv2.resize(bgr, (300, 75), interpolation=cv2.INTER_CUBIC)

@@ -28,8 +28,8 @@ length, confidence, replacement and known-plate logic remain downstream.
 
 On first use, it downloads **Model Zoo v2.15 Hailo-8 LPRNet** to
 `/config/model_cache/hailo/lprnet-v2.15/lprnet.hef`, checks its SHA256 and configures
-it through MPS. Input is a plate crop resized bicubically to RGB 75x300 with
-normalization in the HEF. The decoder follows Model Zoo's height mean and greedy
+it through MPS. Input is a plate crop resized bicubically to **BGR 75x300**. The pinned HEF has a BGR-to-RGB input
+conversion and normalization baked in. Do not pre-swap the crop to RGB. The decoder follows Model Zoo's height mean and greedy
 CTC repeat/blank rules. The pinned v2.15 HEF was observed by the operator to
 expose `lprnet/avgpool1` with shape **1x19x11**, already height-pooled. The adapter
 also accepts source-style 5x19x11 outputs and averages their height dimension;
@@ -108,3 +108,25 @@ establish model accuracy, hardware support or production readiness.
 
 Review original weight and software licenses before use. Direct download and
 HEF compilation do not alter those terms. No weights are added to this PR.
+
+## Operator channel validation and follow-ups
+
+The operator compared the exact LPR HEF to its FP32 reference on 70 fixtures.
+Keeping BGR increased mean logit cosine from 0.9661 to 0.9976 and reduced the
+worst max-absolute difference from 18.94 to 0.47. Color fixtures matching the
+reference increased from 1/4 to 4/4. Exact real-plate reads were only 3/40 even
+in FP32, so this supports the channel fix, not general plate accuracy.
+The regression test deliberately checks opposite conventions: LPR BGR, CLIP RGB.
+
+The separate CLIP swap test supports leaving RGB unchanged: mean image cosine
+against the CPU reference was 0.9487 for RGB versus 0.9033 after swapping to BGR;
+image-to-text top-1 agreement was 5/6 versus 3/6. End-to-end expected text-to-image
+hits were 7/14 (Hailo RGB) versus 8/14 (CPU reference). A text-encoder difference
+remains a follow-up; this small fixture set does not justify a production reindex.
+These are operator-reported measurements, not locally rerun hardware results.
+
+The PR also adds optional Model Zoo MobileFaceNet (2.04M parameters), retaining
+R50 (31.0M) and existing ResNet-100. See the face model guide for automatic
+verified downloads. The service dashboard's new average-call column is a
+successful-call lifetime mean per client, not a 32-call sample or chip compute
+latency. It resets when the client is recreated and excludes errors.

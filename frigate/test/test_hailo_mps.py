@@ -284,6 +284,8 @@ class TestHailoMPSConfig(unittest.TestCase):
         self.assertTrue(legacy.recognition_model.endswith("arcface-dfc331.hef"))
         r50 = config.HailoFaceConfig(recognition_model_type="arcface_r50")
         self.assertTrue(r50.recognition_model.endswith("arcface_r50.hef"))
+        mobile = config.HailoFaceConfig(recognition_model_type="arcface_mobilefacenet")
+        self.assertTrue(mobile.recognition_model.endswith("arcface_mobilefacenet.hef"))
         custom = config.HailoFaceConfig(
             recognition_model_type="arcface_r50", recognition_model="/custom/r50.hef"
         )
