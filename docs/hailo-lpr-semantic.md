@@ -55,7 +55,7 @@ semantic_search:
 
 This downloads the paired **Model Zoo v2.17 Hailo-8 CLIP ViT-B/32 image and text
 HEFs** plus Hailo's official tokenizer, token lookup table and text projection.
-All six files are SHA256 pinned in
+All five files are SHA256 pinned in
 [hailo_experimental_assets.json](../frigate/util/hailo_experimental_assets.json).
 Models come directly from Model Zoo; supporting tokenizer/NumPy assets come
 from Hailo's official application resource bucket. Total download is about

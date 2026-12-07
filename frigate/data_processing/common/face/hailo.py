@@ -5,6 +5,7 @@ import os
 import queue
 import threading
 import time
+from typing import cast
 
 import cv2
 import numpy as np
@@ -113,7 +114,10 @@ class HailoFaceRecognizer(FaceRecognizer):
                     for filename in sorted(os.listdir(folder)):
                         if self.stopping.is_set():
                             return
-                        image = cv2.imread(os.path.join(folder, filename))
+                        image = cast(
+                            "np.ndarray | None",
+                            cv2.imread(os.path.join(folder, filename)),
+                        )
                         if image is None:
                             continue
                         detected = self.detect(image, 0.5, source="gallery")
