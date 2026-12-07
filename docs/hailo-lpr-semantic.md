@@ -1,8 +1,10 @@
-# Draft: Model Zoo LPR and semantic embeddings
+# Optional experimental Model Zoo LPR and semantic embeddings
 
-This feature branch adds **optional experimental** backends. Defaults remain
-PaddleOCR and Jina. No production deployment or Hailo hardware test has been
-performed for these new models. Native `hailort_service` is unchanged; clients
+This branch includes **optional experimental** backends. Existing PaddleOCR and
+semantic model/provider defaults remain unchanged. Offline LPRNet and paired CLIP
+inference have been reported on a real Hailo-8 through the HailoRT 4.21 MPS service;
+production model selections were unchanged during those probes. See the
+[benchmark record](../benchmarks/README.md) for results and timing scopes. Native `hailort_service` is unchanged; clients
 use the same process-local MPS ownership pattern as face and bird.
 
 ## Settings
@@ -79,11 +81,11 @@ events/media are preserved. Changing back to Jina also requires reindexing.
 Back up the database first and review the index coverage if old thumbnails are
 no longer retained. Model size/device overrides do not apply to this preset.
 
-## Hardware acceptance gates before merging
+## Validation and remaining acceptance checks
 
 - Parse each exact HEF and verify HAILO8 target and all input/output contracts.
-- Test actual loading/inference on the deployed HailoRT 4.21 service. v2.17
-  availability is not proof of compatibility with this older runtime.
+- Actual loading/inference on the deployed HailoRT 4.21 service was reported
+  for these exact assets. This does not validate other Model Zoo versions or chips.
 - Confirm CLIP token lookup/projection assets match the encoder using a clean
   CPU reference, then assess held-out image/text retrieval and quantization loss.
 - Confirm LPRNet reads representative digits-only plates, blanks and repeats;
@@ -107,7 +109,7 @@ establish model accuracy, hardware support or production readiness.
 - [Official Hailo Apps CLIP implementation](https://github.com/hailo-ai/hailo-apps/tree/main/hailo_apps/python/pipeline_apps/clip).
 
 Review original weight and software licenses before use. Direct download and
-HEF compilation do not alter those terms. No weights are added to this PR.
+HEF compilation do not alter those terms. No weights are bundled by these options.
 
 ## Operator channel validation and follow-ups
 
@@ -125,7 +127,7 @@ hits were 7/14 (Hailo RGB) versus 8/14 (CPU reference). A text-encoder differenc
 remains a follow-up; this small fixture set does not justify a production reindex.
 These are operator-reported measurements, not locally rerun hardware results.
 
-The PR also adds optional Model Zoo MobileFaceNet (2.04M parameters), retaining
+The face settings also offer optional Model Zoo MobileFaceNet (2.04M parameters), retaining
 R50 (31.0M) and existing ResNet-100. See the face model guide for automatic
 verified downloads. The service dashboard's new average-call column is a
 successful-call lifetime mean per client, not a 32-call sample or chip compute

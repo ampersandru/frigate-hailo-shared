@@ -97,7 +97,10 @@ hardware test requested 16 but used 8 slots.
 
 Check **System > General > Detectors > Detector Info** for requested/effective
 settings, counters, errors and sampled timings. See
-[parallel setup and validation](hailo-parallel.md) for benchmarks and limits.
+[parallel setup and validation](hailo-parallel.md) for limits and the
+[benchmark record](../benchmarks/README.md) for reported results. Under the
+reported saturated fixture load, warm batch-4 async reached 46.0 object calls/s
+versus serial windows of 30.6 and 35.5; live background demand varied.
 
 ## 4. Enable Hailo face recognition
 
@@ -119,7 +122,9 @@ Missing preset files download on restart with SHA256 verification. Valid cache
 files are reused offline; custom paths require your own files. Changing encoders
 rebuilds the gallery embeddings from enrolled images without deleting them.
 Keep enrollment and recognition on the same encoder and validate recognition
-thresholds. R50 hardware recognition in this fork still needs testing.
+thresholds. R50 has been used for live recognition in the operator deployment;
+MobileFaceNet preset hardware performance remains unverified. Neither is a
+guarantee of accuracy on your cameras.
 
 ## 5. Enable Hailo bird species classification
 
@@ -141,9 +146,42 @@ include `bird`. Loading the classifier alone does not generate bird events.
 This is an experimental artifact; live bird classification accuracy remains
 unverified. See [model details and limits](hailo-mps.md#optional-automatic-bird-model-download).
 
+## 6. Optional experimental LPRNet
+
+Open **Settings > License plate recognition**, enable LPR, and select
+**Plate recognition backend > hailo_lprnet**, then save/restart. The pinned
+Model Zoo HEF downloads automatically. **It reads digits only, not letters**;
+keep `paddleocr` for normal alphanumeric plates. Only recognition moves to
+Hailo; the existing plate locator remains and PaddleOCR text/orientation stages
+are bypassed. The offline probe passed execution but only read 3/40 real plates
+exactly, matching the limited FP32 checkpoint. This is a testing option, not a
+recommended general LPR replacement.
+
+## 7. Optional experimental Hailo semantic search
+
+1. Read the [CLIP results and limitations](../benchmarks/README.md#semantic-search-paired-clip-vit-b32)
+   before changing a working search index. The small probe does not establish
+   better retrieval or a speedup over your current semantic backend.
+2. Back up the database and config.
+3. Open **Settings > Semantic search**, enable search and select
+   **Semantic search model > hailo_clip_vit_b32**.
+4. For an existing index, enable **Reindex on startup** under advanced settings.
+   This explicitly authorizes clearing incompatible vectors and regenerating
+   available historical events. Selection alone does not authorize mixing spaces.
+5. Save/restart and allow the initial downloads and reindex to finish. Model
+   size/device overrides do not apply to this fixed preset.
+
+The paired image/text HEFs, tokenizer, token lookup table and projection download
+from Hailo's sources with hash checks, about **291 MB** total, cached under
+`/config/model_cache/hailo/clip-vit-b32-v2.17/`. Both encoders use Hailo MPS;
+tokenization, image preparation, projection and normalization still use CPU.
+Historical event/media rows are retained, but events whose thumbnails have
+expired may not be fully reindexed. Switching back to Jina also requires a
+reindex. See [experimental setup](hailo-lpr-semantic.md) for the exact contract.
+
 ## Optional: build your own models
 
 The [model build guide](building-hailo-models.md) remains available for ResNet-100,
 custom models, SCRFD compilation and the newer bird ONNX candidate. Building
-models is **not required** for the SCRFD, R50 and bird presets described above.
+models is **not required** for the SCRFD, R50, MobileFaceNet and bird presets described above.
 Review the original model usage terms; automatic download does not change them.

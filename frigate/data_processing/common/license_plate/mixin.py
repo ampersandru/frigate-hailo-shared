@@ -205,6 +205,8 @@ class LicensePlateProcessingMixin:
             logger.warning(f"Error running LPR recognition model: {e}")
             return [], []
 
+        if self.ctc_decoder is None:
+            raise RuntimeError("Native OCR decoder is not configured")
         return self.ctc_decoder(outputs)
 
     def _process_license_plate(

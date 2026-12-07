@@ -1668,7 +1668,8 @@
       "genaiProviders": "GenAI Providers"
     },
     "semanticSearchModelSize": {
-      "notApplicable": "Not applicable for the selected backend"
+      "notApplicable": "Not applicable for GenAI providers",
+      "hailoFixed": "Fixed for the Hailo CLIP preset"
     },
     "review": {
       "title": "Review Settings"

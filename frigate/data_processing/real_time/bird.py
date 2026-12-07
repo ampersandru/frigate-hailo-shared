@@ -1,5 +1,7 @@
 """Handle processing images to classify birds."""
 
+from __future__ import annotations
+
 import logging
 import os
 from typing import TYPE_CHECKING, Any
@@ -38,7 +40,7 @@ class BirdRealTimeProcessor(RealTimeProcessorApi):
         metrics: DataProcessorMetrics,
     ):
         super().__init__(config, metrics)
-        self.interpreter: "Interpreter | HailoBirdInterpreter | None" = None
+        self.interpreter: Interpreter | HailoBirdInterpreter | None = None
         self.sub_label_publisher = sub_label_publisher
         self.tensor_input_details: list[dict[str, Any]] | None = None
         self.tensor_output_details: list[dict[str, Any]] | None = None
