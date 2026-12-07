@@ -1,0 +1,32 @@
+{
+  "lprnet.hef": {
+    "url": "https://hailo-model-zoo.s3.eu-west-2.amazonaws.com/ModelZoo/Compiled/v2.15.0/hailo8/lprnet.hef",
+    "sha256": "1771efb1393e75d1771ef089842de3727623a1fbc42dae9513d67f3e31d987f7",
+    "bytes": 8601013
+  },
+  "clip_image.hef": {
+    "url": "https://hailo-model-zoo.s3.eu-west-2.amazonaws.com/ModelZoo/Compiled/v2.17.0/hailo8/clip_vit_b_32_image_encoder.hef",
+    "sha256": "841e79e202dd3751e5ceceb12e3b56db0f4d02bc8cb0b226a723d1e82ee7ea70",
+    "bytes": 96902243
+  },
+  "clip_text.hef": {
+    "url": "https://hailo-model-zoo.s3.eu-west-2.amazonaws.com/ModelZoo/Compiled/v2.17.0/hailo8/clip_vit_b_32_text_encoder.hef",
+    "sha256": "4be9dbc51533571d0902a345c37f4a147ee0f79a438b1e1e7072a045b77433cb",
+    "bytes": 88112638
+  },
+  "clip_tokenizer.json": {
+    "url": "https://hailo-csdata.s3.eu-west-2.amazonaws.com/resources/configs/clip_tokenizer.json",
+    "sha256": "6d9109cc838977f3ca94a379eec36aecc7c807e1785cd729660ca2fc0171fb35",
+    "bytes": 3642073
+  },
+  "token_embedding_lut.npy": {
+    "url": "https://hailo-csdata.s3.eu-west-2.amazonaws.com/resources/npy/token_embedding_lut.npy",
+    "sha256": "36138bdcebaad31a40cf667a890f8085a9ca372606832efd8bb81dafaf8f8c6d",
+    "bytes": 101187712
+  },
+  "text_projection.npy": {
+    "url": "https://hailo-csdata.s3.eu-west-2.amazonaws.com/resources/npy/text_projection.npy",
+    "sha256": "c17206334739eff3138ddeee884b0478fd70b7f744a0f9395d3d5bdb140400d9",
+    "bytes": 1048704
+  }
+}

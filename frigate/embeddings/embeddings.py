@@ -127,6 +127,12 @@ class Embeddings:
             self.vision_embedding = lambda input_data: self.embedding(
                 input_data, embedding_type="vision"
             )
+        elif model_cfg == SemanticSearchModelEnum.hailo_clip_vit_b32:
+            from frigate.embeddings.hailo_clip import HailoCLIPEmbedding
+
+            self.embedding = HailoCLIPEmbedding()
+            self.text_embedding = lambda values: self.embedding(values, "text")
+            self.vision_embedding = lambda values: self.embedding(values, "vision")
         elif model_cfg == SemanticSearchModelEnum.jinav2:
             # Single JinaV2Embedding instance for both text and vision
             self.embedding = JinaV2Embedding(
@@ -155,6 +161,20 @@ class Embeddings:
                 or ("GPU" if config.semantic_search.model_size == "large" else "CPU"),
             )
 
+        from frigate.util.hailo_search_index import ensure_search_space
+
+        try:
+            ensure_search_space(
+                self.db,
+                CONFIG_DIR,
+                str(getattr(model_cfg, "value", model_cfg)),
+                bool(config.semantic_search.reindex),
+            )
+        except (ValueError, OSError):
+            if model_cfg == SemanticSearchModelEnum.hailo_clip_vit_b32:
+                self.embedding.close()
+            raise
+
     def update_stats(self) -> None:
         self.metrics.image_embeddings_eps.value = self.image_eps.eps()
         self.metrics.text_embeddings_eps.value = self.text_eps.eps()
@@ -164,6 +184,8 @@ class Embeddings:
         if not isinstance(model_cfg, SemanticSearchModelEnum):
             # GenAI provider: no ONNX models to download
             models = []
+        elif model_cfg == SemanticSearchModelEnum.hailo_clip_vit_b32:
+            models = []  # Verified downloads are owned by the native CLIP adapter.
         elif model_cfg == SemanticSearchModelEnum.jinav2:
             models = [
                 "jinaai/jina-clip-v2-tokenizer",
@@ -336,7 +358,10 @@ class Embeddings:
 
         if not isinstance(self.config.semantic_search.model, SemanticSearchModelEnum):
             batch_size = 1
-        elif self.config.semantic_search.model == SemanticSearchModelEnum.jinav2:
+        elif self.config.semantic_search.model in (
+            SemanticSearchModelEnum.jinav2,
+            SemanticSearchModelEnum.hailo_clip_vit_b32,
+        ):
             batch_size = 4
         else:
             batch_size = 32
@@ -517,11 +542,13 @@ class Embeddings:
                         not existing_trigger.embedding
                         or needs_embedding_update
                         or thumbnail_missing
+                        or existing_trigger.model != self.config.semantic_search.model
                     ):
                         existing_trigger.embedding = self._calculate_trigger_embedding(
                             trigger, trigger_name, camera.name
                         )
                         needs_embedding_update = True
+                        existing_trigger.model = self.config.semantic_search.model
 
                     if needs_embedding_update:
                         existing_trigger.save()

@@ -19,6 +19,7 @@ __all__ = [
 class SemanticSearchModelEnum(str, Enum):
     jinav1 = "jinav1"
     jinav2 = "jinav2"
+    hailo_clip_vit_b32 = "hailo_clip_vit_b32"
 
 
 class EnrichmentsDeviceEnum(str, Enum):
@@ -251,7 +252,7 @@ class SemanticSearchConfig(FrigateBaseModel):
     model: SemanticSearchModelEnum | str | None = Field(
         default=SemanticSearchModelEnum.jinav1,
         title="Semantic search model or GenAI provider name",
-        description="The embeddings model to use for semantic search (for example 'jinav1'), or the name of a GenAI provider with the embeddings role.",
+        description="Select Jina, an embeddings provider, or experimental hailo_clip_vit_b32 (paired Model Zoo image/text HEFs downloaded on restart). Switching to or from Hailo requires reindexing; vectors cannot be mixed. Hailo-8 runtime compatibility and accuracy require hardware validation.",
     )
 
     @field_validator("model", mode="before")
@@ -420,6 +421,11 @@ class ReplaceRule(FrigateBaseModel):
 
 
 class LicensePlateRecognitionConfig(FrigateBaseModel):
+    recognition_backend: Literal["paddleocr", "hailo_lprnet"] = Field(
+        default="paddleocr",
+        title="Plate recognition backend",
+        description="PaddleOCR is the default. Experimental hailo_lprnet downloads Model Zoo LPRNet and recognizes DIGITS ONLY (0-9), not letters or general US plates. Plate localization remains on the existing backend. Requires native HailoRT MPS and restart.",
+    )
     enabled: bool = Field(
         default=False,
         title="Enable LPR",

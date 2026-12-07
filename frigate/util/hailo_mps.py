@@ -44,6 +44,14 @@ def validate_outputs(kind: str, shapes: dict[str, tuple], classes: int | None):
             or np.prod(next(iter(shapes.values()))) != classes
         ):
             raise ValueError("Bird output size must match the ordered label map")
+    elif kind in ("semantic_image", "semantic_text", "lpr"):
+        expected = {
+            "semantic_image": 512,
+            "semantic_text": 77 * 512,
+            "lpr": 5 * 19 * 11,
+        }[kind]
+        if len(shapes) != 1 or np.prod(next(iter(shapes.values()))) != expected:
+            raise ValueError(f"Unexpected {kind} output contract: {shapes}")
     else:
         raise ValueError("Unsupported Hailo enrichment model")
 
@@ -57,6 +65,7 @@ class MPSModel:
         shape: tuple[int, int, int],
         kind: str,
         classes: int | None = None,
+        input_dtype: str = "uint8",
     ):
         self.path = str(Path(path))
         if not Path(self.path).is_file():
@@ -67,6 +76,9 @@ class MPSModel:
         self.shape = shape
         self.kind = kind
         self.classes = classes
+        if input_dtype not in ("uint8", "float32"):
+            raise ValueError("Unsupported Hailo input dtype")
+        self.input_dtype = np.dtype(input_dtype)
         self.pid = os.getpid()
         self.lock = threading.Lock()
         self.stack = None
@@ -94,7 +106,11 @@ class MPSModel:
                 raise ValueError(
                     f"Hailo input must be {self.shape}, got {self.model.input().shape}"
                 )
-            self.model.input().set_format_type(self.api.FormatType.UINT8)
+            self.model.input().set_format_type(
+                self.api.FormatType.FLOAT32
+                if self.input_dtype == np.dtype("float32")
+                else self.api.FormatType.UINT8
+            )
             self.outputs = {
                 info.name: tuple(info.shape) for info in hef.get_output_vstream_infos()
             }
@@ -123,8 +139,10 @@ class MPSModel:
             raise RuntimeError(
                 "Create Hailo MPS models in their owning process after fork"
             )
-        if image.dtype != np.uint8 or image.shape != self.shape:
-            raise ValueError(f"Expected uint8 HWC image {self.shape}")
+        if image.dtype != self.input_dtype or image.shape != self.shape:
+            raise ValueError(f"Expected {self.input_dtype} input {self.shape}")
+        if not np.isfinite(image).all():
+            raise ValueError("Non-finite Hailo input")
         started = time.monotonic()
         with self.lock:
             if self.closed:

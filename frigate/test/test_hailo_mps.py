@@ -36,6 +36,7 @@ class FakeSDK:
         self.fail = False
         self.nan = False
         self.shape = (112, 112, 3)
+        self.input_format = "uint8"
         self.output_shapes = {"embedding": (1, 1, 512)}
         sdk = self
 
@@ -75,7 +76,7 @@ class FakeSDK:
 
             def configure(self):
                 sdk.configurations += 1
-                assert self.inputs.format == "uint8"
+                assert self.inputs.format == sdk.input_format
                 assert all(
                     output.format == "float32" for output in self.outputs.values()
                 )
@@ -119,6 +120,24 @@ class FakeSDK:
 
 
 class TestHailoMPS(unittest.TestCase):
+    def test_float_text_inputs_are_not_reinterpreted_as_pixel_bytes(self):
+        self.sdk.shape = (1, 77, 512)
+        self.sdk.input_format = "float32"
+        self.sdk.output_shapes = {"text": (1, 77, 512)}
+        model = MPSModel(
+            str(self.path), self.sdk.shape, "semantic_text", input_dtype="float32"
+        )
+        try:
+            model.run(np.zeros(self.sdk.shape, np.float32))
+            before = self.sdk.submissions
+            with self.assertRaises(ValueError):
+                model.run(np.zeros(self.sdk.shape, np.uint8))
+            with self.assertRaises(ValueError):
+                model.run(np.full(self.sdk.shape, np.nan, np.float32))
+            self.assertEqual(self.sdk.submissions, before)
+        finally:
+            model.close()
+
     def setUp(self):
         self.directory = tempfile.TemporaryDirectory()
         self.metrics = patch(
@@ -242,6 +261,22 @@ def isolated_config_module():
 
 
 class TestHailoMPSConfig(unittest.TestCase):
+    def test_experimental_models_are_optional_builtin_choices(self):
+        config = isolated_config_module()
+        self.assertEqual(
+            config.LicensePlateRecognitionConfig().recognition_backend, "paddleocr"
+        )
+        self.assertEqual(
+            config.LicensePlateRecognitionConfig(
+                recognition_backend="hailo_lprnet"
+            ).recognition_backend,
+            "hailo_lprnet",
+        )
+        semantic = config.SemanticSearchConfig(model="hailo_clip_vit_b32")
+        self.assertEqual(
+            semantic.model, config.SemanticSearchModelEnum.hailo_clip_vit_b32
+        )
+
     def test_encoder_presets_keep_legacy_paths_and_custom_overrides(self):
         config = isolated_config_module()
         legacy = config.HailoFaceConfig()

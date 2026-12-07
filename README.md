@@ -106,7 +106,14 @@ Only the service container receives `/dev/hailo0`. Frigate retains `/dev/dri` fo
 | Face recognition | **Small / Large / Hailo** selector; Hailo offers existing ArcFace ResNet-100 or optional Model Zoo R50, with advanced HEF paths. R50 downloads from Hailo and verifies its hash on restart at its default cache path ([details](docs/hailo-mps.md#optional-model-zoo-arcface-r50)); Hailo-8 hardware validation pending |
 | Bird classification | Enable bird classification, then **Use Hailo** (off by default). Default HEF and labels download from this fork's GitHub Release on restart, with SHA256 verification; advanced custom paths remain supported |
 | Whisper | Separate optional HTTP service, local Tiny or Base HEFs; start with Tiny |
-| Semantic image/text embeddings, LPR, custom object classifiers | Existing Frigate backends; not moved to Hailo by this branch |
+| Semantic image/text embeddings and LPR | Existing defaults retained; optional experimental CLIP and digits-only LPRNet settings in this draft feature branch |
+| Custom object classifiers | Existing Frigate backends; unchanged |
+
+**Draft feature branch:** optional digits-only Model Zoo LPRNet and paired
+CLIP image/text semantic embeddings are under development. See
+[experimental LPR and semantic setup](docs/hailo-lpr-semantic.md) for opt-in
+settings, automatic downloads, reindex requirements and hardware test gates.
+These options are not validated replacements for general plate OCR or Jina.
 
 CPU work still includes crop preparation, face alignment/gallery matching, audio preprocessing, tokenization and decoding control. There is no silent CPU neural-network fallback for the configured Hailo paths.
 

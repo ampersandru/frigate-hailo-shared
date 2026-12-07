@@ -28,7 +28,7 @@ export interface FaceRecognitionConfig {
   recognition_threshold: number;
 }
 
-export type SearchModel = "jinav1" | "jinav2";
+export type SearchModel = "jinav1" | "jinav2" | "hailo_clip_vit_b32";
 export type SearchModelSize = "small" | "large";
 export type FaceModelSize = SearchModelSize | "hailo";
 export type HailoFaceConfig = {

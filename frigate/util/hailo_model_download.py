@@ -66,7 +66,9 @@ def ensure_bird_model(path: str, labels: str, output_kind: str) -> None:
     )
 
 
-def download_pinned(path: str, url: str, expected: str, name: str) -> None:
+def download_pinned(
+    path: str, url: str, expected: str, name: str, max_bytes: int = 40 * 1024 * 1024
+) -> None:
     """Verify cached or newly downloaded bytes before exposing a complete asset."""
     target = Path(path)
     if target.exists():
@@ -85,7 +87,7 @@ def download_pinned(path: str, url: str, expected: str, name: str) -> None:
                 size = 0
                 while chunk := response.read(1024 * 1024):
                     size += len(chunk)
-                    if size > 40 * 1024 * 1024:
+                    if size > max_bytes:
                         raise ValueError(f"{name} download exceeds expected size")
                     output.write(chunk)
         if file_sha256(temporary) != expected:

@@ -59,9 +59,13 @@ class LicensePlateProcessingMixin:
         self.plates_det_second = EventsPerSecond()
         self.plates_det_second.start()
         self.event_metadata_publisher = EventMetadataPublisher()
-        self.ctc_decoder = CTCDecoder(
-            character_dict_path=os.path.join(
-                MODEL_CACHE_DIR, "paddleocr-onnx", "ppocr_keys_v1.txt"
+        self.ctc_decoder = (
+            None
+            if getattr(self.model_runner, "hailo_recognition", None)
+            else CTCDecoder(
+                character_dict_path=os.path.join(
+                    MODEL_CACHE_DIR, "paddleocr-onnx", "ppocr_keys_v1.txt"
+                )
             )
         )
         # process plates that are stationary and have no position changes for 5 seconds
@@ -221,6 +225,16 @@ class LicensePlateProcessingMixin:
         Returns:
             Tuple[List[str], List[List[float]], List[int]]: Detected license plate texts, character-level confidence scores for each plate (flattened into a single list per plate), and areas of the plates.
         """
+        if hailo := getattr(self.model_runner, "hailo_recognition", None):
+            try:
+                text, scores = hailo.recognize(image)
+            except (RuntimeError, ValueError):
+                logger.exception("Hailo LPRNet recognition failed")
+                return [], [], []
+            if not text:
+                return [], [], []
+            return [text], [scores], [int(image.shape[0] * image.shape[1])]
+
         if (
             self.model_runner.detection_model.runner is None
             or self.model_runner.classification_model.runner is None
