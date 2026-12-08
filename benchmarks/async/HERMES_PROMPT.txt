@@ -1,0 +1,64 @@
+You are a NEW Hermes session. Run an external HailoRT async benchmark without shutting down, restarting, redeploying or reconfiguring production.
+
+Repository: https://github.com/ampersandru/frigate-hailo-shared
+Branch: hailo-mps-parallel
+Benchmark guide: benchmarks/async/README.md
+Harness: benchmarks/async/hailo_benchmark.py
+Benchmark-only Compose: benchmarks/async/compose.benchmark.yaml
+Included fixtures: benchmarks/async/fixtures/ (hash manifest and public-domain/CC0 credits included)
+
+Production: DXP2800 / Debian 192.168.29.45, Dockhand env 4, existing stack frigate-mps-external. Verify identities from live data. Build host is Unraid, but NO new image build or production deployment is required for this task: use the exact currently deployed Frigate image as the benchmark client.
+
+Hard constraints:
+- Leave Frigate, Whisper and the external hailort-service running throughout.
+- Never restart the daemon or map /dev/hailo0 to the benchmark.
+- Never change the live stack, config, thresholds, model choices, async settings, environment, ports, networks or storage.
+- No DB writes, enrollment, semantic reindex, model replacement or forced downloads.
+- The extra Compose SERVICE and container must be named benchmark, with HAILO_CLIENT_NAME=benchmark so its telemetry is distinguishable.
+- Join the EXISTING private Hailo network and Frigate PID namespace as documented for HailoRT 4.21. Publish no ports.
+- Use the separate benchmark Compose; never replace the production Compose with it. The only writable mount is a NEW benchmark results directory.
+- Stop only benchmark if production degrades. Do not recover a benchmark failure by stopping production.
+
+1. Obtain scripts and verify baseline
+Pull the primary branch into a clean checkout on Unraid; do not reset a dirty checkout. Transfer benchmarks/async intact to a benchmark-only working directory on DXP2800, including the PNG fixtures and manifest. Run portable tests and the dry-run plan; record source SHA and harness hash.
+
+Read the existing Dockhand stack and effective configuration to discover the exact current image, Frigate container, Hailo network, external service address, cached object HEF, object RGB/BGR contract, selected face encoder HEF, SCRFD HEF, bird HEF/labels and logits/probabilities contract. Use actual paths, not guessed filenames or plus://. Do not print secrets. If a model is missing, report it; do not enable it in production or download a replacement silently.
+
+Record config SHA256, production image identities, detector PID/counters/timing, active camera processing/recording health, temperatures, CPU/RAM and current Hailo client errors over a read-only baseline window. Verify the stats endpoint and dashboard are the real production instance and sensors are available. Store any existing auth tokens in a private 0600 env file, preserving the existing dashboard authentication mode.
+
+2. Configure only the benchmark runner
+Follow benchmarks/async/README.md. Its Compose uses the exact current Frigate image, overrides entrypoint to Python, has no device/port mappings, and mounts the existing model-cache/config directory read-only. Keep its one-CPU/1-GiB limits and report those limits. Verify no production DB/media mount is added. If HEFs are located outside the documented cache, add only a matching read-only mount to the BENCHMARK Compose.
+
+Do not run an unreviewed docker compose up against the production project. Run the benchmark with the separate hailo-benchmark project and `run --rm --no-deps --name benchmark benchmark ...`. Verify that any existing container called benchmark is not unrelated before using that name.
+
+3. Smoke test, then full controlled matrix
+First run the documented short smoke grid for BOTH object and mixed traffic, while production keeps working. Verify real object NMS decoding, actual SCRFD -> 5-point alignment -> current face encoder data flow, valid embeddings, and bird top-three labels/scores from the supplied eagle image. Inspect results, not just counters. Bird classification is invoked directly so a lack of live bird events cannot leave it idle. These images are execution fixtures, not recognition-accuracy evidence; do not enroll the astronaut.
+
+If smoke passes with production at baseline, run the full matrix:
+- Maximum batch: 1,2,4,8,16
+- Maximum outstanding: 1,2,4,8,16,32,64
+- Simulated regions in flight per camera frame: 1,2,4
+- Both object-only BENCHMARK traffic and mixed BENCHMARK traffic
+- One randomized sweep, 30 s warmup + 30 s measured per case
+- Mixed face and bird target rates: 2 operations/s each
+- Eight virtual cameras, fixed FOUR image regions per frame in all modes
+- Default closed-loop saturation for the sweep
+The planner reports 75 useful async configurations per scenario plus interleaved FIFO controls, at least 168 minutes plus setup/drain overhead. Run as a properly managed background job if remote tool timeouts are short; preserve the real exit code and periodically check actual progress. Do not silently reduce the matrix or claim completion while it runs.
+
+The script inserts synchronous FIFO controls before/after and every ten async cases. FIFO means one outstanding batch-one request, not a different global Hailo scheduler. Record requested AND effective SDK burst/outstanding limits. Never claim requested 64 slots were actually available or infer actual batch membership from the configured maximum.
+
+Important methodology limit: this reuses Frigate's actual HailoPipeline but SIMULATES per-camera parallel-region admission. It does NOT change or prove the live Frigate parallel_regions path, and it does not measure live skipped frames or complete face-recognition latency. Keep the four regions/frame and image sequence fixed across settings.
+
+4. Confirmation and safety
+Monitor production throughout, independently of the benchmark's counters. Respect the script's production-PID/FPS/latency/temperature guards and stop only benchmark on failure. Do not raise guard thresholds or CPU/memory limits to make a failing test pass. Compare normal production changes to baseline; idle-scene detection_fps fluctuations are not a fixed-demand throughput test.
+
+After the sweep, select a small finalist set based on BOTH throughput and request/frame p95, enrichment achieved rates and production impact. Confirm finalists with 90 s warmup, 120 s measured windows and three repeats, retaining FIFO controls. Use a separate fresh output directory for every run. Also perform a small rate-limited confirmation with --fps 0.5, keeping it separate from saturated results. Print the planned number of windows and estimated duration in your progress report before starting it; proceed within this authorized scope.
+
+If a case fails or guard stops the run, preserve artifacts and stop the sweep. Investigate harness issues offline, not by disrupting production. If production remains unhealthy after removing benchmark load, report that promptly without restarting production under this task.
+
+5. Final deliverables
+Provide REPORT.md, summary.csv, per-case results/call timings, monitor.jsonl, hashes, positive-control detections, bird labels/scores, requested/effective limits, errors/timeouts/exit status and any STOPPED.json. Report means, p50/p95/p99, throughput, simulated frame latency/completeness, face/bird rates, chip temps and host/service CPU/RAM. Separate benchmark clients from Frigate clients, and standalone benchmark object load from the production background traffic that remained active.
+
+Compare each async configuration against nearby FIFO controls under the SAME scenario. Identify equivalent effective-limit configurations. Recommend a small setting range only if repeats support it; do not change production settings. Note CPU limits, background load drift and any cold-start effects. Actual hardware batch membership and pure NPU compute duration are unknown.
+
+At the end stop/remove ONLY benchmark, verify production config SHA and stack definitions are unchanged, detector counters keep advancing, recordings/camera processing match baseline, and no new kernel/service faults occurred. Leave the scripts and results available. No production redeploy or restart is authorized by this task.

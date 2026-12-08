@@ -8,6 +8,10 @@ Older shared-worker results are historical controls, not measurements of the
 current native MPS implementation. No weights or private camera captures are
 included here.
 
+For a reproducible, production-live sweep of serial/async settings over the external
+service, use the [benchmark harness and Hermes handoff](async/README.md). Its
+region limit is a simulator, not a live Frigate configuration change.
+
 ## Reading the results
 
 - Accelerator: **full Hailo-8**, not Hailo-8L. Most tests used driver, firmware

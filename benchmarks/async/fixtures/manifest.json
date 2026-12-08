@@ -1,0 +1,41 @@
+[
+  {
+    "file": "face_astronaut.png",
+    "sha256": "95ba1930f7e27eecd162cb53585fbc1f1eb3672d6dbc8c7cd9bebaa539979804",
+    "source_url": "https://raw.githubusercontent.com/scikit-image/scikit-image/v0.19.3/skimage/data/astronaut.png",
+    "source_sha256": "88431cd9653ccd539741b555fb0a46b61558b301d4110412b5bc28b5e3ea6cb5",
+    "credit": "NASA, Eileen Collins; public domain per scikit-image",
+    "content": "face/person",
+    "transform": "RGB conversion; thumbnail max 768x768 LANCZOS; PNG",
+    "size": [
+      512,
+      512
+    ]
+  },
+  {
+    "file": "object_cat.png",
+    "sha256": "ca810c33b2be2fb5cd560da6e8fd80c75ef1bf57d04b5cd215f48bd60138c9a7",
+    "source_url": "https://raw.githubusercontent.com/scikit-image/scikit-image/v0.19.3/skimage/data/chelsea.png",
+    "source_sha256": "596aa1e7cb875eb79f437e310381d26b338a81c2da23439704a73c4651e8c4bb",
+    "credit": "Stefan van der Walt, CC0",
+    "content": "cat",
+    "transform": "RGB conversion; thumbnail max 768x768 LANCZOS; PNG",
+    "size": [
+      451,
+      300
+    ]
+  },
+  {
+    "file": "bird_eagle.png",
+    "sha256": "4854ead9cf7b13fb981675e5b73b65557b3d342145ca3ed134b00846fdeb60dd",
+    "source_url": "https://gitlab.com/scikit-image/data/-/raw/1e4f62ac31ba4553d176d4473a5967ad1b076d62/eagle.png",
+    "source_sha256": "928f1bbe7403b533265f56db3a6b07c835dfa8e2513f5c5075ca2f1960f6179e",
+    "credit": "Dayane Machado, CC0",
+    "content": "golden eagle",
+    "transform": "RGB conversion; thumbnail max 768x768 LANCZOS; PNG",
+    "size": [
+      695,
+      768
+    ]
+  }
+]
