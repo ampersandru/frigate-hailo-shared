@@ -548,10 +548,25 @@ def run_window(pipe, serial, prepared, spec, args, seconds, stream):
     )
 
 
+def object_output_buffers(model):
+    """HailoRT 4.21 InferStream exposes shape, not get_frame_size()."""
+    import numpy as np
+
+    buffers = {}
+    for name in model.output_names:
+        shape = tuple(model.output(name).shape)
+        if not shape or any(
+            not isinstance(size, (int, np.integer)) or size <= 0 for size in shape
+        ):
+            raise ValueError(f"Invalid object output shape for {name}: {shape}")
+        # Output FLOAT32 was selected before calling this helper. Keep NMS flat.
+        buffers[name] = np.empty(math.prod(shape), np.float32)
+    return buffers
+
+
 def child(args):
     """Own only benchmark clients; production clients and service stay running."""
     import hailo_platform as api
-    import numpy as np
 
     from frigate.detectors.plugins.hailo8l import (
         HailoPipeline,
@@ -588,13 +603,11 @@ def child(args):
 
         def create_bindings(cfg):
             # Native NMS parser requires FLAT raw FLOAT32 storage, no extra batch.
-            return cfg.create_bindings(
-                output_buffers={
-                    name: np.empty(model.output(name).get_frame_size() // 4, np.float32)
-                    for name in model.output_names
-                }
-            )
+            return cfg.create_bindings(output_buffers=object_output_buffers(model))
 
+        # Validate this API/shape contract before configuring any native stream.
+        preflight_buffers = object_output_buffers(model)
+        del preflight_buffers
         prepared = tensors(images, shape, args.object_color)
         diagnostics = ModelDiagnostics("object", args.object_model)
         try:

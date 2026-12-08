@@ -287,6 +287,20 @@ class TestBenchmark(unittest.TestCase):
             self.assertTrue((Path(directory) / "REPORT.md").exists())
             self.assertFalse((Path(directory) / "STOPPED.json").exists())
 
+    def test_hailort_421_stream_without_frame_size_uses_flat_float32_shape(self):
+        streams = {"nms": SimpleNamespace(shape=(40080,))}
+        model = SimpleNamespace(
+            output_names=list(streams), output=lambda name: streams[name]
+        )
+        buffers = bench.object_output_buffers(model)
+        self.assertEqual(buffers["nms"].shape, (40080,))
+        self.assertEqual(buffers["nms"].dtype, np.float32)
+        streams["nms"].shape = (2, 3, 5)
+        self.assertEqual(bench.object_output_buffers(model)["nms"].shape, (30,))
+        streams["nms"].shape = (0,)
+        with self.assertRaises(ValueError):
+            bench.object_output_buffers(model)
+
 
 if __name__ == "__main__":
     unittest.main()

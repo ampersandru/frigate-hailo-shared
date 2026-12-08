@@ -240,6 +240,29 @@ Compare only matched workloads/effective configurations. Reject a setting that
 improves benchmark throughput while materially degrading production, even if
 it stays below the emergency-stop guard.
 
+## First time-boxed hardware report: cautions
+
+An operator's ten-minute live test confirmed object decoding and SCRFD/alignment/
+R50 embedding, but mixed timing did not complete because bird inference failed.
+The initial harness incorrectly called `get_frame_size()` on a HailoRT 4.21
+InferStream. That API is absent there. The harness now uses the product of its
+output shape with flat FLOAT32 buffers and validates allocation before stream
+configuration. A regression test covers a stream exposing only `shape`.
+
+The operator reported a service-daemon restart and production detector recovery
+after the failed first benchmark setup. Python cleanup is not a guarantee of
+vendor-daemon survival. **Do not repeat the mixed bird failure on live production
+until the original traceback and service logs have been reviewed.** Use preserved
+`mixedsmoke/process.log`, `STOPPED.json`, native service logs and model contracts
+for read-only diagnosis first. A failed call does not isolate the HEF as the cause.
+
+Reported object-only async batch 4 / outstanding 8 / regions 1 achieved 137 calls/s,
+but production detector latency peaked at 84.6 ms versus approximately 19 ms at
+baseline and host CPU hit 100%. This does not establish an optimal production
+configuration. Three-second warmups and short, drifting FIFO controls limit the
+comparison. The run's completed-case count also needs reconciliation against raw
+results. No additional production setting changes are justified by that summary.
+
 ## Portable checks
 
 ```sh

@@ -19,6 +19,15 @@ Hard constraints:
 - Use the separate benchmark Compose; never replace the production Compose with it. The only writable mount is a NEW benchmark results directory.
 - Stop only benchmark if production degrades. Do not recover a benchmark failure by stopping production.
 
+Known incident from the first time-boxed run:
+The old harness used an InferStream.get_frame_size() API absent in HailoRT 4.21;
+use the corrected shape-based buffer code and current tests. The failed setup
+was followed by a native service daemon restart and production detector recovery.
+Mixed smoke later failed on bird inference. Before repeating any mixed hardware
+load on production, read the preserved mixedsmoke/process.log, STOPPED.json and
+native service logs to isolate the original error. Do not assume the HEF is bad
+or that cleanup is fixed. Do not repeat a daemon-crashing reproduction live.
+
 1. Obtain scripts and verify baseline
 Pull the primary branch into a clean checkout on Unraid; do not reset a dirty checkout. Transfer benchmarks/async intact to a benchmark-only working directory on DXP2800, including the PNG fixtures and manifest. Run portable tests and the dry-run plan; record source SHA and harness hash.
 

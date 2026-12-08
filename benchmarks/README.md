@@ -61,6 +61,47 @@ Concurrent Whisper transcription and restarts passed while object completions
 advanced. Face recognition resolved Andrew during replay testing; bird remained
 idle. No claim of simultaneous neural execution on the silicon is made.
 
+## Time-boxed external-service follow-up (provisional operator summary)
+
+A later ten-minute budget covered smoke attempts and a partial object matrix.
+Its four-minute matrix cap preserved completed cases and excluded an interrupted
+window. Actual per-case CSV/raw logs were not supplied with the summary, so the
+following numbers remain operator-reported and need reconciliation.
+
+| Benchmark client setting | Reported throughput | Reported request latency | Simulated frame p95 |
+| --- | ---: | --- | ---: |
+| FIFO controls | 49.1 / 42.2 calls/s | p50 approximately 17.5 ms | approximately 712 ms |
+| Async batch 1 / outstanding 1 | approximately 42 calls/s | Not specified | Not specified |
+| Async batch 1 / outstanding 8, regions 1 then 2 | approximately 53 / 63 calls/s | p50 127-147 ms | Not specified |
+| Async batch 4 / outstanding 8, regions 1 | 137.0 calls/s | p50 56.1 / p95 78.3 ms | 291 ms |
+
+Warmup was only three seconds, measured windows 30 seconds, with eight virtual
+cameras and four fixed regions/frame. These are benchmark-client measurements
+under concurrent production load, not whole-Frigate frame performance. The FIFO
+windows differ by about 14%, so describing them as stable or claiming a precise
+speedup is premature. The summary says six completed matrix cases, but its listed
+combinations total seven; raw case files must establish the actual denominator.
+
+Production detector latency peaked at **84.6 ms** against approximately **19 ms**
+baseline, host CPU reached **100%**, and chip temperature reached **55.4 C**.
+Staying below the emergency guard does not make this production impact acceptable.
+Batch 4 is promising among the settings tested, not proven optimal. Batches 8/16,
+higher outstanding limits, regions 4 and complete mixed windows were not tested.
+
+Object positive control detected a person at score 0.9997. SCRFD/alignment/R50
+embedding executed, but bird inference failed before a mixed window completed.
+The original benchmark setup used an unsupported `InferStream.get_frame_size()`
+API; its flat-buffer shape-based replacement is now included in the harness.
+The operator reported a native service daemon restart and production detector
+recovery following that failed setup. This is a reliability incident, even though
+no intentional production restart/redeploy occurred. Original error/service logs
+are needed before attributing bird failure to its HEF or claiming cleanup is fixed.
+
+Production was reported restored to 19.05 ms, 17/19 cameras processing, no current
+client errors and unchanged config/stack. Historical faults and their recovery
+must not be erased by resetting counters. Recording continuity needs timestamped
+segment evidence interpreted against each camera's configured recording mode.
+
 ## Native MPS deployment observations
 
 These snapshots have different workloads and averaging scopes. They are not a
