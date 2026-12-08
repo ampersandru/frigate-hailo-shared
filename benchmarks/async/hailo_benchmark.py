@@ -24,13 +24,64 @@ STOP = threading.Event()
 HERE = Path(__file__).resolve().parent
 
 
+class TimeLimitReached(RuntimeError):
+    """A requested total runtime cap, not an inference or production failure."""
+
+
+class RuntimeBudget:
+    """Terminate only the attached benchmark worker when its wall-time expires."""
+
+    def __init__(self, minutes, start_timer=True):
+        self.started = time.monotonic()
+        self.deadline = self.started + minutes * 60 if minutes else None
+        self.exhausted = False
+        self.process = None
+        self.lock = threading.Lock()
+        self.timer = None
+        if self.deadline is not None and start_timer:
+            self.timer = threading.Timer(minutes * 60, self._expire)
+            self.timer.daemon = True
+            self.timer.start()
+
+    def _expire(self):
+        with self.lock:
+            self.exhausted = True
+            if self.process is not None and self.process.poll() is None:
+                self.process.terminate()
+
+    def check(self):
+        if self.exhausted or (
+            self.deadline is not None and time.monotonic() >= self.deadline
+        ):
+            raise TimeLimitReached("Total benchmark runtime limit reached")
+
+    def attach(self, process):
+        with self.lock:
+            self.process = process
+            if self.exhausted or (
+                self.deadline is not None and time.monotonic() >= self.deadline
+            ):
+                if process.poll() is None:
+                    process.terminate()
+
+    def detach(self):
+        with self.lock:
+            self.process = None
+
+    def close(self):
+        if self.timer is not None:
+            self.timer.cancel()
+
+
 def digest(path):
     with open(path, "rb") as stream:
         return hashlib.file_digest(stream, "sha256").hexdigest()
 
 
 def save(path, value):
-    path.write_text(json.dumps(value, indent=2, allow_nan=False) + "\n")
+    temporary = path.with_suffix(path.suffix + ".tmp")
+    temporary.write_text(json.dumps(value, indent=2, allow_nan=False) + "\n")
+    temporary.replace(path)
 
 
 def distribution(values):
@@ -675,6 +726,8 @@ def report(root):
     rows = []
     for path in sorted(root.glob("*/result.json")):
         result = json.loads(path.read_text())
+        if result.get("interrupted"):
+            continue
         spec = result["spec"]
         rows.append(
             dict(
@@ -695,7 +748,18 @@ def report(root):
                 simulated_skipped_frames=result["simulated_skipped_frames"],
             )
         )
+    status_path = root / "RUN_STATUS.json"
+    status = (
+        json.loads(status_path.read_text())
+        if status_path.exists()
+        else {"status": "in_progress"}
+    )
     if not rows:
+        if root.exists():
+            (root / "REPORT.md").write_text(
+                f"# Live external-MPS benchmark\n\nStatus: {status['status']}.\n\n"
+                "No complete measurement windows. Interrupted windows are excluded.\n"
+            )
         return
     with open(root / "summary.csv", "w", newline="") as stream:
         writer = csv.DictWriter(stream, fieldnames=rows[0].keys())
@@ -703,6 +767,8 @@ def report(root):
         writer.writerows(rows)
     lines = [
         "# Live external-MPS benchmark",
+        "",
+        f"Status: {status['status']}. Interrupted windows are excluded.",
         "",
         "Production stayed live. Background demand varied.",
         "Region settings belong to the fixed four-region virtual-camera workload, not live Frigate config.",
@@ -752,6 +818,12 @@ def main():
     parser.add_argument("--repeats", type=int, default=1)
     parser.add_argument("--seconds", type=float, default=30)
     parser.add_argument("--warmup", type=float, default=10)
+    parser.add_argument(
+        "--max-minutes",
+        type=float,
+        default=0,
+        help="Total run wall-time budget, including setup/warmup/measurement; 0 = no total cap. Cleanup may take longer.",
+    )
     parser.add_argument("--cameras", type=int, default=8)
     parser.add_argument(
         "--fps",
@@ -780,7 +852,9 @@ def main():
         numbers, (args.batches, args.outstanding, args.regions)
     )
     if (
-        not batches
+        not math.isfinite(args.max_minutes)
+        or args.max_minutes < 0
+        or not batches
         or not outstanding
         or not regions
         or any(not 1 <= b <= 16 for b in batches)
@@ -808,6 +882,12 @@ def main():
                     cases=cases,
                     count=len(cases),
                     minimum_minutes=len(cases) * (args.seconds + args.warmup) / 60,
+                    max_minutes=args.max_minutes or None,
+                    full_plan_exceeds_budget=bool(
+                        args.max_minutes
+                        and len(cases) * (args.seconds + args.warmup)
+                        > args.max_minutes * 60
+                    ),
                 ),
                 indent=2,
             )
@@ -824,9 +904,52 @@ def main():
     if args.command == "case":
         child(args)
         return
+    if (root / "plan.json").exists():
+        parser.error(
+            "Use a fresh output directory; existing benchmark results are never overwritten"
+        )
+    budget = RuntimeBudget(args.max_minutes)
+    try:
+        run_suite(args, root, cases, budget, parser)
+    except TimeLimitReached:
+        root.mkdir(parents=True, exist_ok=True)
+        save(
+            root / "RUN_STATUS.json",
+            dict(
+                status="time_limit",
+                complete=False,
+                max_minutes=args.max_minutes,
+                elapsed_seconds=time.monotonic() - budget.started,
+                planned_cases=len(cases),
+                note="Interrupted windows are excluded; completed cases are preserved.",
+            ),
+        )
+        report(root)
+        print(
+            "Runtime limit reached. Partial results preserved; production was not stopped.",
+            flush=True,
+        )
+    else:
+        save(
+            root / "RUN_STATUS.json",
+            dict(
+                status="complete",
+                complete=True,
+                max_minutes=args.max_minutes or None,
+                elapsed_seconds=time.monotonic() - budget.started,
+                planned_cases=len(cases),
+            ),
+        )
+        report(root)
+    finally:
+        budget.close()
+
+
+def run_suite(args, root, cases, budget, parser):
+    budget.check()
     fixtures(Path(args.fixtures))
     needed = [args.object_model]
-    if "mixed" in scenarios:
+    if "mixed" in args.scenarios.split(","):
         needed += [args.scrfd_model, args.face_model, args.bird_model, args.bird_labels]
     if any(not path or not Path(path).is_file() for path in needed):
         parser.error(
@@ -855,13 +978,16 @@ def main():
             bird_rate=args.bird_rate,
             max_temp=args.max_temp,
             latency_factor=args.latency_factor,
+            max_minutes=args.max_minutes or None,
         ),
     )
     guard = Guard(args)
+    budget.check()
     save(root / "production-baseline.json", guard.baseline)
     try:
         with open(root / "monitor.jsonl", "w", buffering=1) as monitoring:
             for spec in cases:
+                budget.check()
                 if STOP.is_set():
                     raise RuntimeError("Benchmark interrupted")
                 directory = root / spec["id"]
@@ -881,9 +1007,11 @@ def main():
                     process = subprocess.Popen(
                         command, stdout=log, stderr=subprocess.STDOUT
                     )
+                    budget.attach(process)
                     deadline = time.monotonic() + args.seconds + args.warmup + 120
                     try:
                         while process.poll() is None:
+                            budget.check()
                             if STOP.is_set() or time.monotonic() > deadline:
                                 raise RuntimeError(
                                     "Benchmark stopped or case deadline exceeded"
@@ -894,6 +1022,8 @@ def main():
                             time.sleep(2)
                     finally:
                         stop_child(process)
+                        budget.detach()
+                budget.check()
                 if process.returncode != 0 or not (directory / "result.json").exists():
                     raise RuntimeError(
                         f"Case {spec['id']} failed; see its process.log. No further cases will run"
@@ -901,11 +1031,14 @@ def main():
                 report(root)
                 # A successful baseline check is also required between configurations.
                 monitoring.write(json.dumps(guard.check(), allow_nan=False) + "\n")
+    except TimeLimitReached:
+        raise
     except BaseException as error:
         save(root / "STOPPED.json", {"reason": str(error), "timestamp": time.time()})
         raise
     finally:
         report(root)
+    budget.check()
     save(root / "production-after.json", guard.check())
     print(
         "Benchmark complete; production was not reconfigured or restarted.", flush=True

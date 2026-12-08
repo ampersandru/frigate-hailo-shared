@@ -166,6 +166,35 @@ The one-CPU, 1 GiB Compose limits protect the host but may themselves constrain
 results. Record them. Do not raise them silently to chase throughput, and do
 not describe these numbers as an unbounded device ceiling.
 
+## Set a maximum total runtime
+
+Add **`--max-minutes 30`** to `run` to cap the entire run at 30 minutes.
+The budget includes input/hash preflight, baseline collection, model setup,
+positive controls, warmups and measured windows. Default **0** means no total
+cap; existing per-case deadlines and safety guards still apply.
+
+```text
+benchmark run --max-minutes 30 ...the same verified model arguments...
+```
+
+Use the same option with `plan`. It reports the requested cap and
+`full_plan_exceeds_budget`, so a short cap cannot be mistaken for a complete
+matrix. The cap does **not** silently shorten warmups or measured windows.
+A watchdog terminates only the current benchmark worker at the deadline; it
+never signals Frigate or the HailoRT service. Monitoring and graceful cleanup
+can keep the runner/container alive briefly beyond the cap.
+
+Completed cases remain in CSV/Markdown. The active interrupted window is excluded.
+`RUN_STATUS.json` records `status: time_limit`, `complete: false`, the cap and
+elapsed time. Reaching a requested cap is a normal partial-run outcome (exit 0),
+not an inference failure; failures still produce `STOPPED.json` and a nonzero
+exit. Even a cap too short to finish one case produces a status report.
+
+A truncated full sweep does not cover every combination, repeat or scenario.
+For useful short tests, narrow the grid and choose `--scenarios mixed` explicitly
+if mixed traffic is the priority. A warmup longer than the budget leaves no
+complete measurement. Use fresh result directories for subsequent runs.
+
 ## Monitoring, stopping and output
 
 Production stats and optional dashboard resource/client snapshots are sampled
@@ -196,7 +225,8 @@ Artifacts include:
 - Mixed cases: face/embedding data-flow controls, bird top-three results,
   enrichment timings and achieved rates.
 - `summary.csv` and `REPORT.md`, regenerated after every successful case.
-- `STOPPED.json` if aborted, preserving all completed results.
+- `RUN_STATUS.json` distinguishes a complete sweep from an expected runtime-cap stop.
+- `STOPPED.json` if aborted by a failure, preserving all completed results.
 
 Request latency is **issue to host result consumption**, including scheduling,
 SDK work and output handling. Object image preparation is cached before timing

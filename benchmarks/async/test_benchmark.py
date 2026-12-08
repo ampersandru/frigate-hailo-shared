@@ -7,7 +7,7 @@ import tempfile
 import unittest
 from pathlib import Path
 from types import SimpleNamespace
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 import numpy as np
 
@@ -221,6 +221,71 @@ class TestBenchmark(unittest.TestCase):
                     self.assertTrue((root / "face-control-aligned.png").exists())
                 finally:
                     client.close()
+
+    def test_total_budget_expires_and_terminates_only_attached_worker(self):
+        with patch.object(bench.time, "monotonic", return_value=100):
+            budget = bench.RuntimeBudget(1, start_timer=False)
+        worker = Mock()
+        worker.poll.return_value = None
+        with patch.object(bench.time, "monotonic", return_value=159):
+            budget.attach(worker)
+            budget.check()
+        with patch.object(bench.time, "monotonic", return_value=160):
+            with self.assertRaises(bench.TimeLimitReached):
+                budget.check()
+        budget._expire()
+        worker.terminate.assert_called_once()
+        budget.detach()
+        budget._expire()
+        worker.terminate.assert_called_once()
+        budget.close()
+
+    def test_zero_budget_is_unlimited(self):
+        budget = bench.RuntimeBudget(0, start_timer=False)
+        try:
+            with patch.object(bench.time, "monotonic", return_value=1e12):
+                budget.check()
+        finally:
+            budget.close()
+
+    def test_interrupted_window_is_excluded_from_time_limited_report(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "0000").mkdir()
+            bench.save(root / "0000/result.json", {"interrupted": True})
+            bench.save(root / "RUN_STATUS.json", {"status": "time_limit"})
+            bench.report(root)
+            report = (root / "REPORT.md").read_text()
+            self.assertIn("time_limit", report)
+            self.assertIn("No complete measurement", report)
+            self.assertFalse((root / "summary.csv").exists())
+
+    def test_cli_time_limit_writes_partial_status_without_hardware(self):
+        with tempfile.TemporaryDirectory() as directory:
+            command = [
+                "hailo_benchmark.py",
+                "run",
+                "--output",
+                directory,
+                "--service-address",
+                "localhost:50051",
+                "--max-minutes",
+                "30",
+            ]
+            with (
+                patch.object(bench.sys, "argv", command),
+                patch.object(
+                    bench, "run_suite", side_effect=bench.TimeLimitReached("budget")
+                ),
+                patch("builtins.print"),
+            ):
+                bench.main()
+            status = json.loads((Path(directory) / "RUN_STATUS.json").read_text())
+            self.assertEqual(status["status"], "time_limit")
+            self.assertFalse(status["complete"])
+            self.assertEqual(status["max_minutes"], 30)
+            self.assertTrue((Path(directory) / "REPORT.md").exists())
+            self.assertFalse((Path(directory) / "STOPPED.json").exists())
 
 
 if __name__ == "__main__":

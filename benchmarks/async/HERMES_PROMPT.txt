@@ -31,6 +31,16 @@ Follow benchmarks/async/README.md. Its Compose uses the exact current Frigate im
 
 Do not run an unreviewed docker compose up against the production project. Run the benchmark with the separate hailo-benchmark project and `run --rm --no-deps --name benchmark benchmark ...`. Verify that any existing container called benchmark is not unrelated before using that name.
 
+Total runtime cap:
+The user can set --max-minutes N on each run; 0 (default) means no total cap.
+Use the user-specified cap if supplied. It includes preflight/setup/warmup and
+measurement. Always include the cap in the plan and progress report. Do not
+claim a truncated sweep is complete. Completed cases are retained; interrupted
+windows are excluded. RUN_STATUS.json reports time_limit/complete:false when
+budget expires normally, with exit 0. Cleanup may extend briefly beyond the cap.
+Do not restart the benchmark automatically to evade the user budget. A cap too
+short for a complete window yields no benchmark measurement.
+
 3. Smoke test, then full controlled matrix
 First run the documented short smoke grid for BOTH object and mixed traffic, while production keeps working. Verify real object NMS decoding, actual SCRFD -> 5-point alignment -> current face encoder data flow, valid embeddings, and bird top-three labels/scores from the supplied eagle image. Inspect results, not just counters. Bird classification is invoked directly so a lack of live bird events cannot leave it idle. These images are execution fixtures, not recognition-accuracy evidence; do not enroll the astronaut.
 
