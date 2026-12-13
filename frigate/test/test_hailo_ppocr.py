@@ -1,10 +1,13 @@
 """Portable tests for optional alphanumeric recognition and RPC readiness."""
 
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
+import threading
 import unittest
+from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 from unittest.mock import patch
 
@@ -127,6 +130,57 @@ class TestPPOCR(unittest.TestCase):
                     model.run(np.zeros((48, 320, 3), np.uint8))
                 model.close()
 
+    @unittest.skipUnless(
+        shutil.which("curl"), "curl is required for transport regression"
+    )
+    def test_binary_protobuf_body_does_not_hide_grpc_trailer(self):
+        class Handler(BaseHTTPRequestHandler):
+            protocol_version = "HTTP/1.1"
+            status = 0
+
+            def do_POST(self):
+                self.rfile.read(int(self.headers["Content-Length"]))
+                self.send_response(200)
+                self.send_header("Content-Type", "application/grpc")
+                self.send_header("Transfer-Encoding", "chunked")
+                self.send_header("Trailer", "grpc-status")
+                self.end_headers()
+                # A nonempty framed protobuf response with no text newline.
+                body = b"\x00\x00\x00\x00\x06\x12\x04\x08\x04\x10\x15"
+                self.wfile.write(f"{len(body):x}\r\n".encode() + body + b"\r\n")
+                self.wfile.write(f"0\r\ngrpc-status: {self.status}\r\n\r\n".encode())
+                self.wfile.flush()
+                self.close_connection = True
+
+            def log_message(self, *args):
+                pass
+
+        server = HTTPServer(("127.0.0.1", 0), Handler)
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        run = subprocess.run
+
+        def use_local_http1(command, **kwargs):
+            # Exercise curl's real body/trailer separation without a gRPC daemon.
+            command = [
+                "--http1.1" if value == "--http2-prior-knowledge" else value
+                for value in command
+            ]
+            return run(command, **kwargs)
+
+        try:
+            address = f"127.0.0.1:{server.server_port}"
+            with patch(
+                "frigate.util.hailo_service.subprocess.run", side_effect=use_local_http1
+            ):
+                self.assertTrue(service_responsive(address))
+                Handler.status = 12
+                self.assertFalse(service_responsive(address))
+        finally:
+            server.shutdown()
+            server.server_close()
+            thread.join(timeout=3)
+
     def test_vendor_rpc_requires_success_trailer_and_bounded_request(self):
         for output, returncode, expected in (
             (b"HTTP/2 200\r\n\r\ngrpc-status: 0\r\n", 0, True),
@@ -139,6 +193,10 @@ class TestPPOCR(unittest.TestCase):
                 "frigate.util.hailo_service.subprocess.run", return_value=response
             ) as run:
                 self.assertEqual(service_responsive("hailort-service:50051"), expected)
+                command = run.call_args.args[0]
+                self.assertIn("--dump-header", command)
+                self.assertIn("--output", command)
+                self.assertNotIn("--include", command)
                 self.assertEqual(run.call_args.kwargs["input"], bytes(5))
                 self.assertEqual(run.call_args.kwargs["timeout"], 3.5)
         with patch(

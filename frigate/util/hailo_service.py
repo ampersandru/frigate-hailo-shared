@@ -1,6 +1,7 @@
 """Validate a native HailoRT TCP endpoint before loading its native library."""
 
 import ipaddress
+import os
 import re
 import socket
 import subprocess
@@ -57,7 +58,10 @@ def service_responsive(address: str, timeout: float = 2.5) -> bool:
                 "curl",
                 "--silent",
                 "--show-error",
-                "--include",
+                "--dump-header",
+                "-",
+                "--output",
+                os.devnull,
                 "--noproxy",
                 "*",
                 "--http2-prior-knowledge",
@@ -79,6 +83,7 @@ def service_responsive(address: str, timeout: float = 2.5) -> bool:
     except (OSError, subprocess.TimeoutExpired):
         return False
     headers = response.stdout.lower()
-    # Status is a trailer, including when the daemon rejects a request.
+    # Keep protobuf bytes out of the header stream. With --include, curl can
+    # append trailers immediately after binary data, without a leading newline.
     statuses = re.findall(rb"(?:^|\r?\n)grpc-status:\s*(\d+)\s*(?:\r?\n|$)", headers)
     return response.returncode == 0 and statuses == [b"0"]
