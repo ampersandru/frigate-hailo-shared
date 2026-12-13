@@ -3,4 +3,5 @@ set -eu
 if [ "${HAILO_MPS_EXTERNAL:-0}" = "1" ]; then
     exec sleep infinity
 fi
+python3 -c 'import pathlib, uuid; pathlib.Path("/run/hailort-service-generation").write_text(uuid.uuid4().hex)'
 exec /opt/hailort-mps/bin/hailort_service standalone

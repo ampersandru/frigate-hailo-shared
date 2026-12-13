@@ -185,3 +185,11 @@ The [model build guide](building-hailo-models.md) remains available for ResNet-1
 custom models, SCRFD compilation and the newer bird ONNX candidate. Building
 models is **not required** for the SCRFD, R50, MobileFaceNet and bird presets described above.
 Review the original model usage terms; automatic download does not change them.
+
+
+## Optional alphanumeric PP-OCRv6 recognizer
+
+Select `hailo_ppocr` under Settings > LPR only after building its compatible HEF
+and filling the HEF path and SHA256 fields. It recognizes digits and uppercase
+letters, unlike the digits-only LPRNet preset. There is no automatic download for
+this custom compiled model. See [PP-OCRv6 setup and limitations](hailo-ppocr.md).

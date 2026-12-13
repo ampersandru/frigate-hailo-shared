@@ -3,6 +3,7 @@
 import ipaddress
 import re
 import socket
+import subprocess
 from urllib.parse import urlsplit
 
 
@@ -41,3 +42,43 @@ def service_reachable(address: str, timeout: float = 1.0) -> bool:
             return True
     except OSError:
         return False
+
+
+def service_responsive(address: str, timeout: float = 2.5) -> bool:
+    """Probe the vendor version RPC without allocating device or model resources.
+
+    This proves an RPC response, not successful inference or model progress.
+    curl must support cleartext HTTP/2 (as in the service image).
+    """
+    parse_service_address(address)
+    try:
+        response = subprocess.run(
+            [
+                "curl",
+                "--silent",
+                "--show-error",
+                "--include",
+                "--noproxy",
+                "*",
+                "--http2-prior-knowledge",
+                "--max-time",
+                str(timeout),
+                "--header",
+                "content-type: application/grpc",
+                "--header",
+                "te: trailers",
+                "--data-binary",
+                "@-",
+                f"http://{address}/ProtoHailoRtRpc/get_service_version",
+            ],
+            input=b"\x00\x00\x00\x00\x00",
+            capture_output=True,
+            timeout=timeout + 1,
+            check=False,
+        )
+    except (OSError, subprocess.TimeoutExpired):
+        return False
+    headers = response.stdout.lower()
+    # Status is a trailer, including when the daemon rejects a request.
+    statuses = re.findall(rb"(?:^|\r?\n)grpc-status:\s*(\d+)\s*(?:\r?\n|$)", headers)
+    return response.returncode == 0 and statuses == [b"0"]

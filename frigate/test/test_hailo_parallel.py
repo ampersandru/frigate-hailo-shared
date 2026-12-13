@@ -101,6 +101,16 @@ class TestDashboard(unittest.TestCase):
         )
         return urllib.request.urlopen(req, timeout=3)
 
+    def test_generation_api_is_authenticated_and_changes_with_service_instance(self):
+        with self.assertRaises(urllib.error.HTTPError) as error:
+            self.request("/api/generation", token="wrong")
+        self.assertEqual(error.exception.code, 401)
+        error.exception.close()
+        with self.request("/api/generation") as response:
+            generation = json.load(response)["generation"]
+        self.assertEqual(len(generation), 32)
+        self.assertNotEqual(generation, self.module.State().generation)
+
     def test_api_auth_snapshot_and_static_ui(self):
         with self.assertRaises(urllib.error.HTTPError) as error:
             self.request("/api/status", token="wrong")
