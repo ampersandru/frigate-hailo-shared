@@ -8,6 +8,7 @@ import math
 import re
 import threading
 import time
+import uuid
 from collections import OrderedDict
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -26,6 +27,7 @@ class State:
         self.daemon = None
         self.sensors = {"available": False, "reason": "No sample yet"}
         self.started = time.time()
+        self.generation = uuid.uuid4().hex
         try:
             runtime = importlib.metadata.version("hailort")
         except importlib.metadata.PackageNotFoundError:
@@ -136,6 +138,7 @@ class State:
         calls.sort(key=lambda event: event["timestamp"], reverse=True)
         return {
             "versions": self.versions,
+            "generation": self.generation,
             "uptime_s": now - self.started,
             "daemon": process,
             "sensors": sensors,
@@ -223,6 +226,10 @@ def make_server(
                 )
             if self.path == "/api/auth":
                 return self.respond(200, {"authentication_required": bool(token)})
+            if self.path == "/api/generation":
+                if not self.authorized():
+                    return self.respond(401, {"error": "Unauthorized"})
+                return self.respond(200, {"generation": state.generation})
             if self.path == "/api/status":
                 if not self.authorized():
                     return self.respond(401, {"error": "Unauthorized"})

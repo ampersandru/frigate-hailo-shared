@@ -25,7 +25,9 @@ class FakeStream:
 
 class FakeSDK:
     HailoSchedulingAlgorithm = types.SimpleNamespace(ROUND_ROBIN="round-robin")
-    FormatType = types.SimpleNamespace(UINT8="uint8", FLOAT32="float32")
+    FormatType = types.SimpleNamespace(
+        UINT8="uint8", UINT16="uint16", FLOAT32="float32"
+    )
     HailoRTException = RuntimeError
 
     def __init__(self):
@@ -38,6 +40,8 @@ class FakeSDK:
         self.shape = (112, 112, 3)
         self.input_format = "uint8"
         self.output_shapes = {"embedding": (1, 1, 512)}
+        self.output_type = "float32"
+        self.scale, self.zero = 0.25, 3.0
         sdk = self
 
         class Device:
@@ -78,7 +82,8 @@ class FakeSDK:
                 sdk.configurations += 1
                 assert self.inputs.format == sdk.input_format
                 assert all(
-                    output.format == "float32" for output in self.outputs.values()
+                    output.format in ("float32", sdk.output_type)
+                    for output in self.outputs.values()
                 )
                 return Configured()
 
@@ -113,7 +118,14 @@ class FakeSDK:
         self.VDevice = Device
         self.HEF = lambda path: types.SimpleNamespace(
             get_output_vstream_infos=lambda: [
-                types.SimpleNamespace(name=name, shape=shape)
+                types.SimpleNamespace(
+                    name=name,
+                    shape=shape,
+                    format=types.SimpleNamespace(type=sdk.output_type),
+                    quant_info=types.SimpleNamespace(
+                        qp_scale=sdk.scale, qp_zp=sdk.zero
+                    ),
+                )
                 for name, shape in sdk.output_shapes.items()
             ]
         )
@@ -158,6 +170,55 @@ class TestHailoMPS(unittest.TestCase):
 
     def model(self):
         return MPSModel(str(self.path), self.sdk.shape, "embedding")
+
+    def test_native_uint16_is_dequantized_once(self):
+        self.sdk.output_type = "uint16"
+        model = MPSModel(
+            str(self.path), self.sdk.shape, "embedding", native_outputs=True
+        )
+        result = model.run(np.zeros(self.sdk.shape, np.uint8))["embedding"]
+        np.testing.assert_array_equal(result, np.full((1, 1, 512), -0.5, np.float32))
+        model.close()
+
+    def test_invalid_quantization_rejected_before_configuration(self):
+        self.sdk.output_type = "uint8"
+        self.sdk.scale = float("nan")
+        with self.assertRaises(ValueError):
+            MPSModel(str(self.path), self.sdk.shape, "embedding", native_outputs=True)
+        self.assertEqual(self.sdk.configurations, 0)
+        self.assertEqual(self.sdk.events[-1], "device-close")
+
+    def test_queue_deadline_does_not_submit_or_poison_model(self):
+        model = self.model()
+        model.queue_timeout = 0.01
+        model.lock.acquire()
+        try:
+            with self.assertRaises(TimeoutError):
+                model.run(np.zeros(self.sdk.shape, np.uint8))
+        finally:
+            model.lock.release()
+        self.assertEqual(self.sdk.submissions, 0)
+        model.run(np.zeros(self.sdk.shape, np.uint8))
+        model.close()
+
+    def test_admission_queue_is_bounded(self):
+        model = self.model()
+        model.admission.acquire()
+        model.admission.acquire()
+        with self.assertRaises(TimeoutError):
+            model.run(np.zeros(self.sdk.shape, np.uint8))
+        model.admission.release()
+        model.admission.release()
+        model.close()
+
+    def test_worker_failure_skips_stale_native_cleanup(self):
+        model = MPSModel(str(self.path), self.sdk.shape, "embedding", _worker=True)
+        self.sdk.fail = True
+        with self.assertRaises(RuntimeError):
+            model.run(np.zeros(self.sdk.shape, np.uint8))
+        self.assertNotIn("configured-close", self.sdk.events)
+        # The actual SDK child calls os._exit; only the fake SDK is closed here.
+        model.close()
 
     def test_service_parameters_and_native_opt_out(self):
         enabled = vdevice_params(self.sdk, True)

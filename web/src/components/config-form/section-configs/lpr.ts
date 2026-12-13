@@ -45,6 +45,9 @@ const lpr: SectionConfigOverrides = {
     fieldOrder: [
       "enabled",
       "recognition_backend",
+      "hailo_recognition_model",
+      "hailo_recognition_sha256",
+      "hailo_plate_profile",
       "model_size",
       "detection_threshold",
       "min_area",
@@ -75,6 +78,9 @@ const lpr: SectionConfigOverrides = {
       "enhancement",
       "device",
       "recognition_backend",
+      "hailo_recognition_model",
+      "hailo_recognition_sha256",
+      "hailo_plate_profile",
     ],
     fieldMessages: [
       {

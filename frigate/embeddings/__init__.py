@@ -41,7 +41,8 @@ class EmbeddingProcess(FrigateProcess):
             stop_event,
             PROCESS_PRIORITY_HIGH,
             name="frigate.embeddings_manager",
-            daemon=True,
+            # multiprocessing forbids a daemonic process from owning SDK children.
+            daemon=os.environ.get("HAILO_MPS_ISOLATE_ENRICHMENT") != "1",
         )
         self.config = config
         self.metrics = metrics

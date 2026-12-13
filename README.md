@@ -388,3 +388,12 @@ We use [Weblate](https://hosted.weblate.org/projects/frigate-nvr/) to support la
 ---
 
 **Copyright © 2026 Frigate, Inc.**
+
+
+### Experimental alphanumeric plate recognition
+
+The optional [PP-OCRv6 Hailo-8 recognizer](docs/hailo-ppocr.md) supports uppercase
+letters and digits using a locally built, hash-verified HEF. PaddleOCR remains the
+default; the existing Model Zoo LPRNet option remains digits-only. The guide also
+explains bounded enrichment requests, native-output dequantization and opt-in SDK
+child-process fault containment. These new paths require hardware validation.
