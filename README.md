@@ -2,7 +2,7 @@
 
 **Primary branch: `hailo-mps-parallel`.** This is the consolidated implementation for bundled or external native HailoRT MPS, with async object requests optional. Start here for new deployments. Earlier implementations are preserved as [checkpoint tags](docs/hailo-checkpoints.md); their branches remain temporarily for reference, not as separate recommended installation paths.
 
-The **`hailo-mps-parallel`** branch extends `hailo-mps-external` with opt-in object request pipelining, bounded batch/concurrency controls, parallel camera regions, and a service dashboard with resource graphs and optional explicit no-token access. One Frigate 0.18.3 image runs **Hailo's official `hailort_service` inside Frigate by default**. Setting an external address in config disables its bundled daemon and connects native clients to a separate service instead; optional Whisper clients can share that external service. The vendor daemon and inference protocol are unchanged. This addition was added with help from Brian B's created code.
+The **`hailo-mps-parallel`** branch extends `hailo-mps-external` with opt-in object request pipelining, bounded batch/concurrency controls, parallel camera regions, and a service dashboard with resource graphs and optional explicit no-token access. One Frigate 0.18.4 image runs **Hailo's official `hailort_service` inside Frigate by default**. Setting an external address in config disables its bundled daemon and connects native clients to a separate service instead; optional Whisper clients can share that external service. The native inference protocol is unchanged. The default build includes a small, explicitly recorded daemon-only monotonic keepalive patch; see [recovery and vendor provenance](docs/hailo-recovery.md). This addition was added with help from Brian B's created code.
 
 **Hardware status:** operator-reported DXP2800 Hailo-8 tests through December 7, 2026 include bounded async load tests, concurrent Whisper transcription, live R50 face recognition, and offline LPRNet/CLIP inference. See the [benchmark record](benchmarks/README.md) for timing scopes, accuracy limits and historical controls. This does not establish long-term reliability or a universal throughput gain. Live bird classification remains unverified. Optional prebuilt presets download on demand; weights are not bundled in the image. This is an independent experimental fork, not an official Frigate release.
 
@@ -165,7 +165,7 @@ docker compose -f docker/hailo-external/compose.yaml --profile whisper build
 
 | Build target | Compose image |
 | --- | --- |
-| `frigate-mps` | `frigate-hailo-mps:0.18.3-test` (bundled or external, selected in config) |
+| `frigate-mps` | `frigate-hailo-mps:0.18.4-test` (bundled or external, selected in config) |
 | `hailort-service` | `frigate-hailort-service:4.21.0-test` |
 | `whisper` | `hailo-whisper-mps:4.21.0-test` |
 
@@ -397,3 +397,7 @@ letters and digits using a locally built, hash-verified HEF. PaddleOCR remains t
 default; the existing Model Zoo LPRNet option remains digits-only. The guide also
 explains bounded enrichment requests, native-output dequantization and opt-in SDK
 child-process fault containment. These new paths require hardware validation.
+
+### Service recovery and security baseline
+
+Current builds include upstream **Frigate 0.18.4**, including its security fixes. [Recovery and vendor provenance](docs/hailo-recovery.md) covers service-generation guards, completion-status validation, isolated-enrichment cooldowns, and the optional daemon keepalive clock patch. These changes have software regression coverage; hardware performance figures above describe the original tested revisions, not this PR.

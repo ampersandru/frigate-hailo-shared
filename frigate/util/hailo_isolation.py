@@ -1,17 +1,16 @@
 """Optional SDK child ownership with bounded IPC and no native teardown on failure."""
 
 import ctypes
-import json
 import multiprocessing as mp
 import os
 import signal
 import sys
 import threading
 import time
-import urllib.request
-from pathlib import Path
 
 import numpy as np
+
+from frigate.util.hailo_recovery import RecoveryBudget, read_generation
 
 
 class EnrichmentBusyError(TimeoutError):
@@ -72,40 +71,15 @@ class IsolatedModel:
         self.process = None
         self.connection = None
         self.retry_at = 0.0
+        kind = args[2] if len(args) > 2 else kwargs["kind"]
+        self.recovery = RecoveryBudget(kind, args[0] if args else kwargs["path"])
         self.generation = self._read_generation()
         self._start()
 
     @staticmethod
     def _read_generation():
-        """Optionally fail closed on a missing epoch or an unreachable status API."""
-        file = os.environ.get("HAILO_MPS_GENERATION_FILE")
-        url = os.environ.get("HAILO_MPS_GENERATION_URL")
-        if file and url:
-            raise ValueError("Choose one Hailo service generation source")
-        if not file and not url:
-            return None
-        try:
-            if file:
-                generation = Path(file).read_text().strip()
-            else:
-                request = urllib.request.Request(url)
-                token = os.environ.get("HAILO_DASHBOARD_TOKEN")
-                if token:
-                    request.add_header("Authorization", "Bearer " + token)
-                with urllib.request.urlopen(request, timeout=1) as response:
-                    payload = response.read(262145)
-                if len(payload) > 262144:
-                    raise ValueError("Hailo service status exceeds size limit")
-                generation = json.loads(payload)["generation"]
-            if (
-                not isinstance(generation, str)
-                or len(generation) != 32
-                or any(char not in "0123456789abcdef" for char in generation)
-            ):
-                raise ValueError("Invalid Hailo service generation")
-            return generation
-        except (OSError, ValueError, TypeError, KeyError) as error:
-            raise RuntimeError("Cannot verify Hailo service generation") from error
+        """Keep a portable hook for the shared generation reader."""
+        return read_generation()
 
     def _start(self):
         context = mp.get_context("spawn")
@@ -126,8 +100,9 @@ class IsolatedModel:
         child.close()
         try:
             self._receive(30)
+            self.recovery.ready()
         except (RuntimeError, TimeoutError):
-            self._discard()
+            self._discard("initialization_failed")
             raise
 
     def _receive(self, timeout):
@@ -146,7 +121,7 @@ class IsolatedModel:
             raise RuntimeError(message)
         return result
 
-    def _discard(self):
+    def _discard(self, reason=None):
         if self.connection is not None:
             self.connection.close()
             self.connection = None
@@ -160,7 +135,9 @@ class IsolatedModel:
                 self.process.join(timeout=1)
             self.process.close()
             self.process = None
-        self.retry_at = time.monotonic() + 5
+        self.retry_at = time.monotonic() + (
+            self.recovery.failed(reason) if reason else 5
+        )
 
     def run(self, image):
         """Reject contention immediately; never replay a failed inference."""
@@ -182,10 +159,10 @@ class IsolatedModel:
             try:
                 generation = self._read_generation()
             except RuntimeError:
-                self._discard()
+                self._discard("generation_unavailable")
                 raise
             if generation != self.generation:
-                self._discard()
+                self._discard("generation_changed")
                 self.generation = generation
                 raise RuntimeError(
                     "Hailo service generation changed; SDK child discarded"
@@ -196,11 +173,19 @@ class IsolatedModel:
                 self._start()
             try:
                 self.connection.send(("run", image))
-                return self._receive(12)
+                result = self._receive(12)
+                # The daemon may have restarted while the native call was running.
+                if self._read_generation() != self.generation:
+                    raise RuntimeError("Hailo service changed during inference")
+                return result
             except EnrichmentBusyError:
                 raise
             except (RuntimeError, TimeoutError, OSError) as error:
-                self._discard()
+                self._discard(
+                    "deadline_exceeded"
+                    if isinstance(error, TimeoutError)
+                    else "session_failed"
+                )
                 raise RuntimeError(
                     "Hailo SDK child failed; next request may reconnect"
                 ) from error
@@ -219,3 +204,4 @@ class IsolatedModel:
                 except (OSError, EOFError):
                     pass
                 self._discard()
+            self.recovery.close()

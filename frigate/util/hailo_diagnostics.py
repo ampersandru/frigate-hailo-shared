@@ -306,8 +306,9 @@ def collect_diagnostics(directory: Path | None = None) -> dict:
         "runtime_version": version,
         "service": service,
         "models": sorted(
-            [row for row in models if row["kind"] != "face_pipeline"],
+            [row for row in models if row["kind"] not in ("face_pipeline", "recovery")],
             key=lambda row: (row["kind"], row["pid"], row["model"]),
         ),
         "face_pipeline": [row for row in models if row["kind"] == "face_pipeline"],
+        "recovery": [row for row in models if row["kind"] == "recovery"],
     }

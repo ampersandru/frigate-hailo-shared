@@ -266,6 +266,56 @@ export default function DetectorInfoDialog({
               <p className="text-xs text-muted-foreground">
                 {t("detectorInfo.scopeNote")}
               </p>
+              {!!info?.recovery?.length && (
+                <section className="space-y-2">
+                  <h3 className="font-medium">
+                    {t("detectorInfo.recovery.title")}
+                  </h3>
+                  <p className="text-xs text-muted-foreground">
+                    {t("detectorInfo.recovery.note")}
+                  </p>
+                  {info.recovery.map((row) => (
+                    <div key={row.client_id} className="rounded border p-3">
+                      <p>
+                        {row.model} ({row.details.model_kind}) ·{" "}
+                        {t(
+                          `detectorInfo.recovery.states.${row.details.state}`,
+                          { defaultValue: row.details.state },
+                        )}
+                      </p>
+                      <p>
+                        {t("detectorInfo.recovery.starts", {
+                          count: row.details.starts,
+                        })}
+                      </p>
+                      {row.details.retry_at != null && (
+                        <p>
+                          {t("detectorInfo.recovery.retry", {
+                            time: new Date(
+                              row.details.retry_at * 1000,
+                            ).toLocaleTimeString(),
+                          })}
+                        </p>
+                      )}
+                      {row.details.recent_failures.map((failure, index) => (
+                        <p
+                          className="text-xs text-muted-foreground"
+                          key={index}
+                        >
+                          {new Date(
+                            failure.timestamp * 1000,
+                          ).toLocaleTimeString()}
+                          :{" "}
+                          {t(
+                            `detectorInfo.recovery.reasons.${failure.reason}`,
+                            { defaultValue: failure.reason },
+                          )}
+                        </p>
+                      ))}
+                    </div>
+                  ))}
+                </section>
+              )}
               <section className="space-y-2">
                 <h3 className="font-medium">{t("detectorInfo.faceTiming")}</h3>
                 <p>

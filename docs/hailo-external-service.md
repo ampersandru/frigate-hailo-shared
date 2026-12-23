@@ -268,3 +268,7 @@ speech endpoint can; native Assist integration through
 [Wyoming](https://www.home-assistant.io/integrations/wyoming/) requires an additional
 Wyoming adapter, which is not implemented here. An OpenAI-compatible HTTP endpoint
 does not automatically become a Wyoming service.
+
+## Recovery and daemon provenance
+
+See [service recovery](hailo-recovery.md) for generation guards, bounded enrichment retries, and the default daemon-only keepalive clock patch. This is an identified downstream daemon change; native RPCs, model contracts, Python APIs, and the host driver are unchanged. Dashboard `/api/status.vendor` reports the applied patch and upstream revision.

@@ -1,4 +1,4 @@
-# PP-OCR integration notices
+# Hailo integration notices
 
 The reduced-head preparation script and recognizer contract are adapted from
 hailort-service-app by its authors. The integration into Frigate, optional SDK
@@ -7,7 +7,15 @@ No compiled HEFs or reference fixtures from that project are redistributed in th
 
 PaddleOCR model weights retain their upstream Apache-2.0 terms. The source archive
 is provided by Hailo Model Zoo; Hailo compiler licensing is separate. The MIT notice
-below applies to the adapted script, not to the weights or proprietary compiler.
+below applies to the adapted source, not to the weights or proprietary compiler.
+
+The keepalive patch and process-local clock test shim are adapted from
+`hailort-service-app` revision `6cda2f1e23ce35d6f104a9491ded38292cd852c3`.
+Its crop geometry, completion validation, continuous-recording fallback, and
+recovery design also informed these changes. The IPC handler fix backports
+upstream Frigate PR #24715, as recorded in that project. The clock patch changes
+HailoRT source covered by its upstream MIT license; that license is included
+inside built images. The notice below is retained for the adapted contributions.
 
 MIT License
 

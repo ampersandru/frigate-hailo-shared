@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1
-ARG BASE_IMAGE=ghcr.io/blakeblackshear/frigate:0.18.3
+ARG BASE_IMAGE=ghcr.io/blakeblackshear/frigate:0.18.4
 
 FROM ${BASE_IMAGE} AS mps-base
 ENV PYTHONPATH=/opt/frigate
@@ -9,11 +9,20 @@ RUN sh /tmp/configure-hailo-apt.sh && rm /tmp/configure-hailo-apt.sh
 
 FROM mps-base AS hailort-build
 ARG HAILORT_REVISION=0df636dcb6be9b3943a458591ad5213674a9845d
+ARG HAILORT_KEEPALIVE_STEADY_CLOCK=1
+COPY docker/hailo-mps/keepalive-steady-clock.patch /tmp/keepalive-steady-clock.patch
+COPY docker/hailo-mps/vendor_info.py /tmp/vendor_info.py
+COPY docker/hailo-mps/clock_step.c /tmp/clock_step.c
+COPY docs/hailo-ppocr-notices.md /opt/hailort-mps/share/licenses/hailort-service-app-NOTICE.md
 RUN apt-get update && apt-get install -y --no-install-recommends \
       build-essential cmake git pkg-config ca-certificates \
     && rm -rf /var/lib/apt/lists/*
 RUN git clone --depth 1 --branch v4.21.0 https://github.com/hailo-ai/hailort.git /src/hailort \
     && test "$(git -C /src/hailort rev-parse HEAD)" = "$HAILORT_REVISION" \
+    && case "$HAILORT_KEEPALIVE_STEADY_CLOCK" in \
+      1) git -C /src/hailort apply --check /tmp/keepalive-steady-clock.patch \
+         && git -C /src/hailort apply /tmp/keepalive-steady-clock.patch ;; \
+      0) : ;; *) echo "HAILORT_KEEPALIVE_STEADY_CLOCK must be 0 or 1" >&2; exit 1 ;; esac \
     && cmake -S /src/hailort -B /src/hailort/build \
       -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/opt/hailort-mps \
       -DCMAKE_INSTALL_LIBDIR=lib -DHAILO_BUILD_SERVICE=ON \
@@ -22,7 +31,10 @@ RUN git clone --depth 1 --branch v4.21.0 https://github.com/hailo-ai/hailort.git
     && cmake --install /src/hailort/build \
     && mkdir -p /opt/hailort-mps/share/licenses \
     && cp /src/hailort/hailort/LICENSE /opt/hailort-mps/share/licenses/HailoRT-LICENSE \
-    && cp /src/hailort/hailort/LICENSE-3RD-PARTY.md /opt/hailort-mps/share/licenses/
+    && cp /src/hailort/hailort/LICENSE-3RD-PARTY.md /opt/hailort-mps/share/licenses/ \
+    && python3 /tmp/vendor_info.py /opt/hailort-mps/share/build-info.json \
+      "$HAILORT_REVISION" "$HAILORT_KEEPALIVE_STEADY_CLOCK" /tmp/keepalive-steady-clock.patch \
+    && cc -Wall -Wextra -Werror -shared -fPIC -O2 /tmp/clock_step.c -o /tmp/clock_step.so
 
 FROM node:20 AS web-build
 ENV NODE_OPTIONS=--max-old-space-size=4096
@@ -37,6 +49,8 @@ RUN npm run build \
 
 FROM mps-base AS frigate-mps
 ARG SOURCE_REVISION=unknown
+ARG HAILORT_KEEPALIVE_STEADY_CLOCK=1
+LABEL io.hailo.hailort.keepalive_steady_clock="${HAILORT_KEEPALIVE_STEADY_CLOCK}"
 ARG BUILD_NOTES=""
 ENV FRIGATE_MPS_REVISION=${SOURCE_REVISION} FRIGATE_MPS_BUILD_NOTES=${BUILD_NOTES}
 LABEL org.opencontainers.image.title="Frigate Hailo MPS" \
@@ -58,7 +72,7 @@ RUN chmod +x /etc/s6-overlay/s6-rc.d/frigate/run /etc/s6-overlay/s6-rc.d/hailort
     && python3 /opt/frigate/docker/hailo-mps/check_runtime.py \
     && python3 /opt/frigate/docker/hailo-mps/write_build_info.py \
     && python3 -m compileall -q frigate \
-    && python3 -m unittest frigate.test.test_hailo_mps frigate.test.test_hailo_ppocr frigate.test.test_hailo_model_download frigate.test.test_hailo_experimental frigate.test.test_hailo_diagnostics frigate.test.test_hailo_service \
+    && python3 -m unittest frigate.test.test_hailo_mps frigate.test.test_hailo_recovery frigate.test.test_hailo_ppocr frigate.test.test_hailo_model_download frigate.test.test_hailo_experimental frigate.test.test_hailo_diagnostics frigate.test.test_hailo_service \
     && python3 generate_config_translations.py \
     && cp web/public/locales/en/config/*.json web/locales/en/config/
 # One Frigate image: blank configured address runs bundled MPS; a TCP address
@@ -78,6 +92,8 @@ ARG SOURCE_REVISION=unknown
 LABEL org.opencontainers.image.title="Native HailoRT MPS service" \
       org.opencontainers.image.revision="${SOURCE_REVISION}" \
       io.hailo.hailort.revision="0df636dcb6be9b3943a458591ad5213674a9845d"
+ARG HAILORT_KEEPALIVE_STEADY_CLOCK=1
+LABEL io.hailo.hailort.keepalive_steady_clock="${HAILORT_KEEPALIVE_STEADY_CLOCK}"
 COPY --from=hailort-build /opt/hailort-mps /opt/hailort-mps
 ENV LD_LIBRARY_PATH=/opt/hailort-mps/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}
 WORKDIR /opt/frigate
@@ -91,6 +107,14 @@ EXPOSE 50051
 HEALTHCHECK --interval=10s --timeout=3s --start-period=10s --retries=6 \
   CMD ["python3", "/opt/frigate/docker/hailo-external/healthcheck.py"]
 ENTRYPOINT ["python3", "/opt/frigate/docker/hailo-external/run_service.py"]
+
+
+
+FROM hailort-service AS hailort-clock-test
+COPY --from=hailort-build /tmp/clock_step.so /opt/clock-test/clock_step.so
+COPY docker/hailo-mps/test_keepalive_clock.py /opt/clock-test/test_keepalive_clock.py
+ENTRYPOINT ["python3", "/opt/clock-test/test_keepalive_clock.py"]
+
 
 # Whisper is an independent client container, never a plugin in the daemon.
 FROM hailort-service AS whisper

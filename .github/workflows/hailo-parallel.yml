@@ -12,7 +12,7 @@ permissions:
 jobs:
   tests:
     runs-on: ubuntu-24.04
-    container: ghcr.io/blakeblackshear/frigate:0.18.3
+    container: ghcr.io/blakeblackshear/frigate:0.18.4
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
@@ -30,6 +30,7 @@ jobs:
             frigate.test.test_object_detector \
             frigate.test.test_object_detector_signaler \
             frigate.test.test_hailo_mps \
+            frigate.test.test_hailo_recovery \
             frigate.test.test_hailo_ppocr \
             frigate.test.test_hailo_model_download \
             frigate.test.test_hailo_experimental \
@@ -38,3 +39,13 @@ jobs:
             frigate.test.test_hailo_parallel
       - name: Generate config translations from source models
         run: python3 generate_config_translations.py
+  daemon-clock:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and exercise the real daemon without a device or host clock changes
+        run: |
+          docker build -f docker/hailo-mps/Dockerfile --target hailort-clock-test -t hailort-clock-test .
+          docker run --rm hailort-clock-test

@@ -37,6 +37,12 @@ class State:
         except OSError:
             driver = None
         self.versions = {"hailort": runtime, "driver": driver}
+        try:
+            self.vendor = json.loads(
+                Path("/opt/hailort-mps/share/build-info.json").read_text()
+            )
+        except (OSError, ValueError):
+            self.vendor = {"keepalive_patch": "unknown"}
 
     def ingest(self, payload):
         """Whitelist fields and bound memory, including clients that disappear."""
@@ -68,6 +74,54 @@ class State:
         ):
             raise ValueError("Invalid average call duration")
         row["average_call_ms"] = average if row["completed"] else None
+        details = payload.get("details", {})
+        if not isinstance(details, dict):
+            raise ValueError("Invalid client details")
+        if row["kind"] == "recovery":
+            state = details.get("state")
+            if state not in ("starting", "ready", "backoff", "cooldown", "closed"):
+                raise ValueError("Invalid recovery state")
+            starts = details.get("starts")
+            if type(starts) is not int or not 0 <= starts <= 2**63 - 1:
+                raise ValueError("Invalid recovery count")
+            model_kind = details.get("model_kind")
+            if not isinstance(model_kind, str) or not 0 < len(model_kind) <= 64:
+                raise ValueError("Invalid recovery model kind")
+            retry = details.get("retry_at")
+            if retry is not None and (
+                type(retry) not in (int, float) or not math.isfinite(retry) or retry < 0
+            ):
+                raise ValueError("Invalid recovery deadline")
+            history = details.get("recent_failures", [])
+            if not isinstance(history, list) or len(history) > 10:
+                raise ValueError("Invalid recovery history")
+            clean_history = []
+            for failure in history:
+                if not isinstance(failure, dict) or failure.get("reason") not in (
+                    "initialization_failed",
+                    "generation_unavailable",
+                    "generation_changed",
+                    "session_failed",
+                    "deadline_exceeded",
+                ):
+                    raise ValueError("Invalid recovery reason")
+                timestamp = failure.get("timestamp")
+                if (
+                    type(timestamp) not in (int, float)
+                    or not math.isfinite(timestamp)
+                    or timestamp < 0
+                ):
+                    raise ValueError("Invalid recovery timestamp")
+                clean_history.append(
+                    {"reason": failure["reason"], "timestamp": timestamp}
+                )
+            row["details"] = {
+                "state": state,
+                "starts": starts,
+                "model_kind": model_kind,
+                "retry_at": retry,
+                "recent_failures": clean_history,
+            }
         events = payload.get("recent_calls", [])
         if not isinstance(events, list) or len(events) > 32:
             raise ValueError("Invalid recent calls")
@@ -138,13 +192,15 @@ class State:
         calls.sort(key=lambda event: event["timestamp"], reverse=True)
         return {
             "versions": self.versions,
+            "vendor": self.vendor,
             "generation": self.generation,
             "uptime_s": now - self.started,
             "daemon": process,
             "sensors": sensors,
             "host_cpu_percent": psutil.cpu_percent(),
             "host_memory": psutil.virtual_memory()._asdict(),
-            "clients": rows,
+            "clients": [row for row in rows if row["kind"] != "recovery"],
+            "recoveries": [row for row in rows if row["kind"] == "recovery"],
             "recent_calls": calls[:200],
             "coverage": "Instrumented clients only; recent calls are a bounded tail, not a complete audit. Durations include client and scheduler wait.",
         }

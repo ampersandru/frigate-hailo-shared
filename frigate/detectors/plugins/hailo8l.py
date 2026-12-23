@@ -1,4 +1,5 @@
 import logging
+import multiprocessing as mp
 import os
 import queue
 import subprocess
@@ -20,6 +21,7 @@ from frigate.detectors.detector_config import (
 from frigate.object_detection.util import RequestStore, ResponseStore
 
 logger = logging.getLogger(__name__)
+_ABANDONED_OBJECT_SESSIONS = []
 
 
 # ----------------- Utility Functions ----------------- #
@@ -156,6 +158,10 @@ class HailoAsyncInference:
 
         self.input_store = input_store
         self.output_store = output_store
+        self.service_enabled = multi_process_service
+        self.service_error = None
+        self.stopping = False
+        self.service_watcher = None
         from frigate.util.hailo_diagnostics import ModelDiagnostics
 
         self.diagnostics = (
@@ -171,6 +177,13 @@ class HailoAsyncInference:
 
         params = vdevice_params(hailo_api, multi_process_service)
 
+        if multi_process_service:
+            from frigate.util.hailo_recovery import ServiceWatcher
+
+            self.service_watcher = ServiceWatcher(
+                lambda error: self.fail_service(error, during_close=True)
+            )
+        self.check_service(force=True)
         self.hef = HEF(hef_path)
         self.target = VDevice(params)
         self.infer_model = self.target.create_infer_model(hef_path)
@@ -188,6 +201,50 @@ class HailoAsyncInference:
         self.output_type = output_type
         self.send_original_frame = send_original_frame
 
+    def fail_service(self, error, *, during_close=False):
+        """Only a dedicated detector process may exit without stale SDK teardown."""
+        if not self.service_enabled or (self.stopping and not during_close):
+            return
+        if self.service_error is None:
+            self.service_error = error
+            _ABANDONED_OBJECT_SESSIONS.append(self)
+            if self.diagnostics:
+                self.diagnostics.loaded = False
+                self.diagnostics.details.update(
+                    service_state="failed", reason="session_lost"
+                )
+                self.diagnostics.publish(force=True)
+            logger.error(
+                "Hailo object session lost; detector process must restart: %s", error
+            )
+        if mp.current_process().name.startswith("frigate.detector:"):
+            os._exit(1)
+
+    def check_service(self, force=False):
+        """Reject stale sessions before submission, output access or cleanup."""
+        if self.service_error is not None:
+            raise RuntimeError(
+                "Hailo object session is stale; process restart required"
+            )
+        if self.service_watcher is not None:
+            try:
+                self.service_watcher.check(force=force)
+            except RuntimeError as error:
+                self.fail_service(error, during_close=True)
+                raise
+
+    def begin_close(self):
+        """A known stale client must never release into a new daemon."""
+        if self.service_error is None:
+            try:
+                self.check_service(force=True)
+            except RuntimeError:
+                pass
+        self.stopping = True
+        if self.service_watcher is not None:
+            self.service_watcher.close()
+        return self.service_error is None
+
     def callback(
         self,
         completion_info,
@@ -197,6 +254,7 @@ class HailoAsyncInference:
         started: float,
     ):
         if completion_info.exception:
+            self.fail_service(completion_info.exception)
             if self.diagnostics:
                 self.diagnostics.record(
                     time.monotonic() - started,
@@ -209,6 +267,11 @@ class HailoAsyncInference:
                 )
             logger.error(f"Inference error: {completion_info.exception}")
         else:
+            try:
+                self.check_service()
+            except RuntimeError:
+                # Never raise through the native completion callback.
+                return
             for i, bindings in enumerate(bindings_list):
                 try:
                     if len(bindings._output_names) == 1:
@@ -272,11 +335,14 @@ class HailoAsyncInference:
     def run(self) -> None:
         job = None
         try:
+            self.check_service(force=True)
             with self.infer_model.configure() as configured_infer_model:
+                self.check_service(force=True)
                 if self.diagnostics:
                     self.diagnostics.loaded = True
                     self.diagnostics.publish(force=True)
                 while True:
+                    self.check_service()
                     batch_data = self.input_store.get()
 
                     if batch_data is None:
@@ -293,6 +359,7 @@ class HailoAsyncInference:
                         bindings = self._create_bindings(configured_infer_model)
                         bindings.input().set_buffer(np.array(frame))
                         bindings_list.append(bindings)
+                    self.check_service()
                     configured_infer_model.wait_for_async_ready(timeout_ms=10000)
                     job = configured_infer_model.run_async(
                         bindings_list,
@@ -323,10 +390,15 @@ class HailoPipeline:
     def __init__(
         self, engine: HailoAsyncInference, batch_size=4, max_in_flight=16
     ) -> None:
+        self._check_service = getattr(engine, "check_service", lambda **kwargs: None)
+        self._fail_service = getattr(engine, "fail_service", lambda error: None)
+        self._check_service(force=True)
         model = engine.infer_model
         burst = min(batch_size, max_in_flight)
         while True:
+            self._check_service(force=True)
             cim, self.burst = self._configure(model, burst)
+            self._check_service(force=True)
             # the queue size is known only once configured, and must be read
             # before shutdown (a shut down model is unusable)
             self.queue_size = min(cim.get_async_queue_size(), max_in_flight)
@@ -389,6 +461,7 @@ class HailoPipeline:
         Its result comes back from receive() under `request`. Waits for a free
         bindings slot.
         """
+        self._check_service()
         # HailoRT shuts the pipeline down after a failed request
         if self.error is not None:
             raise RuntimeError(f"Hailo pipeline stopped: {self.error}")
@@ -436,6 +509,7 @@ class HailoPipeline:
         success = False
         try:
             if completion_info.exception:
+                self._fail_service(completion_info.exception)
                 # The first error ends the pipeline. HailoRT then aborts the
                 # rest, and close() aborts what is in flight, so neither is
                 # logged.
@@ -443,6 +517,7 @@ class HailoPipeline:
                     logger.error("Inference error: %s", completion_info.exception)
                 self.error = self.error or completion_info.exception
             else:
+                self._check_service()
                 self._results.put((request, to_detections(read_output(bindings))))
                 success = True
         except Exception as e:
@@ -471,7 +546,11 @@ class HailoPipeline:
             return
         self._closing = True
         self._free.put(None)  # wakes a send waiting for a slot
+        self._check_service(force=True)
         self.cim.shutdown()
+        self._check_service(force=True)
+        self.cim.__exit__(None, None, None)
+        self.cim = None
         if self.diagnostics:
             self.diagnostics.close()
 
@@ -642,6 +721,7 @@ class HailoDetector(DetectionApi):
         return cached_model_path
 
     def detect_raw(self, tensor_input):
+        self.inference_engine.check_service()
         tensor_input = self.preprocess(tensor_input)
 
         if isinstance(tensor_input, np.ndarray) and len(tensor_input.shape) == 3:
@@ -682,13 +762,8 @@ class HailoDetector(DetectionApi):
         return pipeline.receive()
 
     def shutdown(self) -> None:
-        """Stop the pipeline and release the device."""
-        try:
-            if self.pipeline is not None:
-                self.pipeline.close()
-        finally:
-            self.pipeline = None
-            self.close()
+        """Use the generation-aware close order for both async and serial modes."""
+        self.close()
 
     def preprocess(self, image):
         if isinstance(image, np.ndarray):
@@ -713,10 +788,13 @@ class HailoDetector(DetectionApi):
                     "Hailo inference did not stop; preserving live buffers until process exit"
                 )
                 return
+        if not self.inference_engine.begin_close():
+            return
         pipeline = getattr(self, "pipeline", None)
         if pipeline is not None:
             pipeline.close()
             self.pipeline = None
+        self.inference_engine.infer_model = None
         self.inference_engine.target.release()
 
     def __del__(self):

@@ -29,6 +29,31 @@ def load(name, path):
 
 
 class TestDashboard(unittest.TestCase):
+    def test_recovery_history_is_separate_bounded_and_whitelisted(self):
+        sample = dict(
+            self.sample(),
+            kind="recovery",
+            recent_calls=[],
+            details={
+                "state": "cooldown",
+                "starts": 2,
+                "model_kind": "bird",
+                "retry_at": 123,
+                "recent_failures": [
+                    {"reason": "session_failed", "timestamp": 100, "secret": "excluded"}
+                ],
+                "secret": "excluded",
+            },
+        )
+        self.state.ingest(sample)
+        snapshot = self.state.snapshot()
+        self.assertEqual(snapshot["clients"], [])
+        self.assertEqual(snapshot["recoveries"][0]["details"]["state"], "cooldown")
+        self.assertNotIn("secret", str(snapshot))
+        sample["details"]["recent_failures"] *= 11
+        with self.assertRaises(ValueError):
+            self.state.ingest(sample)
+
     def test_client_average_is_validated_and_column_is_between_completed_and_errors(
         self,
     ):

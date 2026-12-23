@@ -37,6 +37,7 @@ class FakeSDK:
         self.submissions = 0
         self.fail = False
         self.nan = False
+        self.completion_error = None
         self.shape = (112, 112, 3)
         self.input_format = "uint8"
         self.output_shapes = {"embedding": (1, 1, 512)}
@@ -115,6 +116,11 @@ class FakeSDK:
                 for buffer in self.buffers.values():
                     buffer.fill(np.nan if sdk.nan else sdk.submissions)
 
+            def run_async(self, bindings, callback):
+                self.run(bindings, 5000)
+                callback(types.SimpleNamespace(exception=sdk.completion_error))
+                return types.SimpleNamespace(wait=lambda timeout: None)
+
         self.VDevice = Device
         self.HEF = lambda path: types.SimpleNamespace(
             get_output_vstream_infos=lambda: [
@@ -170,6 +176,28 @@ class TestHailoMPS(unittest.TestCase):
 
     def model(self):
         return MPSModel(str(self.path), self.sdk.shape, "embedding")
+
+    def test_failed_completion_is_never_read_as_valid_output(self):
+        model = self.model()
+        # Finite, shape-correct buffers are not sufficient evidence of success.
+        self.sdk.completion_error = RuntimeError("stream aborted")
+        with self.assertRaisesRegex(RuntimeError, "inference failed"):
+            model.run(np.zeros(self.sdk.shape, np.uint8))
+        self.assertEqual(model.diagnostics.completed, 0)
+        self.assertEqual(model.diagnostics.errors, 1)
+        self.assertIsNone(model.stack)
+        model.close()
+
+    def test_missing_completion_is_rejected_even_when_wait_returns(self):
+        model = self.model()
+        model.configured.run_async = lambda bindings, callback: types.SimpleNamespace(
+            wait=lambda timeout: None
+        )
+        with self.assertRaisesRegex(RuntimeError, "inference failed"):
+            model.run(np.zeros(self.sdk.shape, np.uint8))
+        self.assertEqual(model.diagnostics.completed, 0)
+        self.assertEqual(model.diagnostics.errors, 1)
+        model.close()
 
     def test_native_uint16_is_dequantized_once(self):
         self.sdk.output_type = "uint16"

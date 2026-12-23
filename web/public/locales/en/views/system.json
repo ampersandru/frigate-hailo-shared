@@ -76,7 +76,28 @@
     "p95": "Recent p95 call duration",
     "timeouts": "Timed-out or superseded requests",
     "lateResults": "Late results",
-    "asyncNote": "Requested settings are separate from effective client limits. SDK queue capacity may reduce them. Recent percentiles use at most 32 successful calls, not a fixed benchmark interval. Actual hardware batch membership and whole-burst time are not exposed by native callbacks."
+    "asyncNote": "Requested settings are separate from effective client limits. SDK queue capacity may reduce them. Recent percentiles use at most 32 successful calls, not a fixed benchmark interval. Actual hardware batch membership and whole-burst time are not exposed by native callbacks.",
+    "recovery": {
+      "title": "Enrichment recovery",
+      "note": "Isolated SDK children only. History survives child restarts. Retry deadlines are estimates; a new request is required after the delay.",
+      "starts_one": "{{count}} successful start",
+      "starts_other": "{{count}} successful starts",
+      "retry": "Retry after: {{time}}",
+      "states": {
+        "starting": "Starting",
+        "ready": "Ready",
+        "backoff": "Waiting to retry",
+        "cooldown": "Recovery paused",
+        "closed": "Closed"
+      },
+      "reasons": {
+        "initialization_failed": "Initialization failed",
+        "generation_unavailable": "Service identity unavailable",
+        "generation_changed": "Service restarted",
+        "session_failed": "SDK session failed",
+        "deadline_exceeded": "Request deadline exceeded"
+      }
+    }
   },
   "documentTitle": {
     "cameras": "Cameras Stats - Frigate",

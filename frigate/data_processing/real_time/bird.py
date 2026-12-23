@@ -17,6 +17,7 @@ from frigate.config import FrigateConfig
 from frigate.const import MODEL_CACHE_DIR
 from frigate.log import suppress_stderr_during
 from frigate.util.image import calculate_region
+from frigate.util.object import get_picture_shape
 
 from ..types import DataProcessorMetrics
 from .api import RealTimeProcessorApi
@@ -132,15 +133,15 @@ class BirdRealTimeProcessor(RealTimeProcessorApi):
             return
 
         x, y, x2, y2 = calculate_region(
-            frame.shape,
+            get_picture_shape(frame),
             obj_data["box"][0],
             obj_data["box"][1],
             obj_data["box"][2],
             obj_data["box"][3],
             int(
                 max(
-                    obj_data["box"][1] - obj_data["box"][0],
-                    obj_data["box"][3] - obj_data["box"][2],
+                    obj_data["box"][2] - obj_data["box"][0],
+                    obj_data["box"][3] - obj_data["box"][1],
                 )
                 * 1.1
             ),

@@ -15,6 +15,10 @@ logger = logging.getLogger(__name__)
 SHARED_GROUP_ID = "SHARED"
 
 
+class HailoInferenceError(RuntimeError):
+    """A submitted job completed unsuccessfully, or never invoked its callback."""
+
+
 _ABANDONED_WORKER_SESSIONS = []
 
 
@@ -219,6 +223,7 @@ class MPSModel:
         self.bindings = None
         self.configured = None
         self.model = None
+        self.pending = None
 
     def run(self, image: np.ndarray) -> dict[str, np.ndarray]:
         """Validate before submission and copy outputs before buffers are reused."""
@@ -266,8 +271,24 @@ class MPSModel:
             self.diagnostics.details["call_timeout_seconds"] = 5
             self.diagnostics.publish(force=True)
             try:
-                self.configured.run([self.bindings], 5000)
-            except self.api.HailoRTException as error:
+                completion = []
+                finished = threading.Event()
+
+                def completed(info):
+                    # Never raise through the native SDK callback thread.
+                    completion.append(info.exception)
+                    finished.set()
+
+                job = self.configured.run_async([self.bindings], completed)
+                self.pending = (pixels, job)
+                job.wait(5000)
+                if not finished.is_set() or not completion:
+                    raise HailoInferenceError("Hailo completion callback missing")
+                if completion[0] is not None:
+                    raise HailoInferenceError(
+                        "Hailo enrichment completion failed"
+                    ) from completion[0]
+            except (self.api.HailoRTException, HailoInferenceError) as error:
                 self.diagnostics.loaded = False
                 self.diagnostics.record(time.monotonic() - started, False)
                 self.retry_at = time.monotonic() + 5
@@ -295,6 +316,7 @@ class MPSModel:
             except (ValueError, TypeError, self.api.HailoRTException):
                 self.diagnostics.record(time.monotonic() - started, False)
                 raise
+            self.pending = None
             self.diagnostics.record(time.monotonic() - started, True)
             return result
         finally:

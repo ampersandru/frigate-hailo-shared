@@ -2,7 +2,7 @@
 
 Use the primary **`hailo-mps-parallel`** branch for this guide. It includes bundled and external native MPS plus optional async object requests; switching to the historical `hailo-mps` branch is unnecessary. [Earlier implementations and tested checkpoints](hailo-checkpoints.md) are retained as tags.
 
-The implementation starts from upstream Frigate **v0.18.3**, rather than layering another transport over the earlier shared-worker fork. Each detector/enrichment process opens a native HailoRT service client. Hailo's daemon owns the device and schedules configured models. There is no Frigate inference sidecar, custom socket protocol, model manifest, or required hash field.
+The implementation includes upstream Frigate **v0.18.4**, rather than layering another transport over the earlier shared-worker fork. Each detector/enrichment process opens a native HailoRT service client. Hailo's daemon owns the device and schedules configured models. There is no Frigate inference sidecar, custom socket protocol, model manifest, or required hash field.
 
 This is an experimental implementation. A user reported successful native-MPS object detection and face recognition on a Hailo-8 on December 3, 2026; see the [reported setup, measurements and limits](../README.md#user-reported-hailo-8-results). Bird was configured but had no completed calls. Local software tests use a simulated SDK. Verify model outputs, mixed workloads, restart recovery and clean shutdown on your own hardware before relying on it. Concurrent requests are scheduled by the device; this does not promise simultaneous execution of different networks or a particular throughput gain.
 
@@ -146,7 +146,7 @@ HailoRT supplies dequantized float outputs. SCRFD uses two anchors per location 
 
 ## Isolated Linux build and setup
 
-The supplied Dockerfile builds the official HailoRT **4.21.0** runtime with `HAILO_BUILD_SERVICE=ON`, pinned to source commit `0df636dcb6be9b3943a458591ad5213674a9845d`. It retains the stock matching 4.21 Python bindings. The host kernel driver/firmware must be compatible; this image does not install or change host drivers.
+The supplied Dockerfile builds the official HailoRT **4.21.0** runtime with `HAILO_BUILD_SERVICE=ON`, pinned to source commit `0df636dcb6be9b3943a458591ad5213674a9845d`. It retains the stock matching 4.21 Python bindings. Default builds also apply the [documented daemon-only monotonic keepalive patch](hailo-recovery.md); build metadata identifies this explicitly. The host kernel driver/firmware must be compatible; this image does not install or change host drivers.
 
 Run from the repository root on a Linux Docker host:
 
