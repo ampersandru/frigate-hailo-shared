@@ -63,6 +63,20 @@ describe("Detector hardware diagnostics", () => {
           runtime_version: "4.21.0",
           service: { pid: 12, uptime_seconds: 100, memory_mb: 20 },
           devices: [],
+          recovery: [
+            {
+              client_id: "bird-recovery",
+              model: "bird.hef",
+              pid: 14,
+              details: {
+                model_kind: "bird",
+                state: "cooldown",
+                starts: 2,
+                retry_at: 123,
+                recent_failures: [{ reason: "session_failed", timestamp: 100 }],
+              },
+            },
+          ],
           models: [
             {
               client_id: "object-client",
@@ -109,6 +123,13 @@ describe("Detector hardware diagnostics", () => {
     expect(document.body.textContent).toContain("detectorInfo.tcpReachable");
     expect(document.body.textContent).toContain("detectorInfo.timingNote");
     expect(document.body.textContent).toContain("detectorInfo.noSensors");
+    expect(document.body.textContent).toContain("bird.hef");
+    expect(document.body.textContent).toContain(
+      "detectorInfo.recovery.states.cooldown",
+    );
+    expect(document.body.textContent).toContain(
+      "detectorInfo.recovery.reasons.session_failed",
+    );
     const button = [...document.body.querySelectorAll("button")].find(
       (element) => element.textContent === "detectorInfo.copy",
     )!;

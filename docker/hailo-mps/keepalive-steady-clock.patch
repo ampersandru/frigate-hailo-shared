@@ -1,0 +1,42 @@
+hailort_service: time the keepalive on the steady clock
+
+The service drops a client that has sent no keepalive for 3 seconds, and frees
+everything the client held. It timed that on high_resolution_clock, which with libstdc++
+is the wall clock: when a time server moved the host's clock forward by that much, every
+client was dropped at once, though none had stopped. A step back kept a dead client for
+as much longer as the step. steady_clock never steps.
+
+Only hailort_service is changed; libhailort and hailortcli do not compile these files.
+The Dockerfile applies this file; target hailort-clock-test checks clock steps.
+
+--- a/hailort/hailort_service/hailort_rpc_service.cpp
++++ b/hailort/hailort_service/hailort_rpc_service.cpp
+@@ -143,7 +143,7 @@
+ 
+ void HailoRtRpcService::remove_disconnected_clients()
+ {
+-    auto now = std::chrono::high_resolution_clock::now();
++    auto now = std::chrono::steady_clock::now();
+     std::set<uint32_t> pids_to_remove;
+     {
+         std::unique_lock<std::mutex> lock(m_keep_alive_mutex);
+@@ -195,7 +195,7 @@
+ void HailoRtRpcService::update_client_id_timestamp(uint32_t pid)
+ {
+     std::unique_lock<std::mutex> lock(m_keep_alive_mutex);
+-    m_clients_pids[pid] = std::chrono::high_resolution_clock::now();
++    m_clients_pids[pid] = std::chrono::steady_clock::now();
+ }
+ 
+ grpc::Status HailoRtRpcService::client_keep_alive(grpc::ServerContext*, const keepalive_Request *request,
+--- a/hailort/hailort_service/hailort_rpc_service.hpp
++++ b/hailort/hailort_service/hailort_rpc_service.hpp
+@@ -260,7 +260,7 @@
+     hailo_status shutdown_configured_network_group(uint32_t vdevice_handle);
+ 
+     std::mutex m_keep_alive_mutex;
+-    std::map<uint32_t, std::chrono::time_point<std::chrono::high_resolution_clock>> m_clients_pids;
++    std::map<uint32_t, std::chrono::time_point<std::chrono::steady_clock>> m_clients_pids;
+     std::unique_ptr<std::thread> m_keep_alive;
+ 
+     std::mutex m_vdevice_mutex;

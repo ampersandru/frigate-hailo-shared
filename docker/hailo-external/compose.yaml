@@ -30,7 +30,7 @@ services:
     stop_grace_period: 30s
 
   frigate:
-    image: frigate-hailo-mps:0.18.3-test
+    image: frigate-hailo-mps:0.18.4-test
     build:
       <<: *build
       target: frigate-mps

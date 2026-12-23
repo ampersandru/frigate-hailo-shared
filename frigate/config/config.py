@@ -748,7 +748,10 @@ class FrigateConfig(FrigateBaseModel):
                     self.classification.bird.enabled
                     and self.classification.bird.hailo is not None
                 )
-                or (self.lpr.enabled and self.lpr.recognition_backend == "hailo_lprnet")
+                or (
+                    self.lpr.enabled
+                    and self.lpr.recognition_backend in ("hailo_lprnet", "hailo_ppocr")
+                )
                 or (
                     self.semantic_search.enabled
                     and self.semantic_search.model

@@ -238,15 +238,35 @@ class RecordingMaintainer(threading.Thread):
                 len(grouped_recordings[camera]) - processed_segment_count
             )
             if unprocessed_segment_count > keep_count:
-                logger.warning(
-                    f"Too many unprocessed recording segments in cache for {camera}. This likely indicates an issue with the detect stream, keeping the {keep_count} most recent segments out of {unprocessed_segment_count} and discarding the rest..."
-                )
-                to_remove = grouped_recordings[camera][:-keep_count]
+                camera_cfg = self.config.cameras.get(camera)
+                cache_limit = keep_count
+
+                if camera_cfg and camera_cfg.record.continuous.days > 0:
+                    # continuous retention keeps every segment, so these do not
+                    # need to wait for their stats. one that cannot be stored
+                    # stays in cache, which still needs a limit
+                    logger.warning(
+                        f"Too many unprocessed recording segments in cache for {camera}. This likely indicates an issue with the detect stream, keeping the {keep_count} most recent segments out of {unprocessed_segment_count} and storing the rest without motion and object data..."
+                    )
+                    for rec in grouped_recordings[camera][:-keep_count]:
+                        rec["without_stats"] = True
+                    cache_limit = keep_count * 2
+
+                    if len(grouped_recordings[camera]) > cache_limit:
+                        logger.warning(
+                            f"More than {cache_limit} recording segments wait in cache for {camera}. Keeping the {cache_limit} most recent segments out of {len(grouped_recordings[camera])} and discarding the rest..."
+                        )
+                else:
+                    logger.warning(
+                        f"Too many unprocessed recording segments in cache for {camera}. This likely indicates an issue with the detect stream, keeping the {keep_count} most recent segments out of {unprocessed_segment_count} and discarding the rest..."
+                    )
+
+                to_remove = grouped_recordings[camera][:-cache_limit]
                 for rec in to_remove:
                     cache_path = rec["cache_path"]
                     Path(cache_path).unlink(missing_ok=True)
                     self.end_time_cache.pop(cache_path, None)
-                grouped_recordings[camera] = grouped_recordings[camera][-keep_count:]
+                grouped_recordings[camera] = grouped_recordings[camera][-cache_limit:]
 
         tasks = []
         for camera, recordings in grouped_recordings.items():
@@ -396,8 +416,10 @@ class RecordingMaintainer(threading.Thread):
 
         # ensure delayed segment info does not lead to lost segments, every
         # retention decision below depends on complete stats for the segment
+        # (a segment marked without_stats is kept whatever they are)
         if (
-            datetime.datetime.fromtimestamp(
+            not recording.get("without_stats")
+            and datetime.datetime.fromtimestamp(
                 most_recently_processed_frame_time
             ).astimezone(datetime.UTC)
             < end_time
@@ -657,6 +679,9 @@ class RecordingMaintainer(threading.Thread):
                     logger.error(f"Unable to convert {cache_path} to {file_path}")
                     if p.stderr:
                         logger.error((await p.stderr.read()).decode("ascii"))
+                    # a partial file would pass for the stored segment, and
+                    # this one would never be tried again
+                    Path(file_path).unlink(missing_ok=True)
                     return None
                 else:
                     logger.debug(

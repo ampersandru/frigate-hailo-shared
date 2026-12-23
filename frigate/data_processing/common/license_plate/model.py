@@ -16,13 +16,24 @@ class LicensePlateModelRunner(DataProcessorModelRunner):
         device: str = "CPU",
         model_size: str = "small",
         recognition_backend: str = "paddleocr",
+        hailo_recognition_model: str | None = None,
+        hailo_recognition_sha256: str | None = None,
+        hailo_plate_profile: str = "full",
     ):
         super().__init__(requestor, device, model_size)
         self.hailo_recognition = None
-        if recognition_backend == "hailo_lprnet":
-            from .hailo import HailoLPRNet
+        if recognition_backend in ("hailo_lprnet", "hailo_ppocr"):
+            from .hailo import HailoLPRNet, HailoPPOCR
 
-            self.hailo_recognition = HailoLPRNet()
+            self.hailo_recognition = (
+                HailoLPRNet()
+                if recognition_backend == "hailo_lprnet"
+                else HailoPPOCR(
+                    hailo_recognition_model,
+                    hailo_recognition_sha256,
+                    hailo_plate_profile,
+                )
+            )
             self.yolov9_detection_model = LicensePlateDetector(
                 model_size=model_size, requestor=requestor, device=device
             )

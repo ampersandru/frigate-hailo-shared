@@ -33,6 +33,8 @@ async function poll(current) {
       metric("Core-rail power", "power", data.sensors.available ? data.sensors.core_power_w : null, "W"),
     );
     el("device").textContent = `HailoRT: ${data.versions?.hailort ?? "Unavailable"} · Driver: ${data.versions?.driver ?? "Unavailable"}\n` + (data.sensors.available ? `Chip temperature: ${data.sensors.temperature_c} °C\nSecond sensor: ${data.sensors.temperature_2_c} °C\nCore power: Unavailable\nSample: ${new Date(data.sensors.sampled_at * 1000).toLocaleTimeString()}\n${data.sensors.identity}` : "Sensors unavailable: " + data.sensors.reason);
+    el("vendor").textContent = `Daemon keepalive patch: ${data.vendor?.keepalive_patch === null ? "None (upstream)" : data.vendor?.keepalive_patch ?? "Unknown"} · Upstream revision: ${data.vendor?.upstream_revision ?? "Unknown"}`;
+    table("recoveries", (data.recoveries ?? []).map(c => [c.service, `${c.model} (${c.details.model_kind})`, c.stale ? `${c.details.state} (no recent telemetry)` : c.details.state, c.details.starts, c.details.retry_at ? new Date(c.details.retry_at * 1000).toLocaleTimeString() : null, c.details.recent_failures.map(f => `${new Date(f.timestamp * 1000).toLocaleTimeString()}: ${f.reason}`).join("; ")]));
     table("clients", data.clients.map(c => [c.service, `${c.model} (${c.kind})`, c.pid, c.stale ? "No recent telemetry" : c.loaded ? "Configured" : "Closed", c.completed, Number.isFinite(c.average_call_ms) ? `${c.average_call_ms.toFixed(2)} ms` : null, c.errors]));
     table("calls", data.recent_calls.map(c => [new Date(c.timestamp * 1000).toLocaleTimeString(), c.service, `${c.model} (${c.kind})`, c.async_mode === true ? `Async · limit ${c.batch_limit ?? "unknown"}; actual batch unknown` : c.async_mode === false ? "Serial" : "Not reported", c.in_flight_at_submit, `${c.duration_ms.toFixed(2)} ms`, c.success ? "Completed" : "Failed"]));
     el("coverage").textContent = data.coverage;
@@ -40,7 +42,7 @@ async function poll(current) {
   finally { if (current === generation && connected) timer = setTimeout(() => poll(current), 2000); }
 }
 el("login").addEventListener("submit", (event) => { event.preventDefault(); clearTimeout(timer); connected = true; window.HailoGraphs.clear(); token = el("token").value; el("token").value = ""; poll(++generation); });
-el("logout").addEventListener("click", () => { token = ""; connected = false; ++generation; clearTimeout(timer); el("status").textContent = "Disconnected"; el("summary").replaceChildren(); el("device").textContent = "Unavailable"; el("sensor-charts").replaceChildren(); window.HailoGraphs.clear(); table("clients", []); table("calls", []); });
+el("logout").addEventListener("click", () => { token = ""; connected = false; ++generation; clearTimeout(timer); el("status").textContent = "Disconnected"; el("summary").replaceChildren(); el("device").textContent = "Unavailable"; el("sensor-charts").replaceChildren(); window.HailoGraphs.clear(); table("clients", []); table("recoveries", []); table("calls", []); });
 
 fetch("/api/auth", {cache: "no-store"}).then(response => {
   if (!response.ok) throw new Error("Cannot read dashboard authentication mode");
