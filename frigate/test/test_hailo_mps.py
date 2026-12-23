@@ -118,7 +118,11 @@ class FakeSDK:
 
             def run_async(self, bindings, callback):
                 self.run(bindings, 5000)
-                callback(types.SimpleNamespace(exception=sdk.completion_error))
+                callback(
+                    completion_info=types.SimpleNamespace(
+                        exception=sdk.completion_error
+                    )
+                )
                 return types.SimpleNamespace(wait=lambda timeout: None)
 
         self.VDevice = Device

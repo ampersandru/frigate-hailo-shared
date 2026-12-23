@@ -274,9 +274,9 @@ class MPSModel:
                 completion = []
                 finished = threading.Event()
 
-                def completed(info):
+                def completed(completion_info):
                     # Never raise through the native SDK callback thread.
-                    completion.append(info.exception)
+                    completion.append(completion_info.exception)
                     finished.set()
 
                 job = self.configured.run_async([self.bindings], completed)
