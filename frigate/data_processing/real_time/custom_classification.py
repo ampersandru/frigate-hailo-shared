@@ -17,7 +17,7 @@ from frigate.const import CLIPS_DIR, MODEL_CACHE_DIR
 from frigate.log import suppress_stderr_during
 from frigate.util.builtin import EventsPerSecond, InferenceSpeed, load_labels
 from frigate.util.image import calculate_region
-from frigate.util.object import box_overlaps
+from frigate.util.object import box_overlaps, get_picture_shape
 
 from ..types import DataProcessorMetrics
 from .api import DeferredRealtimeProcessorApi
@@ -538,7 +538,7 @@ class CustomObjectClassificationProcessor(DeferredRealtimeProcessorApi):
 
         now = datetime.datetime.now().timestamp()
         x, y, x2, y2 = calculate_region(
-            frame.shape,
+            get_picture_shape(frame),
             obj_data["box"][0],
             obj_data["box"][1],
             obj_data["box"][2],

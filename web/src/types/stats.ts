@@ -15,6 +15,18 @@ export interface FrigateStats {
 }
 
 export type HailoMpsStats = {
+  recovery?: {
+    client_id: string;
+    model: string;
+    pid: number;
+    details: {
+      model_kind: string;
+      state: string;
+      starts: number;
+      retry_at: number | null;
+      recent_failures: { reason: string; timestamp: number }[];
+    };
+  }[];
   detector_settings?: Record<
     string,
     {

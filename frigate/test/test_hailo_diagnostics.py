@@ -3,6 +3,7 @@
 import json
 import os
 import tempfile
+import time
 import unittest
 from pathlib import Path
 from unittest.mock import patch
@@ -112,6 +113,30 @@ class TestHailoDiagnostics(unittest.TestCase):
             finally:
                 model.close()
             self.assertFalse(json.loads(model.path.read_text())["loaded"])
+
+    def test_stall_requires_an_active_call_not_an_idle_model(self):
+        with tempfile.TemporaryDirectory() as directory:
+            model = ModelDiagnostics("embedding", "face.hef", Path(directory))
+            try:
+                model.loaded = True
+                model.details["active_call_started"] = time.time() - 10
+                model.publish(force=True)
+                with patch("psutil.process_iter", return_value=[]):
+                    self.assertTrue(
+                        collect_diagnostics(Path(directory))["models"][0][
+                            "inference_stalled"
+                        ]
+                    )
+                model.details["active_call_started"] = None
+                model.publish(force=True)
+                with patch("psutil.process_iter", return_value=[]):
+                    self.assertFalse(
+                        collect_diagnostics(Path(directory))["models"][0][
+                            "inference_stalled"
+                        ]
+                    )
+            finally:
+                model.close()
 
     def test_malformed_and_reused_pid_snapshots_are_not_reported(self):
         with tempfile.TemporaryDirectory() as directory:

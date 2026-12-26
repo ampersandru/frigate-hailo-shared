@@ -76,3 +76,45 @@ def lpr_pixels(bgr: np.ndarray) -> np.ndarray:
     if bgr.dtype != np.uint8 or bgr.ndim != 3 or bgr.shape[2] != 3 or not bgr.size:
         raise ValueError("Expected nonempty uint8 BGR plate crop")
     return cv2.resize(bgr, (300, 75), interpolation=cv2.INTER_CUBIC)
+
+
+PPOCR_ALPHABET = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+
+
+def ppocr_pixels(bgr: np.ndarray, profile: str = "full") -> np.ndarray:
+    """Fit a BGR plate to 48x320 with neutral padding, never a square squash."""
+    if bgr.dtype != np.uint8 or bgr.ndim != 3 or bgr.shape[2] != 3 or not bgr.size:
+        raise ValueError("Expected nonempty uint8 BGR plate crop")
+    if profile == "us_band":
+        height = bgr.shape[0]
+        bgr = bgr[int(height * 0.22) : max(int(height * 0.80), int(height * 0.22) + 1)]
+    elif profile != "full":
+        raise ValueError("Unknown PP-OCR plate profile")
+    height, width = bgr.shape[:2]
+    resized_width = min(320, int(48 * width / height) + 1)
+    # PIL resamples each channel independently; retaining BGR order is deliberate.
+    resized = np.asarray(
+        Image.fromarray(bgr).resize((resized_width, 48), Image.Resampling.BILINEAR)
+    )
+    canvas = np.full((48, 320, 3), 128, np.uint8)
+    canvas[:, :resized_width] = resized
+    return canvas
+
+
+def decode_ppocr(output: np.ndarray) -> tuple[str, list[float]]:
+    """Decode the reduced PP-OCRv6 head: two blanks, then digits and uppercase A-Z."""
+    logits = np.asarray(output, np.float32)
+    if logits.shape not in ((40, 38), (1, 40, 38)) or not np.isfinite(logits).all():
+        raise ValueError("PP-OCR requires finite [1,40,38] logits")
+    logits = logits.reshape(40, 38)
+    probabilities = np.exp(logits - logits.max(axis=-1, keepdims=True))
+    probabilities /= probabilities.sum(axis=-1, keepdims=True)
+    tokens = logits.argmax(axis=-1)
+    previous = -1
+    text, scores = [], []
+    for step, token in enumerate(tokens):
+        if token >= 2 and token != previous:
+            text.append(PPOCR_ALPHABET[token - 2])
+            scores.append(float(probabilities[step, token]))
+        previous = token
+    return "".join(text), scores

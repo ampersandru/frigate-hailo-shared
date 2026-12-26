@@ -4,6 +4,8 @@ Use the primary **hailo-mps-parallel** branch. One Frigate image supports built-
 or external native HailoRT MPS, with async detection optional. Start with the
 built-in service unless you need to share it with another application/container.
 
+**Security/runtime baseline:** Frigate 0.18.4 and HailoRT 4.21.0. The default daemon includes the [documented keepalive clock patch](hailo-recovery.md); native model APIs and the inference protocol remain unchanged.
+
 ## 1. Build the Frigate image
 
 You need a Linux Docker build host with Compose/buildx, and a Hailo host with a
@@ -25,7 +27,7 @@ export FRIGATE_MEDIA_DIR=/srv/frigate/media
 docker compose -f docker/hailo-mps/compose.bundled.yaml build frigate
 ```
 
-This builds target `frigate-mps` as `frigate-hailo-mps:0.18.3-test`, including
+This builds target `frigate-mps` as `frigate-hailo-mps:0.18.4-test`, including
 Hailo's native service. You do **not** need to build the separate `hailort-service`
 or `whisper` targets for a built-in deployment. For deployment history, tag your
 image with the source revision rather than relying on the mutable test tag.
@@ -33,7 +35,7 @@ image with the source revision rather than relying on the mutable test tag.
 You can build on a faster machine and transfer the image to the Hailo host:
 
 ```sh
-docker save frigate-hailo-mps:0.18.3-test -o /tmp/frigate-hailo-mps.tar
+docker save frigate-hailo-mps:0.18.4-test -o /tmp/frigate-hailo-mps.tar
 scp /tmp/frigate-hailo-mps.tar USER@HAILO_HOST:/tmp/
 # On the Hailo host:
 docker load -i /tmp/frigate-hailo-mps.tar
@@ -185,3 +187,11 @@ The [model build guide](building-hailo-models.md) remains available for ResNet-1
 custom models, SCRFD compilation and the newer bird ONNX candidate. Building
 models is **not required** for the SCRFD, R50, MobileFaceNet and bird presets described above.
 Review the original model usage terms; automatic download does not change them.
+
+
+## Optional alphanumeric PP-OCRv6 recognizer
+
+Select `hailo_ppocr` under Settings > LPR only after building its compatible HEF
+and filling the HEF path and SHA256 fields. It recognizes digits and uppercase
+letters, unlike the digits-only LPRNet preset. There is no automatic download for
+this custom compiled model. See [PP-OCRv6 setup and limitations](hailo-ppocr.md).

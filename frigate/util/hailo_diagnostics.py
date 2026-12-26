@@ -252,6 +252,10 @@ def collect_diagnostics(directory: Path | None = None) -> dict:
                 2,
             )
             row["snapshot_age_seconds"] = round(max(0, now - row["updated"]), 1)
+            active = row.get("details", {}).get("active_call_started")
+            row["inference_stalled"] = (
+                isinstance(active, (int, float)) and now - active > 5
+            )
             models.append(row)
         except psutil.NoSuchProcess:
             try:
@@ -302,8 +306,9 @@ def collect_diagnostics(directory: Path | None = None) -> dict:
         "runtime_version": version,
         "service": service,
         "models": sorted(
-            [row for row in models if row["kind"] != "face_pipeline"],
+            [row for row in models if row["kind"] not in ("face_pipeline", "recovery")],
             key=lambda row: (row["kind"], row["pid"], row["model"]),
         ),
         "face_pipeline": [row for row in models if row["kind"] == "face_pipeline"],
+        "recovery": [row for row in models if row["kind"] == "recovery"],
     }

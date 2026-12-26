@@ -1,0 +1,4 @@
+norm_in = normalization([127.5, 127.5, 127.5], [127.5, 127.5, 127.5])
+model_optimization_flavor(optimization_level=4)
+model_optimization_config(calibration, calibset_size=1024)
+post_quantization_optimization(adaround, policy=enabled, dataset_size=512)

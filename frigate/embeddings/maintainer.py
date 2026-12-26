@@ -177,6 +177,9 @@ class EmbeddingMaintainer(threading.Thread):
                 device=self.config.lpr.device,
                 model_size=self.config.lpr.model_size,
                 recognition_backend=self.config.lpr.recognition_backend,
+                hailo_recognition_model=self.config.lpr.hailo_recognition_model,
+                hailo_recognition_sha256=self.config.lpr.hailo_recognition_sha256,
+                hailo_plate_profile=self.config.lpr.hailo_plate_profile,
             )
             self._hailo_lpr = lpr_model_runner.hailo_recognition
 

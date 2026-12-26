@@ -35,6 +35,11 @@ logger = logging.getLogger(__name__)
 GRID_SIZE = 8
 
 
+def get_picture_shape(yuv_frame: np.ndarray) -> tuple[int, int]:
+    """Return I420 picture dimensions, excluding the packed chroma rows."""
+    return yuv_frame.shape[0] * 2 // 3, yuv_frame.shape[1]
+
+
 def create_empty_regions_grid() -> list[list[dict[str, Any]]]:
     """Create a region grid with no learned sizes."""
     return [[{"sizes": []} for _ in range(GRID_SIZE)] for _ in range(GRID_SIZE)]

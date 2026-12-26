@@ -5,8 +5,8 @@ MPS with optional async object requests. Its external-service implementation
 originated on `hailo-mps-external`; no branch switch is needed for either mode.
 A December 5, 2026 operator report
 validated bounded async load tests and concurrent Whisper on a full Hailo-8; see
-[the measured results and caveats](../README.md#reported-parallel-mps-hardware-results). The vendor HailoRT 4.21 daemon and
-native MPS protocol are unchanged. The Frigate request pipeline is adapted from
+[the measured results and caveats](../README.md#reported-parallel-mps-hardware-results). The native MPS protocol remains unchanged. Current builds apply a documented
+[daemon-only keepalive clock patch](hailo-recovery.md) to HailoRT 4.21. The Frigate request pipeline is adapted from
 Brian's Frigate 0.18.2 patch set (pipeline/counter patches 0003 through
 0011). Unrelated camera-guard and GenAI backports are not included.
 
@@ -87,8 +87,8 @@ dashboards exist, but are not this daemon's built-in UI. References:
 [official runtime](https://github.com/hailo-ai/hailort),
 [Hailo service monitoring guidance](https://community.hailo.ai/t/hailo-monitor-does-not-work-when-using-hailo-service/121).
 
-This optional dashboard wraps supervision/monitoring around the unchanged vendor
-daemon. It does not proxy, replace or intercept the native inference RPCs.
+This optional dashboard wraps supervision/monitoring around the native vendor
+daemon, including the identified keepalive patch in default builds. It does not proxy, replace or intercept the native inference RPCs.
 
 ```mermaid
 flowchart LR

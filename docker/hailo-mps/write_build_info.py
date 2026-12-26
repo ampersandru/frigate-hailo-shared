@@ -8,6 +8,8 @@ from pathlib import Path
 root = Path("/opt/frigate")
 files = [
     "frigate/util/hailo_mps.py",
+    "frigate/util/hailo_recovery.py",
+    "frigate/util/hailo_isolation.py",
     "frigate/util/hailo_telemetry.py",
     "frigate/object_detection/base.py",
     "frigate/comms/object_detector_signaler.py",
@@ -29,6 +31,7 @@ files = [
 info = {
     "source_revision": os.environ.get("FRIGATE_MPS_REVISION", "unknown"),
     "build_notes": os.environ.get("FRIGATE_MPS_BUILD_NOTES", ""),
+    "hailort": json.loads(Path("/opt/hailort-mps/share/build-info.json").read_text()),
     "source_sha256": {
         name: hashlib.sha256((root / name).read_bytes()).hexdigest() for name in files
     },

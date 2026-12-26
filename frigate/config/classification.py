@@ -425,11 +425,39 @@ class ReplaceRule(FrigateBaseModel):
 
 
 class LicensePlateRecognitionConfig(FrigateBaseModel):
-    recognition_backend: Literal["paddleocr", "hailo_lprnet"] = Field(
+    recognition_backend: Literal["paddleocr", "hailo_lprnet", "hailo_ppocr"] = Field(
         default="paddleocr",
         title="Plate recognition backend",
-        description="PaddleOCR is the default. Experimental hailo_lprnet downloads Model Zoo LPRNet and recognizes DIGITS ONLY (0-9), not letters or general US plates. Plate localization remains on the existing backend. Requires native HailoRT MPS and restart.",
+        description="PaddleOCR is the default. Experimental hailo_lprnet downloads Model Zoo LPRNet and recognizes DIGITS ONLY (0-9), not letters or general US plates. Plate localization remains on the existing backend. Requires native HailoRT MPS and restart. hailo_ppocr uses a separately built reduced PP-OCRv6 HEF for uppercase letters and digits; configure its path and SHA256.",
     )
+    hailo_recognition_model: str | None = Field(
+        default=None,
+        title="PP-OCR HEF path",
+        description="Path to a locally built Hailo-8 reduced 38-class PP-OCRv6 recognizer. No automatic download is available.",
+    )
+    hailo_recognition_sha256: str | None = Field(
+        default=None,
+        pattern=r"^[0-9a-f]{64}$",
+        title="PP-OCR HEF SHA256",
+        description="Required hash of the locally built recognizer, checked before loading.",
+    )
+    hailo_plate_profile: Literal["full", "us_band"] = Field(
+        default="full",
+        title="PP-OCR crop profile",
+        description="full retains the entire plate. us_band keeps rows 22-80 percent for single-line US plates. Neither profile supports arbitrary multiline layouts.",
+    )
+
+    @model_validator(mode="after")
+    def validate_hailo_recognizer(self):
+        """Require explicit provenance before a custom alphanumeric model loads."""
+        if self.recognition_backend == "hailo_ppocr" and (
+            not self.hailo_recognition_model or not self.hailo_recognition_sha256
+        ):
+            raise ValueError(
+                "hailo_ppocr requires hailo_recognition_model and hailo_recognition_sha256"
+            )
+        return self
+
     enabled: bool = Field(
         default=False,
         title="Enable LPR",

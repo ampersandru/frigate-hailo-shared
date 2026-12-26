@@ -230,8 +230,8 @@ class LicensePlateProcessingMixin:
         if hailo := getattr(self.model_runner, "hailo_recognition", None):
             try:
                 text, scores = hailo.recognize(image)
-            except (RuntimeError, ValueError):
-                logger.exception("Hailo LPRNet recognition failed")
+            except (RuntimeError, ValueError, TimeoutError):
+                logger.exception("Hailo plate recognition failed")
                 return [], [], []
             if not text:
                 return [], [], []

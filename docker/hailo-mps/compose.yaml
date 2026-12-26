@@ -2,7 +2,7 @@ name: frigate-hailo-mps-lab
 
 services:
   frigate:
-    image: frigate-hailo-mps:0.18.3-test
+    image: frigate-hailo-mps:0.18.4-test
     build:
       context: ../..
       dockerfile: docker/hailo-mps/Dockerfile
@@ -28,7 +28,7 @@ services:
   # Optional independent client for the multi-process hardware proof.
   probe:
     profiles: [proof]
-    image: frigate-hailo-mps:0.18.3-test
+    image: frigate-hailo-mps:0.18.4-test
     depends_on:
       frigate:
         condition: service_started

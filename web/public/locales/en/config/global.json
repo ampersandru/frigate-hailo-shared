@@ -1457,6 +1457,22 @@
     "expire_time": {
       "label": "Expire seconds",
       "description": "Time in seconds after which an unseen plate is expired from the tracker (for dedicated LPR cameras only)."
+    },
+    "recognition_backend": {
+      "label": "Plate recognition backend",
+      "description": "PaddleOCR is the default. Experimental hailo_lprnet downloads Model Zoo LPRNet and recognizes DIGITS ONLY (0-9), not letters or general US plates. Plate localization remains on the existing backend. Requires native HailoRT MPS and restart. hailo_ppocr uses a separately built reduced PP-OCRv6 HEF for uppercase letters and digits; configure its path and SHA256."
+    },
+    "hailo_recognition_model": {
+      "label": "PP-OCR HEF path",
+      "description": "Path to a locally built Hailo-8 reduced 38-class PP-OCRv6 recognizer. No automatic download is available."
+    },
+    "hailo_recognition_sha256": {
+      "label": "PP-OCR HEF SHA256",
+      "description": "Required hash of the locally built recognizer, checked before loading."
+    },
+    "hailo_plate_profile": {
+      "label": "PP-OCR crop profile",
+      "description": "full retains the entire plate. us_band keeps rows 22-80 percent for single-line US plates. Neither profile supports arbitrary multiline layouts."
     }
   },
   "camera_groups": {
