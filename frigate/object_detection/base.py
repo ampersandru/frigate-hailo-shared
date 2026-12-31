@@ -292,6 +292,7 @@ class AsyncDetectorRunner(FrigateProcess):
                 continue
 
             assert self._frame_manager is not None
+            assert self.detector_config.model is not None
             input_frame = map_input_frame(
                 self._frame_manager,
                 connection_id,
@@ -466,6 +467,7 @@ class PipelinedDetectorRunner(DetectorRunner):
 
             slot = request_slot(request)
             assert self._frame_manager is not None
+            assert self.detector_config.model is not None
             input_frame = map_input_frame(
                 self._frame_manager, slot, self.detector_config.model
             )

@@ -150,6 +150,26 @@ class TestBetaMigration(unittest.TestCase):
             self.assertFalse(all_pipelined(model_detectors(config, cpu)))
             self.assertEqual(regions_in_flight(model_detectors(config, cpu)), 1)
 
+    @unittest.skipUnless(sys.platform == "linux", "Watchdog imports require Linux")
+    def test_dead_mps_client_restarts_only_its_detector(self):
+        from frigate.watchdog import FrigateWatchdog
+
+        detector = Mock()
+        detector.detection_start.value = 0.0
+        detector.detect_process.is_alive.return_value = False
+        detector.detector_config = types.SimpleNamespace(
+            type="hailo", multi_process_service=True
+        )
+        watchdog = FrigateWatchdog({"hailo:PCIe": detector}, Mock())
+        with (
+            patch("frigate.watchdog.restart_frigate") as restart,
+            patch("frigate.watchdog.raise_notice") as notice,
+        ):
+            watchdog._check_detectors()
+        detector.start_or_restart.assert_called_once_with()
+        restart.assert_not_called()
+        notice.assert_called_once()
+
     @unittest.skipUnless(sys.platform == "linux", "Full config requires Linux")
     def test_async_rejects_duplicate_runners_for_one_scene(self):
         from frigate.config.config import FrigateConfig

@@ -548,8 +548,16 @@
           "x-public": true
         },
         "model_size": {
-          "$ref": "#/$defs/ModelSizeEnum",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ModelSizeEnum"
+            },
+            {
+              "$ref": "#/$defs/FaceModelSizeEnum"
+            }
+          ],
           "description": "Configured model size",
+          "title": "Model Size",
           "x-public": true
         }
       },
@@ -560,6 +568,15 @@
       ],
       "title": "EnrichmentUsage",
       "type": "object"
+    },
+    "FaceModelSizeEnum": {
+      "enum": [
+        "small",
+        "large",
+        "hailo"
+      ],
+      "title": "FaceModelSizeEnum",
+      "type": "string"
     },
     "FeaturesSection": {
       "additionalProperties": false,

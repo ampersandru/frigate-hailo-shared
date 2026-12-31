@@ -30,7 +30,7 @@ jobs:
           path: |
             docs/static/frigate-api.yaml
             docs/static/frigate-analytics-schema.json
-            web/locales/en/config/
+            web/public/locales/en/config/
       - name: Test pipeline, camera counters, MPS, dashboard and Whisper API
         run: |
           export PYTHONPATH="$PWD"
