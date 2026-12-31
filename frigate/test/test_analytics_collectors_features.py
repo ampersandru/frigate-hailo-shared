@@ -117,6 +117,7 @@ class TestFeatureMappings(unittest.TestCase):
     def test_enrichment_device_labels(self):
         cases = {
             "CPU": EnrichmentDevice.cpu,
+            "Hailo MPS": EnrichmentDevice.hailo,
             "MIGraphX": EnrichmentDevice.migraphx,
             "OpenVINO NPU": EnrichmentDevice.openvino_npu,
             "OpenVINO GPU.0,CPU": EnrichmentDevice.openvino_gpu,
@@ -135,6 +136,10 @@ class TestFeatureMappings(unittest.TestCase):
         self.assertEqual(features.semantic_model("jinav2"), SemanticSearchModel.jinav2)
         self.assertEqual(
             features.semantic_model("my-ollama"), SemanticSearchModel.genai
+        )
+        self.assertEqual(
+            features.semantic_model("hailo_clip_vit_b32"),
+            SemanticSearchModel.hailo_clip_vit_b32,
         )
         self.assertIsNone(features.semantic_model(None))
         self.assertEqual(features.transcription_model("openai"), "genai")

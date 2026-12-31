@@ -23,6 +23,7 @@ from frigate.models import User
 
 RUNTIME_DEVICES = {
     "cpu": EnrichmentDevice.cpu,
+    "hailo mps": EnrichmentDevice.hailo,
     "cuda": EnrichmentDevice.cuda,
     "tensorrt": EnrichmentDevice.tensorrt,
     "migraphx": EnrichmentDevice.migraphx,
@@ -64,7 +65,7 @@ def semantic_model(model: object) -> SemanticSearchModel | None:
     if name is None:
         return None
 
-    if name in ("jinav1", "jinav2"):
+    if name in ("jinav1", "jinav2", "hailo_clip_vit_b32"):
         return SemanticSearchModel(name)
 
     return SemanticSearchModel.genai

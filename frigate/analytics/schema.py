@@ -137,12 +137,14 @@ class EnrichmentDevice(StrEnum):
     openvino_cpu = "openvino_cpu"
     openvino_gpu = "openvino_gpu"
     openvino_npu = "openvino_npu"
+    hailo = "hailo"
     other = "other"
 
 
 class SemanticSearchModel(StrEnum):
     jinav1 = "jinav1"
     jinav2 = "jinav2"
+    hailo_clip_vit_b32 = "hailo_clip_vit_b32"
     genai = "genai"
 
 
