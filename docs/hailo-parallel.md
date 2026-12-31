@@ -36,14 +36,16 @@ is no silent fallback from an unreachable external endpoint.
 ## Controls
 
 ```yaml
-detectors:
-  hailo:
-    type: hailo8l
-    multi_process_service: true
-    async_mode: true
-    batch_size: 4
-    max_in_flight: 16
-    parallel_regions: 1
+models:
+  - scene: default
+    devices: ["hailo:PCIe"]
+    path: /config/model_cache/hailo/object.hef  # Use your existing HEF or plus:// model
+    hailo:
+      multi_process_service: true
+      async_mode: true
+      batch_size: 4
+      max_in_flight: 16
+      parallel_regions: 1
 networking:
   hailo_service_address: ""  # Built-in MPS; set host:port for external MPS
 ```
@@ -55,14 +57,14 @@ networking:
 | `max_in_flight` | `16` | 1 to 64; bounds live object bindings/submissions; capped by SDK queue capacity |
 | `parallel_regions` | `1` | 1 to 4; simultaneous regions within one camera frame, only with async enabled |
 
-Controls are exposed by Frigate's schema-driven detector settings UI. Config
+Controls are exposed by Frigate's schema-driven model settings UI. Config
 translations are generated from source during the image build. All changes
 require restarting Frigate. The effective batch is capped by max_in_flight and
 SDK capacity; an SDK batch-size rejection retries smaller batches, while unrelated
 configuration errors fail visibly. The chosen limits appear in client diagnostic
 details. They are limits, not a guarantee the device has that many requests queued.
 
-The initial pipeline supports **one configured object detector**. It still shares
+The initial pipeline supports **one detection process per async model scene**. It still shares
 MPS with face, bird and Whisper; those are enrichment clients, not additional
 object detectors. Multiple object detectors are rejected with a config error in
 pipelined mode because their shared result buffers do not provide safe ownership

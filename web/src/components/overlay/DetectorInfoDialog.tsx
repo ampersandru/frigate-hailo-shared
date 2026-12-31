@@ -377,8 +377,8 @@ export default function DetectorInfoDialog({
           <Button
             variant="secondary"
             disabled={!data}
-            onClick={() => {
-              const success = copy(
+            onClick={async () => {
+              const success = await copy(
                 JSON.stringify(
                   { hailo_mps: info, detectors: data?.detectors },
                   null,

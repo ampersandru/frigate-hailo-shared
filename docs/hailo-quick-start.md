@@ -4,7 +4,9 @@ Use the primary **hailo-mps-parallel** branch. One Frigate image supports built-
 or external native HailoRT MPS, with async detection optional. Start with the
 built-in service unless you need to share it with another application/container.
 
-**Security/runtime baseline:** Frigate 0.18.4 and HailoRT 4.21.0. The default daemon includes the [documented keepalive clock patch](hailo-recovery.md); native model APIs and the inference protocol remain unchanged.
+**Security/runtime baseline:** Frigate 0.19.0-beta1 and HailoRT 4.21.0. The default daemon includes the [documented keepalive clock patch](hailo-recovery.md); native model APIs and the inference protocol remain unchanged.
+
+Read [beta migration requirements](hailo-019-beta1.md), especially database backup and non-root permissions, before using existing data.
 
 ## 1. Build the Frigate image
 
@@ -27,7 +29,7 @@ export FRIGATE_MEDIA_DIR=/srv/frigate/media
 docker compose -f docker/hailo-mps/compose.bundled.yaml build frigate
 ```
 
-This builds target `frigate-mps` as `frigate-hailo-mps:0.18.4-test`, including
+This builds target `frigate-mps` as `frigate-hailo-mps:0.19.0-beta1-test`, including
 Hailo's native service. You do **not** need to build the separate `hailort-service`
 or `whisper` targets for a built-in deployment. For deployment history, tag your
 image with the source revision rather than relying on the mutable test tag.
@@ -35,7 +37,7 @@ image with the source revision rather than relying on the mutable test tag.
 You can build on a faster machine and transfer the image to the Hailo host:
 
 ```sh
-docker save frigate-hailo-mps:0.18.4-test -o /tmp/frigate-hailo-mps.tar
+docker save frigate-hailo-mps:0.19.0-beta1-test -o /tmp/frigate-hailo-mps.tar
 scp /tmp/frigate-hailo-mps.tar USER@HAILO_HOST:/tmp/
 # On the Hailo host:
 docker load -i /tmp/frigate-hailo-mps.tar
@@ -65,8 +67,8 @@ video acceleration. Open **https://HOST:8971**, sign in, then open **Settings**.
 1. Open **Settings > Networking**.
 2. Leave **External HailoRT service address** **blank**. Blank selects the built-in
    daemon; there is no separate "enable built-in service" switch.
-3. Open **Settings > Detectors and model**. Add/edit a Hailo detector using
-   **Hailo-8/Hailo-8L** (`type: hailo8l`) and your compatible object model.
+3. Open **Settings > Detection models**. Add/edit a model, select
+   **Hailo** hardware (`devices: ["hailo:PCIe"]`), and retain your compatible object HEF or Frigate+ model. Expand its **Hailo MPS and async settings**.
 4. Enable **Use HailoRT sharing service**. This image also enables MPS automatically
    for its Hailo object detector; the explicit switch records your intent.
 5. Save and restart as prompted. Switching from external to built-in mode requires
@@ -80,7 +82,7 @@ for that layout; the UI setting alone cannot change Docker device mappings.
 
 ## 3. Enable async object detection
 
-In **Settings > Detectors and model**, edit the Hailo detector:
+In **Settings > Detection models**, edit the model and expand **Hailo MPS and async settings**:
 
 | Setting | Starting value |
 | --- | --- |
@@ -92,7 +94,7 @@ In **Settings > Detectors and model**, edit the Hailo detector:
 
 Save and restart Frigate. Async works with built-in **or** external MPS. It keeps
 requests in flight instead of waiting for each crop serially. The current async
-pipeline supports **one configured object detector**; face/bird clients are
+pipeline supports **one detection process per async model scene**; face/bird clients are
 separate and can still share the service. Larger values are not always faster.
 SDK capacity can reduce the effective outstanding limit; the reported batch-4
 hardware test requested 16 but used 8 slots.

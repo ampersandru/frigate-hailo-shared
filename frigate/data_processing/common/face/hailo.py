@@ -12,7 +12,7 @@ import numpy as np
 
 from frigate.config import FrigateConfig
 from frigate.const import FACE_DIR
-from frigate.data_processing.common.face.model import (
+from frigate.data_processing.common.face.recognizer import (
     FaceRecognizer,
     build_class_mean,
     similarity_to_confidence,

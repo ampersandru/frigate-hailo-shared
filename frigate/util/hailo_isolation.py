@@ -101,6 +101,12 @@ class IsolatedModel:
         try:
             self._receive(30)
             self.recovery.ready()
+            from frigate.util.hailo_diagnostics import report_hailo_device
+
+            report_hailo_device(
+                self.args[0] if self.args else self.kwargs["path"],
+                self.args[2] if len(self.args) > 2 else self.kwargs["kind"],
+            )
         except (RuntimeError, TimeoutError):
             self._discard("initialization_failed")
             raise

@@ -6,7 +6,6 @@ input frame's pixel value as its score, so a result written for the wrong
 request is visible.
 """
 
-import datetime
 import multiprocessing as mp
 import os
 import queue
@@ -72,7 +71,9 @@ def make_runner(
         [CAM],
         SimpleNamespace(value=0.0),
         SimpleNamespace(value=0.0),
-        SimpleNamespace(logger=None, detectors=dict.fromkeys(range(detectors))),
+        SimpleNamespace(
+            logger=None, devices_for_model=lambda model: list(range(detectors))
+        ),
         detector_config or SimpleNamespace(model=model),
         stop_event,
         threading.Event(),
@@ -97,7 +98,13 @@ def start_process(cfg) -> tuple[str, base.ObjectDetectProcess]:
             "d",
             queue.Queue(),
             [],
-            SimpleNamespace(detectors={"d": cfg}),
+            SimpleNamespace(
+                devices_for_model=lambda model: [
+                    __import__(
+                        "frigate.detectors.device", fromlist=["parse_device"]
+                    ).parse_device(cfg.type)
+                ]
+            ),
             cfg,
             threading.Event(),
         )
@@ -279,7 +286,7 @@ class TestRoundTrip(RunnerHarness):
         self.assertEqual(self.runner._waiting, set())
         self.assertEqual(self.runner.start_time.value, 0.0)
 
-        before = datetime.datetime.now().timestamp()
+        before = time.monotonic()
         request = self.send(4)
         self.detector.sent.get(timeout=5)
         self.assertGreaterEqual(self.runner.start_time.value, before, "armed afresh")
@@ -348,7 +355,7 @@ class TestRoundTrip(RunnerHarness):
 
     def test_a_result_before_send_returns_is_accepted(self):
         self.detector.handled = lambda: (
-            self.runner.avg_speed.value != 0.0
+            self.runner.avg_speed.current() != 0.0
             or self.runner.late_results_total.value > 0
         )
         request = self.send(6)
@@ -377,7 +384,7 @@ class TestRoundTrip(RunnerHarness):
 
         # its reply is published, and waits in the camera's socket
         self.detector.results.put((first, result_for(1)))
-        self.assertTrue(wait_until(lambda: self.runner.avg_speed.value != 0.0))
+        self.assertTrue(wait_until(lambda: self.runner.avg_speed.current() != 0.0))
 
         done: queue.Queue = queue.Queue()
         threading.Thread(
@@ -524,7 +531,7 @@ class QueueRunner(base.PipelinedDetectorRunner):
         self._detector = _UnansweredSends()  # type: ignore[assignment]
         t = threading.Thread(target=self._detect_worker)
         t.start()
-        self.avg_speed.value = 1.0  # running
+        self.avg_speed.update(1.0)  # running
         while not self._stopping():
             time.sleep(0.05)
         self.start_time.value = 1.0  # armed as it stops, by a late send

@@ -1,6 +1,6 @@
 # Hailo service recovery and vendor provenance
 
-Current builds include upstream **Frigate 0.18.4** and its security fixes. Runtime
+Current builds include upstream **Frigate 0.19.0-beta1** and its security fixes. Runtime
 and host-driver compatibility remains HailoRT **4.21.0**. Existing HEFs do not need
 to be rebuilt for these changes.
 

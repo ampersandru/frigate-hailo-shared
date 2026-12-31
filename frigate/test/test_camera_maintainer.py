@@ -85,10 +85,16 @@ class TestCameraTrackerRequestIds(unittest.TestCase):
         maintainer.camera_counters = {"cam": MagicMock()}
         maintainer.ptz_metrics = {"cam": MagicMock()}
         maintainer.region_grids = {"cam": []}
-        maintainer.detection_queue = MagicMock()
+        maintainer.detection_queues = {
+            maintainer.config.model_for_camera.return_value.scene: MagicMock()
+        }
         maintainer.detected_frames_queue = MagicMock()
         with (
             patch("frigate.camera.maintainer.CameraTracker") as tracker,
+            patch(
+                "frigate.camera.maintainer.model_detectors",
+                return_value={"d": MagicMock()},
+            ) as scene_detectors,
             patch(
                 "frigate.camera.maintainer.all_pipelined", return_value=pipelined
             ) as all_pipelined,
@@ -101,7 +107,7 @@ class TestCameraTrackerRequestIds(unittest.TestCase):
             maintainer._CameraMaintainer__start_camera_processor(
                 "cam", MagicMock(enabled_in_config=True)
             )
-        all_pipelined.assert_called_once_with(maintainer.config.detectors)
+        all_pipelined.assert_called_once_with(scene_detectors.return_value)
         return tracker
 
     def test_cameras_send_request_ids_only_to_pipelined_detectors(self) -> None:

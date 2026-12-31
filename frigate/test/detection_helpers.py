@@ -59,6 +59,35 @@ def stub_maintainer(detectors: dict) -> "CameraMaintainer":
         model=SimpleNamespace(width=320, height=320, merged_labelmap={}),
         logger=None,
     )
+    from frigate.detectors.detector_config import ModelConfig
+    from frigate.detectors.device import parse_device
+
+    options = next(iter(detectors.values())) if detectors else None
+    model = ModelConfig(
+        width=320,
+        height=320,
+        devices=["hailo"] if options and options.type == "hailo" else ["cpu"],
+    )
+    if options and options.type == "hailo":
+        from frigate.detectors.detector_config import HailoModelOptions
+
+        model.hailo = HailoModelOptions(
+            **{
+                key: getattr(options, key)
+                for key in (
+                    "async_mode",
+                    "batch_size",
+                    "max_in_flight",
+                    "parallel_regions",
+                )
+            }
+        )
+    maintainer.config.models = [model]
+    maintainer.config.model_for_camera = lambda name: model
+    maintainer.config.devices_for_model = lambda selected: [
+        parse_device(device) for device in selected.devices
+    ]
+    maintainer.detection_queues = {"default": None}
     maintainer.regions_in_flight = regions_in_flight(detectors)
     maintainer.detection_shms = []
     maintainer.camera_stop_events = {}

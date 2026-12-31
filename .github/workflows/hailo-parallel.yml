@@ -12,7 +12,7 @@ permissions:
 jobs:
   tests:
     runs-on: ubuntu-24.04
-    container: ghcr.io/blakeblackshear/frigate:0.18.4
+    container: ghcr.io/blakeblackshear/frigate:0.19.0-beta1
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
@@ -31,6 +31,7 @@ jobs:
             frigate.test.test_object_detector_signaler \
             frigate.test.test_hailo_mps \
             frigate.test.test_hailo_recovery \
+            frigate.test.test_hailo_beta \
             frigate.test.test_hailo_ppocr \
             frigate.test.test_hailo_model_download \
             frigate.test.test_hailo_experimental \

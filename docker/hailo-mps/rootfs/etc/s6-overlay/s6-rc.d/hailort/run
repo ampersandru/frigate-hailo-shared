@@ -4,4 +4,7 @@ if [ "${HAILO_MPS_EXTERNAL:-0}" = "1" ]; then
     exec sleep infinity
 fi
 python3 -c 'import pathlib, uuid; pathlib.Path("/run/hailort-service-generation").write_text(uuid.uuid4().hex)'
+if [ "$(id -u)" = "0" ] && [ "${FRIGATE_RUN_AS_ROOT:-false}" != "true" ] && ! /usr/local/bin/service-runs-as-root hailort; then
+    exec s6-setuidgid frigate env HOME=/config /opt/hailort-mps/bin/hailort_service standalone
+fi
 exec /opt/hailort-mps/bin/hailort_service standalone

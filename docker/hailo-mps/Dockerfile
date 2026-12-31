@@ -1,8 +1,11 @@
 # syntax=docker/dockerfile:1
-ARG BASE_IMAGE=ghcr.io/blakeblackshear/frigate:0.18.4
+ARG BASE_IMAGE=ghcr.io/blakeblackshear/frigate:0.19.0-beta1
 
 FROM ${BASE_IMAGE} AS mps-base
 ENV PYTHONPATH=/opt/frigate
+ENV HAILO_MPS_PACKAGED_RUNTIME=1
+COPY docker/hailo-mps/install_bindings.py /tmp/install-hailo-bindings.py
+RUN python3 /tmp/install-hailo-bindings.py && rm /tmp/install-hailo-bindings.py
 ARG APT_SUITE=""
 COPY docker/hailo-external/configure_apt.sh /tmp/configure-hailo-apt.sh
 RUN sh /tmp/configure-hailo-apt.sh && rm /tmp/configure-hailo-apt.sh
@@ -36,7 +39,7 @@ RUN git clone --depth 1 --branch v4.21.0 https://github.com/hailo-ai/hailort.git
       "$HAILORT_REVISION" "$HAILORT_KEEPALIVE_STEADY_CLOCK" /tmp/keepalive-steady-clock.patch \
     && cc -Wall -Wextra -Werror -shared -fPIC -O2 /tmp/clock_step.c -o /tmp/clock_step.so
 
-FROM node:20 AS web-build
+FROM node:22 AS web-build
 ENV NODE_OPTIONS=--max-old-space-size=4096
 WORKDIR /web
 COPY web/package.json web/package-lock.json ./
@@ -72,7 +75,7 @@ RUN chmod +x /etc/s6-overlay/s6-rc.d/frigate/run /etc/s6-overlay/s6-rc.d/hailort
     && python3 /opt/frigate/docker/hailo-mps/check_runtime.py \
     && python3 /opt/frigate/docker/hailo-mps/write_build_info.py \
     && python3 -m compileall -q frigate \
-    && python3 -m unittest frigate.test.test_hailo_mps frigate.test.test_hailo_recovery frigate.test.test_hailo_ppocr frigate.test.test_hailo_model_download frigate.test.test_hailo_experimental frigate.test.test_hailo_diagnostics frigate.test.test_hailo_service \
+    && python3 -m unittest frigate.test.test_hailo_mps frigate.test.test_hailo_recovery frigate.test.test_hailo_beta frigate.test.test_hailo_ppocr frigate.test.test_hailo_model_download frigate.test.test_hailo_experimental frigate.test.test_hailo_diagnostics frigate.test.test_hailo_service \
     && python3 generate_config_translations.py \
     && cp web/public/locales/en/config/*.json web/locales/en/config/
 # One Frigate image: blank configured address runs bundled MPS; a TCP address

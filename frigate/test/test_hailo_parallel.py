@@ -244,7 +244,7 @@ class TestIsolatedPipeline(unittest.TestCase):
 
     def setUp(self):
         self.fake = load("fake_pipeline_sdk", "frigate/test/fake_hailo_platform.py")
-        tree = ast.parse((ROOT / "frigate/detectors/plugins/hailo8l.py").read_text())
+        tree = ast.parse((ROOT / "frigate/detectors/plugins/hailo.py").read_text())
         names = {"HailoPipeline", "read_output", "to_detections"}
         nodes = [
             n

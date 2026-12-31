@@ -50,7 +50,7 @@ MODEL_SIZE = 320 * 320 * 3  # detector_cfg's default model
 
 
 def hailo(**fields):
-    return detector_cfg("hailo8l", **fields)
+    return detector_cfg("hailo", **fields)
 
 
 def pipelined(slots: int) -> dict:
@@ -150,12 +150,13 @@ class TestApp(ShmTestCase):
         from frigate.app import FrigateApp
 
         app = SimpleNamespace(
-            config=SimpleNamespace(cameras={self.CAMERA: None}, detectors=detectors),
+            config=stub_maintainer(detectors).config,
             detection_shms=[],
             detectors={},
-            detection_queue=None,
+            detection_queues={"default": None},
             stop_event=None,
         )
+        app.config.cameras = {self.CAMERA: None}
         with patch("frigate.app.ObjectDetectProcess"):
             FrigateApp.start_detectors(app)
         self.addCleanup(lambda: [s.close() for s in app.detection_shms])
@@ -192,9 +193,20 @@ class TestConfigWarning(unittest.TestCase):
     def validate(self, detectors: dict) -> None:
         from frigate.config import FrigateConfig
 
+        first = next(iter(detectors.values()))
+        options = {
+            key: first[key]
+            for key in ("async_mode", "parallel_regions", "batch_size", "max_in_flight")
+            if key in first
+        }
+        model = {
+            "devices": [detector.get("type", "cpu") for detector in detectors.values()]
+        }
+        if first.get("type") == "hailo":
+            model["hailo"] = options
         FrigateConfig(
             mqtt={"host": "mqtt"},
-            detectors=detectors,
+            models=[model],
             cameras={
                 "cam": {
                     "ffmpeg": {
@@ -209,7 +221,7 @@ class TestConfigWarning(unittest.TestCase):
 
     def test_regions_that_cannot_apply_are_warned_about(self):
         cases = {
-            "not pipelined": {"a": {"type": "hailo8l", "parallel_regions": 3}},
+            "not pipelined": {"a": {"type": "hailo", "parallel_regions": 3}},
         }
         for case, detectors in cases.items():
             with self.subTest(case=case):
@@ -223,17 +235,17 @@ class TestConfigWarning(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "exactly one"):
             self.validate(
                 {
-                    "a": {"type": "hailo8l", "async_mode": True, "parallel_regions": 2},
-                    "b": {"type": "hailo8l", "async_mode": True, "parallel_regions": 3},
+                    "a": {"type": "hailo", "async_mode": True, "parallel_regions": 2},
+                    "b": {"type": "hailo", "async_mode": True, "parallel_regions": 3},
                 }
             )
 
     def test_configs_that_apply_or_do_not_ask_warn_about_nothing(self):
         cases = {
             "cpu": {"a": {"type": "cpu"}},
-            "hailo defaults": {"a": {"type": "hailo8l"}},
+            "hailo defaults": {"a": {"type": "hailo"}},
             "pipelined alone": {
-                "a": {"type": "hailo8l", "async_mode": True, "parallel_regions": 4}
+                "a": {"type": "hailo", "async_mode": True, "parallel_regions": 4}
             },
         }
         for case, detectors in cases.items():

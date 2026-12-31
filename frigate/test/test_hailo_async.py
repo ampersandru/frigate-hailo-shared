@@ -18,7 +18,7 @@ from unittest.mock import patch
 import numpy as np
 
 from frigate.detectors import is_pipelined
-from frigate.detectors.plugins import hailo8l
+from frigate.detectors.plugins import hailo as hailo8l
 from frigate.object_detection import base
 from frigate.test import fake_hailo_platform as fake
 from frigate.test.detection_helpers import H, W
@@ -32,7 +32,7 @@ from frigate.test.test_pipelined_detector_runner import (
 )
 
 SIZE = fake.INPUT_SHAPE[0]
-PLUGIN = "frigate.detectors.plugins.hailo8l"
+PLUGIN = "frigate.detectors.plugins.hailo"
 NEVER_S = 0.05  # how long to wait for an answer that is known never to come
 
 
@@ -73,6 +73,7 @@ class HailoFake:
     def setUp(self) -> None:
         for p in (
             patch.dict(sys.modules, {"hailo_platform": fake}),
+            patch.object(hailo8l.HailoDetector, "activate_dependencies"),
             patch.object(hailo8l, "detect_hailo_arch", return_value="hailo8"),
             # a stopping result thread notices sooner
             patch.object(hailo8l, "ASYNC_WAIT_S", 0.05),
@@ -91,7 +92,7 @@ class HailoFake:
         kw.setdefault("batch_size", 16)
         kw.setdefault("max_in_flight", 32)
         return hailo8l.HailoDetectorConfig(
-            type="hailo8l",
+            type="hailo",
             model={"path": self.hef, "width": size, "height": size},
             **kw,
         )
@@ -132,11 +133,11 @@ class TestMpsPipeline(HailoFake, unittest.TestCase):
 
 class TestSelection(unittest.TestCase):
     def test_pipelined_follows_async_mode(self):
-        self.assertFalse(is_pipelined(detector_cfg("hailo8l", async_mode=False)))
-        self.assertTrue(is_pipelined(detector_cfg("hailo8l", async_mode=True)))
+        self.assertFalse(is_pipelined(detector_cfg("hailo", async_mode=False)))
+        self.assertTrue(is_pipelined(detector_cfg("hailo", async_mode=True)))
 
     def test_async_mode_starts_the_pipelined_runner(self):
-        started, process = start_process(detector_cfg("hailo8l", async_mode=True))
+        started, process = start_process(detector_cfg("hailo", async_mode=True))
         self.assertEqual(started, "PipelinedDetectorRunner")
         self.assertTrue(process.pipelined)
 

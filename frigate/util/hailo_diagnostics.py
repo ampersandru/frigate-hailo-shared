@@ -18,6 +18,25 @@ import psutil
 from frigate.util.hailo_service import parse_service_address, service_reachable
 
 logger = logging.getLogger(__name__)
+
+
+def report_hailo_device(path: str, kind: str) -> None:
+    """Publish configured enrichment placement to the beta's runtime registry."""
+    import sys
+
+    registry = sys.modules.get("frigate.detectors.detection_runners")
+    model_type = {
+        "embedding": "arcface",
+        "bird": "hailo_bird",
+        "lpr": "hailo_lprnet",
+        "lpr_ppocr": "hailo_ppocr",
+        "semantic_image": "hailo_clip",
+        "semantic_text": "hailo_clip",
+    }.get(kind)
+    if registry is not None and model_type is not None:
+        registry.record_loaded_device(str(path), model_type, "Hailo MPS")
+
+
 METRICS_DIR = Path("/dev/shm/frigate-hailo-mps")
 
 

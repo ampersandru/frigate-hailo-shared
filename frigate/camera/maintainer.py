@@ -15,9 +15,14 @@ from frigate.config.camera.updater import (
     CameraConfigUpdateSubscriber,
 )
 from frigate.const import REPLAY_CAMERA_PREFIX
-from frigate.detectors import all_pipelined, detection_input_size, regions_in_flight
+from frigate.detectors import (
+    all_pipelined,
+    model_detectors,
+    regions_in_flight,
+)
 from frigate.models import Regions
 from frigate.object_detection.base import open_detection_shms
+from frigate.object_detection.util import create_detection_input_shm
 from frigate.util.builtin import empty_and_close_queue
 from frigate.util.image import SharedMemoryFrameManager, UntrackedSharedMemory
 from frigate.util.object import get_camera_regions_grid
@@ -31,7 +36,7 @@ class CameraMaintainer(threading.Thread):
     def __init__(
         self,
         config: FrigateConfig,
-        detection_queue: Queue,
+        detection_queues: dict[str, Queue],
         detected_frames_queue: Queue,
         camera_metrics: DictProxy,
         camera_counters: dict[str, CameraCounters],
@@ -41,13 +46,16 @@ class CameraMaintainer(threading.Thread):
     ):
         super().__init__(name="camera_processor")
         self.config = config
-        self.detection_queue = detection_queue
+        self.detection_queues = detection_queues
         self.detected_frames_queue = detected_frames_queue
         self.stop_event = stop_event
         self.camera_metrics = camera_metrics
         self.camera_counters = camera_counters
         self.ptz_metrics = ptz_metrics
-        self.regions_in_flight = regions_in_flight(self.config.detectors)
+        self.regions_in_flight = max(
+            regions_in_flight(model_detectors(self.config, model))
+            for model in self.config.models
+        )
         self.frame_manager = SharedMemoryFrameManager()
         self.region_grids: dict[str, list[list[dict[str, int]]]] = {}
         self.update_subscriber = CameraConfigUpdateSubscriber(
@@ -87,10 +95,11 @@ class CameraMaintainer(threading.Thread):
         # create or update region grids for each camera
         for camera in self.config.cameras.values():
             assert camera.name is not None
+            model = self.config.model_for_camera(camera.name)
             self.region_grids[camera.name] = get_camera_regions_grid(
                 camera.name,
                 camera.detect,
-                max(self.config.model.width, self.config.model.height),
+                max(model.width, model.height),
             )
 
     def __calculate_shm_frame_count(self) -> int:
@@ -130,47 +139,33 @@ class CameraMaintainer(threading.Thread):
             return
 
         camera_stop_event = self.__ensure_camera_stop_event(name)
+        model = self.config.model_for_camera(name)
 
         if runtime:
             self.camera_counters[name] = CameraCounters()
             self.camera_metrics[name] = CameraMetrics(self.metrics_manager)
-            self.ptz_metrics[name] = PTZMetrics(
-                autotracker_enabled=config.onvif.autotracking.enabled
-            )
+            self.ptz_metrics[name] = PTZMetrics()
             self.region_grids[name] = get_camera_regions_grid(
                 name,
                 config.detect,
-                max(self.config.model.width, self.config.model.height),
+                max(model.width, model.height),
             )
 
-            if self.regions_in_flight > 1:
+            if regions_in_flight(model_detectors(self.config, model)) > 1:
                 self.__open_detection_shms(name)
             else:
-                try:
-                    largest_frame = max(
-                        [
-                            det.model.height * det.model.width * 3
-                            if det.model is not None
-                            else 320
-                            for det in self.config.detectors.values()
-                        ]
-                    )
-                    UntrackedSharedMemory(
-                        name=f"out-{name}", create=True, size=20 * 6 * 4
-                    )
-                    UntrackedSharedMemory(
-                        name=name,
-                        create=True,
-                        size=largest_frame,
-                    )
-                except FileExistsError:
-                    pass
+                create_detection_input_shm(name, self.config.models)
+
+            try:
+                UntrackedSharedMemory(name=f"out-{name}", create=True, size=20 * 6 * 4)
+            except FileExistsError:
+                pass
 
         camera_process = CameraTracker(
             config,
-            self.config.model,
-            self.config.model.merged_labelmap,
-            self.detection_queue,
+            model,
+            model.merged_labelmap,
+            self.detection_queues[model.scene],
             self.detected_frames_queue,
             self.camera_metrics[name],
             self.camera_counters[name],
@@ -178,8 +173,8 @@ class CameraMaintainer(threading.Thread):
             self.region_grids[name],
             camera_stop_event,
             self.config.logger,
-            request_ids=all_pipelined(self.config.detectors),
-            regions_in_flight=self.regions_in_flight,
+            request_ids=all_pipelined(model_detectors(self.config, model)),
+            regions_in_flight=regions_in_flight(model_detectors(self.config, model)),
         )
         self.camera_processes[name] = camera_process
         camera_process.start()
@@ -190,8 +185,10 @@ class CameraMaintainer(threading.Thread):
         """Every request slot of a camera added at runtime."""
         for shm, created in open_detection_shms(
             camera,
-            self.regions_in_flight,
-            detection_input_size(self.config.detectors),
+            regions_in_flight(
+                model_detectors(self.config, self.config.model_for_camera(camera))
+            ),
+            max(model.height * model.width * 3 for model in self.config.models),
         ):
             if created:
                 self.detection_shms.append(shm)
@@ -219,6 +216,10 @@ class CameraMaintainer(threading.Thread):
         for i in range(count):
             frame_size = config.frame_shape_yuv[0] * config.frame_shape_yuv[1]
             self.frame_manager.create(f"{config.name}_frame{i}", frame_size)
+
+        # a leftover ledger from an unclean exit may be the wrong length
+        self.frame_manager.delete(f"{config.name}_frame_times")
+        self.frame_manager.create(f"{config.name}_frame_times", max(count, 1) * 8)
 
         capture_process = CameraCapture(
             config,

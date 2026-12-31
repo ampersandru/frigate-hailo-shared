@@ -6,7 +6,7 @@ import copy from "copy-to-clipboard";
 import DetectorInfoDialog from "./DetectorInfoDialog";
 
 vi.mock("swr", () => ({ default: vi.fn() }));
-vi.mock("copy-to-clipboard", () => ({ default: vi.fn(() => true) }));
+vi.mock("copy-to-clipboard", () => ({ default: vi.fn(async () => true) }));
 vi.mock("react-i18next", () => ({
   useTranslation: () => ({ t: (key: string) => key }),
 }));
@@ -28,7 +28,7 @@ describe("Detector hardware diagnostics", () => {
     container.remove();
   });
 
-  it("shows per-client telemetry and copies only diagnostics", () => {
+  it("shows per-client telemetry and copies only diagnostics", async () => {
     vi.mocked(useSWR).mockReturnValue({
       data: {
         embeddings: {
@@ -133,7 +133,7 @@ describe("Detector hardware diagnostics", () => {
     const button = [...document.body.querySelectorAll("button")].find(
       (element) => element.textContent === "detectorInfo.copy",
     )!;
-    act(() => button.click());
+    await act(async () => button.click());
     const payload = vi.mocked(copy).mock.calls[0][0];
     expect(payload).toContain("face.hef");
     expect(payload).not.toContain("private_camera");

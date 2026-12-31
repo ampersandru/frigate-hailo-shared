@@ -2,7 +2,7 @@ name: frigate-hailo-mps-lab
 
 services:
   frigate:
-    image: frigate-hailo-mps:0.18.4-test
+    image: frigate-hailo-mps:0.19.0-beta1-test
     build:
       context: ../..
       dockerfile: docker/hailo-mps/Dockerfile
@@ -12,6 +12,7 @@ services:
         BUILD_NOTES: ${FRIGATE_MPS_BUILD_NOTES:-}
     # s6 must remain PID 1. The vendor daemon and Frigate share namespaces here.
     ipc: shareable
+    # 0.19 runs as UID/GID 1000 by default. Pre-own an external database mount.
     shm_size: 512mb
     devices:
       - /dev/hailo0:/dev/hailo0
@@ -28,7 +29,7 @@ services:
   # Optional independent client for the multi-process hardware proof.
   probe:
     profiles: [proof]
-    image: frigate-hailo-mps:0.18.4-test
+    image: frigate-hailo-mps:0.19.0-beta1-test
     depends_on:
       frigate:
         condition: service_started

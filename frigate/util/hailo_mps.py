@@ -217,6 +217,10 @@ class MPSModel:
             self.stack = stack.pop_all()
             self.diagnostics.loaded = True
             self.diagnostics.publish(force=True)
+            if not self.worker:
+                from frigate.util.hailo_diagnostics import report_hailo_device
+
+                report_hailo_device(self.path, self.kind)
 
     def _clear_handles(self):
         """Drop bindings and model handles after shutdown but before VDevice release."""

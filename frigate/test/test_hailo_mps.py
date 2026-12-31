@@ -418,15 +418,17 @@ class TestHailoMPSConfig(unittest.TestCase):
                     {
                         "mqtt": {"enabled": False},
                         "cameras": {},
-                        "detectors": {"hailo": {"type": "hailo8l"}},
-                        "model": {"path": "/config/model_cache/test.hef"},
+                        "models": [
+                            {
+                                "devices": ["hailo"],
+                                "path": "/config/model_cache/test.hef",
+                            }
+                        ],
                         "face_recognition": face,
                         "classification": {"bird": bird},
                     }
                 )
-                self.assertEqual(
-                    config.detectors["hailo"].multi_process_service, expected
-                )
+                self.assertEqual(config.models[0].hailo.multi_process_service, expected)
 
 
 class TestUnifiedServiceConfig(unittest.TestCase):
@@ -441,11 +443,12 @@ class TestUnifiedServiceConfig(unittest.TestCase):
                 {
                     "mqtt": {"enabled": False},
                     "cameras": {},
-                    "detectors": {"hailo": {"type": "hailo8l"}},
-                    "model": {"path": "/config/model_cache/test.hef"},
+                    "models": [
+                        {"devices": ["hailo"], "path": "/config/model_cache/test.hef"}
+                    ],
                 }
             )
-        self.assertTrue(config.detectors["hailo"].multi_process_service)
+        self.assertTrue(config.models[0].hailo.multi_process_service)
 
 
 class TestHailoBirdAdapter(unittest.TestCase):

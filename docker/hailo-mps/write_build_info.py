@@ -24,7 +24,7 @@ files = [
     "frigate/data_processing/common/face/hailo.py",
     "frigate/data_processing/real_time/face.py",
     "frigate/data_processing/real_time/bird.py",
-    "frigate/detectors/plugins/hailo8l.py",
+    "frigate/detectors/plugins/hailo.py",
     "frigate/config/classification.py",
     "frigate/config/config.py",
 ]
