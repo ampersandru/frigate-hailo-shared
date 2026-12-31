@@ -351,23 +351,30 @@ class TestMaintainer(ShmTestCase):
 
 class TestShmSizing(unittest.TestCase):
     def sizing(self, detectors: dict, total_mb: int = 1024, cameras: int = 1):
-        config = SimpleNamespace(
-            birdseye=SimpleNamespace(restream=False),
-            cameras={
-                f"c{i}": SimpleNamespace(
-                    enabled_in_config=True,
-                    detect=SimpleNamespace(width=1280, height=720),
+        from frigate.config import FrigateConfig
+
+        first = next(iter(detectors.values()))
+        model = {"devices": [first.type], "width": 320, "height": 320}
+        if first.type == "hailo":
+            model["hailo"] = {
+                key: getattr(first, key)
+                for key in (
+                    "multi_process_service",
+                    "async_mode",
+                    "parallel_regions",
+                    "batch_size",
+                    "max_in_flight",
                 )
-                for i in range(cameras)
             }
-            # disabled, but the app makes its slots too
-            | {
-                "off": SimpleNamespace(
-                    enabled_in_config=False,
-                    detect=SimpleNamespace(width=1280, height=720),
-                )
-            },
-            detectors=detectors,
+        camera = {
+            "ffmpeg": {"inputs": [{"path": "rtsp://test/stream", "roles": ["detect"]}]},
+            "detect": {"width": 1280, "height": 720},
+        }
+        config = FrigateConfig(
+            mqtt={"enabled": False},
+            models=[model],
+            cameras={f"c{i}": camera for i in range(cameras)}
+            | {"off": {**camera, "enabled": False}},
         )
         size = total_mb * 2**20
         usage = SimpleNamespace(total=size, used=0, free=size)

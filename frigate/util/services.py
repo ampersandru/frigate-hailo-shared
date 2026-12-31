@@ -15,7 +15,7 @@ import time
 import traceback
 from datetime import datetime
 from enum import Enum
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import cv2
 import psutil
@@ -37,6 +37,9 @@ from frigate.util.env import (
     substitute_frigate_vars,
 )
 from frigate.util.live_streams import is_valid_go2rtc_stream_name
+
+if TYPE_CHECKING:
+    from frigate.config import FrigateConfig
 
 logger = logging.getLogger(__name__)
 
@@ -2022,22 +2025,28 @@ def get_fs_type(path: str) -> str:
     return fsType
 
 
-def detection_slots_mb(config) -> float:
-    """/dev/shm the cameras' extra request slots take, in MB (0 with one).
+def detection_slots_mb(config: "FrigateConfig") -> float:
+    """Extra detection slots in MiB, including two runtime camera reserves.
 
-    The app makes them for every configured camera, and room is left for the 2
-    cameras that can be added at runtime. A camera's first slot is not counted,
-    as it never has been.
+    Each camera uses its resolved scene's region count. Every input slot is
+    sized for the largest configured model, matching the app and maintainer.
+    Disabled cameras also have detection slots allocated at startup.
     """
-    from frigate.detectors import detection_input_size, regions_in_flight
+    from frigate.detectors import model_detectors, regions_in_flight
 
-    extra = regions_in_flight(config.detectors) - 1
+    extra_by_scene = {
+        model.scene: regions_in_flight(model_detectors(config, model)) - 1
+        for model in config.models
+    }
+    extra_slots = sum(
+        extra_by_scene[config.model_for_camera(name).scene] for name in config.cameras
+    ) + 2 * max(extra_by_scene.values(), default=0)
 
-    if extra == 0:
+    if extra_slots == 0:
         return 0.0
 
-    slot_mb = (detection_input_size(config.detectors) + DETECTION_OUTPUT_SIZE) / 1048576
-    return round((len(config.cameras) + 2) * extra * slot_mb, 1)
+    input_size = max(model.height * model.width * 3 for model in config.models)
+    return round(extra_slots * (input_size + DETECTION_OUTPUT_SIZE) / 1048576, 1)
 
 
 def calculate_shm_requirements(config) -> dict:

@@ -141,6 +141,25 @@ MPS, current object/face/bird/OCR models, Whisper coexistence, service-generatio
 recovery, and new database-migration/rollback behavior. A successful software
 test is not a claim of beta hardware readiness.
 
+## First deployment failure and startup regression
+
+The first operator deployment of commit `9d67a744f` on December 31, 2026 failed
+before camera/API startup and was rolled back. `detection_slots_mb()` still read
+the removed `config.detectors` field. Previous sizing fixtures supplied that
+legacy field, so passing software checks did not expose the startup failure.
+
+Sizing now resolves each camera's model scene, uses the same largest-model input
+buffer as allocation, and reserves two runtime cameras at the largest configured
+region count. The image build and Linux CI both run real migrated configs through
+`CameraMaintainer` construction and `FrigateApp.start_camera_processor`, with
+only worker-thread startup and external IPC prevented. They cover serial, async
+single-region, parallel-region, disabled-camera and mixed-scene configurations.
+These checks do not open cameras, a database, or an accelerator.
+
+A successful retry on hardware remains required. The failed deployment does not
+establish 0.19 inference, recording, face/OCR/bird or Whisper operation. Keep the
+recovered production stack running until a corrected image passes preflight.
+
 ## Scoped upstream commits
 
 - `8fe35ace3` Refactor detector and model management (#23995)

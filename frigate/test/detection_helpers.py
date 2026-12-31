@@ -55,9 +55,7 @@ def stub_maintainer(detectors: dict) -> "CameraMaintainer":
 
     maintainer = CameraMaintainer.__new__(CameraMaintainer)
     maintainer.config = SimpleNamespace(
-        detectors=detectors,
         cameras={},
-        model=SimpleNamespace(width=320, height=320, merged_labelmap={}),
         logger=None,
     )
     from frigate.detectors.detector_config import ModelConfig
