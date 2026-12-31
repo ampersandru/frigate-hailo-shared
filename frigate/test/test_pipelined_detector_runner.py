@@ -622,7 +622,11 @@ class TestProcess(unittest.TestCase):
     def test_the_next_runner_still_gets_requests(self):
         process = self.start(QueueRunner)
         self.wait_running(process)
+        previous_pid = process.detect_process.pid
+        began = time.monotonic()
         self.restart(process, QueueRunner)
+        self.assertNotEqual(process.detect_process.pid, previous_pid)
+        self.assertLess(time.monotonic() - began, 10)
         # disarmed until the new runner sends: not the old runner's clock
         self.assertEqual(process.detection_start.value, 0.0)
         # the old runner did not leave the queue's reader lock held

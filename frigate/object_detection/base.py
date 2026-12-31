@@ -725,13 +725,17 @@ class ObjectDetectProcess:
 
     def start_or_restart(self) -> None:
         if (self.detect_process is not None) and self.detect_process.is_alive():
+            # A pipelined runner owns queue-reader threads. Ask it to stop before
+            # joining, so a restart does not kill a thread holding the queue lock.
+            if self.restart_event is not None:
+                self.restart_event.set()
             logging.info("Waiting for detection process to exit gracefully...")
             self.detect_process.join(timeout=30)
             if self.detect_process.exitcode is None:
                 # detection_start is set only after detection_queue.get()
                 # returns. If it was reset during the grace period, the process
                 # recovered and may be waiting on the shared queue again.
-                if self.detection_start.value == 0.0:
+                if self.restart_event is None and self.detection_start.value == 0.0:
                     logging.info("Detection process recovered before restart")
                     return
 
