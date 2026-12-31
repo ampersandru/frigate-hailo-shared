@@ -223,6 +223,7 @@ class DetectorRunner(FrigateProcess):
                 connection_id = self.detection_queue.get(timeout=1)
             except queue.Empty:
                 continue
+            assert self.detector_config.model is not None
             input_frame = map_input_frame(
                 frame_manager,
                 connection_id,
