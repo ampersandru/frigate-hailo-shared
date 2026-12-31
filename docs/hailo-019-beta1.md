@@ -48,7 +48,9 @@ Each scene has its own detection queue and camera routing. An async scene must
 have exactly one detection process/device entry. Separate scenes can use other
 models and hardware; they are not forced into the Hailo pipeline. Duplicate
 HEFs with different Hailo settings are not consolidated, because doing so would
-discard scheduling controls. Parallel regions on a serial model remain inactive
+discard scheduling controls. Async scenes also remain separate even when their
+HEF and options match, so consolidation cannot create multiple consumers of one
+request-ID queue. Parallel regions on a serial model remain inactive
 and generate a warning. Camera input slots reserve the largest configured model
 size, including when a camera is removed and re-added under another scene.
 

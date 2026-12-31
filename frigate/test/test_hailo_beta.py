@@ -165,6 +165,40 @@ class TestBetaMigration(unittest.TestCase):
             self.assertFalse(all_pipelined(model_detectors(config, cpu)))
             self.assertEqual(regions_in_flight(model_detectors(config, cpu)), 1)
 
+    @unittest.skipUnless(sys.platform == "linux", "Full config requires Linux")
+    def test_identical_async_hefs_keep_separate_scene_queues(self):
+        from frigate.config.config import FrigateConfig
+
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "object.hef"
+            path.write_bytes(b"fake model, no SDK execution")
+            config = FrigateConfig.parse_object(
+                {
+                    "mqtt": {"enabled": False},
+                    "cameras": {},
+                    "models": [
+                        {
+                            "scene": scene,
+                            "devices": ["hailo:PCIe"],
+                            "path": str(path),
+                            "hailo": {
+                                "multi_process_service": True,
+                                "async_mode": True,
+                            },
+                        }
+                        for scene in ("default", "thermal")
+                    ],
+                }
+            )
+            self.assertEqual(
+                [model.scene for model in config.models], ["default", "thermal"]
+            )
+            self.assertTrue(
+                all(
+                    len(config.devices_for_model(model)) == 1 for model in config.models
+                )
+            )
+
     @unittest.skipUnless(sys.platform == "linux", "Watchdog imports require Linux")
     def test_dead_mps_client_restarts_only_its_detector(self):
         from frigate.watchdog import FrigateWatchdog

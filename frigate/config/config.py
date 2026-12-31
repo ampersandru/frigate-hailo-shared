@@ -947,7 +947,11 @@ class FrigateConfig(FrigateBaseModel):
             return hashes[path]
 
         def same_model(a: ModelConfig, b: ModelConfig) -> bool:
-            if a.hailo != b.hailo:
+            # Combining async scenes would create several consumers of one
+            # request-ID queue, which the Hailo pipeline deliberately rejects.
+            if a.hailo != b.hailo or any(
+                item.hailo is not None and item.hailo.async_mode for item in (a, b)
+            ):
                 return False
             # a model's devices all share a detector, so folding across
             # detectors would produce an invalid model
