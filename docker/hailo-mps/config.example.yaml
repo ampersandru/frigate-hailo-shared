@@ -1,18 +1,21 @@
 mqtt:
   enabled: false
 
-detectors:
-  hailo:
-    type: hailo8l
-    multi_process_service: true
-
-model:
-  path: /config/model_cache/hailo/yolov9m-dfc331.hef
-  width: 320
-  height: 320
-  input_tensor: nhwc
-  input_pixel_format: rgb
-  model_type: yolo-generic
+models:
+  - scene: default
+    devices: ["hailo:PCIe"]
+    path: /config/model_cache/hailo/yolov9m-dfc331.hef
+    width: 320
+    height: 320
+    input_tensor: nhwc
+    input_pixel_format: rgb
+    model_type: yolo-generic
+    hailo:
+      multi_process_service: true
+      async_mode: false
+      batch_size: 4
+      max_in_flight: 16
+      parallel_regions: 1
 
 face_recognition:
   enabled: false

@@ -30,7 +30,7 @@ flowchart TB
   subgraph F["Frigate container"]
     C["Camera processes<br/>Prepare detection regions"]
     R["Per-camera request slots<br/>parallel_regions: 1 to 4"]
-    Q["Detection queue<br/>Unique request IDs"]
+    Q["Per-scene detection queue<br/>Unique request IDs"]
     P["Pipelined object runner<br/>Submit without waiting for every result"]
     B["Per-request input/output bindings<br/>max_in_flight bounds outstanding work"]
     CB["Completion callback<br/>Decode/copy NMS before buffer reuse"]
