@@ -141,6 +141,7 @@ def run_group(group: TestGroup, timeout: float) -> GroupResult:
             [sys.executable, "-u", "-X", "faulthandler", "-m", "unittest"]
             + group.modules,
             cwd=REPO_ROOT,
+            env={**os.environ, "FRIGATE_TEST_GROUP": f"{os.getpid()}_{group.index}"},
             # a group in the background that read the terminal would be
             # stopped, and a stopped process doesn't act on SIGABRT
             stdin=subprocess.DEVNULL,

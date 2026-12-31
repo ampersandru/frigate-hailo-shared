@@ -1,6 +1,7 @@
 """Shared by the detection tests: a camera's detection shared memory and
 RemoteObjectDetector, and a CameraMaintainer built without starting anything."""
 
+import os
 import threading
 import unittest
 from types import SimpleNamespace
@@ -16,7 +17,7 @@ if TYPE_CHECKING:
     from frigate.camera.maintainer import CameraMaintainer
 
 H = W = 8
-CAM = "detection_test_cam"
+CAM = f"detection_test_cam_{os.environ.get('FRIGATE_TEST_GROUP', os.getpid())}"
 
 
 def make_camera_shms(test: unittest.TestCase) -> tuple[np.ndarray, np.ndarray]:
