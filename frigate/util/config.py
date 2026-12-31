@@ -1030,16 +1030,15 @@ def migrate_models(config: dict[str, dict[str, Any]]) -> dict[str, dict[str, Any
             detector_type = "hailo"
 
         if detector_type == "hailo":
+            defaults = {
+                "multi_process_service": False,
+                "async_mode": False,
+                "batch_size": 4,
+                "max_in_flight": 16,
+                "parallel_regions": 1,
+            }
             options = {
-                key: detector[key]
-                for key in (
-                    "multi_process_service",
-                    "async_mode",
-                    "batch_size",
-                    "max_in_flight",
-                    "parallel_regions",
-                )
-                if key in detector
+                key: detector.get(key, default) for key, default in defaults.items()
             }
             if hailo_options is not None and hailo_options != options:
                 raise ValueError(

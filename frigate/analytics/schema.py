@@ -12,7 +12,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from frigate.config.camera.birdseye import BirdseyeModeEnum
 from frigate.config.camera.camera import CameraTypeEnum
 from frigate.config.camera.genai import GenAIProviderEnum, GenAIRoleEnum
-from frigate.config.classification import ModelSizeEnum
+from frigate.config.classification import FaceModelSizeEnum, ModelSizeEnum
 from frigate.detectors.detector_config import ModelTypeEnum
 from frigate.detectors.detector_types import DetectorTypeEnum
 from frigate.ffmpeg_presets import PRESETS_HW_ACCEL_DECODE, PRESETS_INPUT
@@ -324,7 +324,7 @@ class CamerasSection(AnalyticsModel):
 
 class EnrichmentUsage(AnalyticsModel):
     enabled: bool = metric("Whether the enrichment is on")
-    model_size: ModelSizeEnum = metric("Configured model size")
+    model_size: ModelSizeEnum | FaceModelSizeEnum = metric("Configured model size")
     device: EnrichmentDevice | None = metric(
         "Device the model loaded on, null when it isn't loaded"
     )

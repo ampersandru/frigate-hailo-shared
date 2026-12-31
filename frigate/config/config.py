@@ -1179,8 +1179,10 @@ class FrigateConfig(FrigateBaseModel):
                         "Async Hailo currently requires exactly one device per model scene"
                     )
                 if model.hailo.parallel_regions > 1 and not model.hailo.async_mode:
-                    raise ValueError(
-                        "Parallel regions require async Hailo for this scene"
+                    logger.warning(
+                        "Model %s asks for %d regions in flight without async; regions will be detected one at a time",
+                        model.scene,
+                        model.hailo.parallel_regions,
                     )
 
         self._camera_models = {}

@@ -418,6 +418,7 @@ class PipelinedDetectorRunner(DetectorRunner):
         self.late_results_total = late_results_total
         # Every detector takes requests from the one detection queue, and only
         # its sole consumer may take everything queued (next_request).
+        assert detector_config.model is not None
         self.drain = len(config.devices_for_model(detector_config.model)) == 1
         # Each slot's input stays mapped, not closed after every request as in
         # DetectorRunner: a slot's next request can come before the result.
@@ -753,7 +754,7 @@ class ObjectDetectProcess:
                     self.name,
                 )
             # after stop(): a stopping runner may still have armed the clock
-            self.detection_start.value = 0.0  # type: ignore[attr-defined]
+            self.detection_start.value = 0.0
             self.restart_event = mp.Event()
             self.detect_process = PipelinedDetectorRunner(
                 f"frigate.detector:{self.name}",

@@ -71,6 +71,18 @@ class TestBetaMigration(unittest.TestCase):
                 }
             )
 
+    def test_omitted_and_explicit_legacy_defaults_can_share_a_model(self):
+        result = migration()(
+            {
+                "detectors": {
+                    "one": {"type": "hailo8l"},
+                    "two": {"type": "hailo8l", "batch_size": 4, "async_mode": False},
+                }
+            }
+        )
+        self.assertEqual(result["models"][0]["hailo"]["batch_size"], 4)
+        self.assertFalse(result["models"][0]["hailo"]["async_mode"])
+
     def test_pipeline_option_bounds(self):
         tree = ast.parse((ROOT / "frigate/detectors/detector_config.py").read_text())
         cls = next(

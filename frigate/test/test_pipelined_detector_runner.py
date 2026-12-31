@@ -174,9 +174,11 @@ class TestSeveralDetectors(unittest.TestCase):
         runner = make_runner(q, threading.Event(), detectors=2)
         self.assertFalse(runner.drain)
         runner._frame_manager = SimpleNamespace(  # type: ignore[assignment]
-            get=lambda name, shape: np.zeros(shape, np.uint8)
+            write=lambda name: bytearray(H * W * 3)
         )
-        runner.detector_config.model = SimpleNamespace(height=H, width=W)
+        runner.detector_config.model = SimpleNamespace(
+            height=H, width=W, input_dtype="int"
+        )
         sent = []
 
         def send(frame, request):
@@ -220,7 +222,7 @@ class RunnerHarness(unittest.TestCase):
             CAM,
             {0: "thing"},
             self.queue,
-            SimpleNamespace(height=H, width=W),
+            SimpleNamespace(height=H, width=W, input_dtype="int"),
             self.stop_event,
             request_ids=True,
             regions_in_flight=regions_in_flight,
@@ -244,7 +246,9 @@ class TestRoundTrip(RunnerHarness):
         p.start()
         self.addCleanup(p.stop)
         self.runner = make_runner(
-            self.queue, self.stop_event, SimpleNamespace(height=H, width=W)
+            self.queue,
+            self.stop_event,
+            SimpleNamespace(height=H, width=W, input_dtype="int"),
         )
         self.run_in_thread(self.runner)
         self.subscriber = ObjectDetectorSubscriber(CAM)
@@ -510,8 +514,8 @@ class TestWatchdogClock(unittest.TestCase):
 
 
 class _Frames:
-    def get(self, name, shape):
-        return np.zeros(shape, dtype=np.uint8)
+    def write(self, name):
+        return bytearray(4 * 4 * 3)
 
 
 class _UnansweredSends:
@@ -571,10 +575,11 @@ class TestProcess(unittest.TestCase):
 
     def start(self, runner_cls) -> base.ObjectDetectProcess:
         cfg = SimpleNamespace(type="test", model=SimpleNamespace(height=4, width=4))
-        config = SimpleNamespace(logger=None, detectors={"d": cfg})
+        config = SimpleNamespace(logger=None, devices_for_model=lambda model: [None])
         with (
             patch.dict(api_types, {"test": self.api}),
             patch.object(base, "PipelinedDetectorRunner", runner_cls),
+            patch.object(base, "model_detectors", return_value={"d": cfg}),
         ):
             process = base.ObjectDetectProcess(
                 "d", self.queue, [], config, cfg, mp.Event()
@@ -586,6 +591,9 @@ class TestProcess(unittest.TestCase):
         with (
             patch.dict(api_types, {"test": self.api}),
             patch.object(base, "PipelinedDetectorRunner", runner_cls),
+            patch.object(
+                base, "model_detectors", return_value={"d": process.detector_config}
+            ),
         ):
             process.start_or_restart()
 
@@ -682,7 +690,9 @@ class TestSelection(unittest.TestCase):
         for det_type in api_types:
             with self.subTest(det_type=det_type):
                 expected = (
-                    "AsyncDetectorRunner" if det_type == "memryx" else "DetectorRunner"
+                    "AsyncDetectorRunner"
+                    if det_type in ("memryx", "axelera")
+                    else "DetectorRunner"
                 )
                 started, process = start_process(detector_cfg(det_type))
                 self.assertEqual(started, expected)
@@ -690,10 +700,15 @@ class TestSelection(unittest.TestCase):
 
     def test_a_pipelined_detector_sharing_the_queue_is_warned_about(self):
         cfg = detector_cfg("cpu")
-        config = SimpleNamespace(detectors={"a": cfg, "b": detector_cfg("memryx")})
+        config = SimpleNamespace(devices_for_model=lambda model: [None, None])
         with (
             patch.object(api_types["cpu"], "pipelined", classmethod(lambda c, d: True)),
             patch.object(base, "PipelinedDetectorRunner"),
+            patch.object(
+                base,
+                "model_detectors",
+                return_value={"a": cfg, "b": detector_cfg("memryx")},
+            ),
             self.assertLogs(base.logger, "WARNING"),
         ):
             base.ObjectDetectProcess(

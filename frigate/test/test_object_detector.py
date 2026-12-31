@@ -158,6 +158,8 @@ class TestRemoteObjectDetector(unittest.TestCase):
         detector.stop_event = MagicMock()
         detector.stop_event.is_set.return_value = False
         detector.unnamed_class_ids = set()
+        detector._seq = None
+        detector.regions_missed = None
         detector.np_shm = np.zeros((1, 320, 320, 3), np.uint8)
         detector.out_np_shm = np.array(rows, np.float32)
         detector.detection_queue = MagicMock()

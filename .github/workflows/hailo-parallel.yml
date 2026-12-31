@@ -18,6 +18,19 @@ jobs:
       - uses: actions/checkout@v4
       - name: Preserve generated version module from the runtime image
         run: cp /opt/frigate/frigate/version.py frigate/version.py
+      - name: Export generated schemas and settings translations
+        run: |
+          export PYTHONPATH="$PWD"
+          python3 generate_config_translations.py
+          python3 generate_api_auth_spec.py
+          python3 generate_analytics_schema.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: beta-generated-schemas
+          path: |
+            docs/static/frigate-api.yaml
+            docs/static/frigate-analytics-schema.json
+            web/locales/en/config/
       - name: Test pipeline, camera counters, MPS, dashboard and Whisper API
         run: |
           export PYTHONPATH="$PWD"

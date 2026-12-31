@@ -20,7 +20,7 @@ from frigate.comms.event_metadata_updater import (
 from frigate.comms.inter_process import InterProcessRequestor
 from frigate.config import FrigateConfig
 from frigate.const import FACE_DIR
-from frigate.data_processing.common.face.detector import FaceDetector
+from frigate.data_processing.common.face.detector import DetectionResult, FaceDetector
 from frigate.data_processing.common.face.recognizer import (
     ArcFaceRecognizer,
     FaceNetRecognizer,
@@ -114,7 +114,9 @@ class FaceRealTimeProcessor(RealTimeProcessorApi):
 
         logger.debug("Face recognition config updated dynamically")
 
-    def _detect_face(self, image: np.ndarray, threshold: float):
+    def _detect_face(
+        self, image: np.ndarray, threshold: float
+    ) -> DetectionResult | None:
         """Use the selected detector; preserve live SCRFD alignment for Hailo."""
         self.hailo_aligned = None
         if self.face_config.hailo is not None:
@@ -128,8 +130,6 @@ class FaceRealTimeProcessor(RealTimeProcessorApi):
             if result is None:
                 return None
             box, self.hailo_aligned = result
-            from frigate.data_processing.common.face.detector import DetectionResult
-
             return DetectionResult(face=box, landmarks=())
         return self.face_detector.detect(image, threshold)
 

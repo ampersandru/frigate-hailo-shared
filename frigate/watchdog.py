@@ -129,9 +129,8 @@ class FrigateWatchdog(threading.Thread):
                 detector.detect_process is not None
                 and not detector.detect_process.is_alive()
             ):
-                if (
-                    detector.detector_config.type == "hailo"
-                    and detector.detector_config.multi_process_service
+                if detector.detector_config.type == "hailo" and getattr(
+                    detector.detector_config, "multi_process_service", False
                 ):
                     logger.warning(
                         "Hailo MPS client exited; restarting its detector process"

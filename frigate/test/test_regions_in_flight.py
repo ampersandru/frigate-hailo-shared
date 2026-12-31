@@ -450,7 +450,11 @@ class TestCameraWiring(unittest.TestCase):
 
     def test_the_camera_process_passes_its_slots_on(self):
         config = SimpleNamespace(
-            name="c", frame_shape=(1, 1), motion=None, detect=SimpleNamespace(fps=5)
+            name="c",
+            frame_shape=(1, 1),
+            motion=None,
+            detect=SimpleNamespace(fps=5),
+            onvif=SimpleNamespace(autotracking=SimpleNamespace(enabled=False)),
         )
         tracker = video_detect.CameraTracker(
             config,
@@ -505,6 +509,8 @@ class TestProcessFrames(unittest.TestCase):
         tracker = MagicMock(tracked_objects={}, untracked_object_boxes=[])
         ptz = MagicMock()
         ptz.autotracker_enabled.value = False
+        ptz.start_time.value = 0.0
+        ptz.stop_time.value = 0.0
         frame_manager = MagicMock()
         frame_manager.get.return_value = np.zeros((6, 4), np.uint8)
         with patch.multiple(
