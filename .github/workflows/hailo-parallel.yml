@@ -51,8 +51,8 @@ jobs:
             frigate.test.test_hailo_diagnostics \
             frigate.test.test_hailo_service \
             frigate.test.test_hailo_parallel
-      - name: Generate config translations from source models
-        run: python3 generate_config_translations.py
+      - name: Check committed generated schemas and translations
+        run: git diff --exit-code -- docs/static/frigate-api.yaml docs/static/frigate-analytics-schema.json web/public/locales/en/config/
   daemon-clock:
     if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-24.04

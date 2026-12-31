@@ -59,14 +59,10 @@ const CUSTOM_MODEL_FIELDS = [
  * The fields a model can edit. A Frigate+ model's size, format, type, and
  * labels come from its model info, so only its path stays editable.
  */
-const editableFields = (model: DetectionModel): string[] => [
-  ...(model.devices?.some((device) => device.split(":")[0] === "hailo")
-    ? ["hailo"]
-    : []),
-  ...(typeof model.path === "string" && model.path.startsWith("plus://")
+const editableFields = (model: DetectionModel): string[] =>
+  typeof model.path === "string" && model.path.startsWith("plus://")
     ? ["path"]
-    : CUSTOM_MODEL_FIELDS),
-];
+    : CUSTOM_MODEL_FIELDS;
 
 /** The detector a model runs on, which is the prefix of its device strings. */
 const detectorForModel = (model: DetectionModel): string | undefined =>
@@ -469,6 +465,9 @@ export function ModelsField(props: FieldProps) {
                     disabled={disabled || readonly}
                     onChange={(devices) => updateModel(index, { devices })}
                   />
+
+                  {detectorForModel(model) === "hailo" &&
+                    renderField(index, "hailo")}
 
                   <ModelSourcePicker
                     path={model.path}

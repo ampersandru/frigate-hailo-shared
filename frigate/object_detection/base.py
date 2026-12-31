@@ -226,7 +226,7 @@ class DetectorRunner(FrigateProcess):
             input_frame = map_input_frame(
                 frame_manager,
                 connection_id,
-                self.detector_config.model,  # type: ignore[arg-type]
+                self.detector_config.model,
             )
 
             if input_frame is None:
@@ -296,7 +296,7 @@ class AsyncDetectorRunner(FrigateProcess):
             input_frame = map_input_frame(
                 self._frame_manager,
                 connection_id,
-                self.detector_config.model,  # type: ignore[arg-type]
+                self.detector_config.model,
             )
 
             if input_frame is None:

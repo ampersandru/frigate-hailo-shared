@@ -50,6 +50,9 @@ jobs:
       - name: Build web
         run: npm run build
         working-directory: ./web
+      - name: Test Hailo configuration and diagnostics
+        run: node node_modules/vitest/vitest.mjs run --config vitest.hailo-mps.config.ts
+        working-directory: ./web
 
   web_e2e:
     name: Web - E2E Tests

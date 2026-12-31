@@ -508,6 +508,7 @@
         "openvino_cpu",
         "openvino_gpu",
         "openvino_npu",
+        "hailo",
         "other"
       ],
       "title": "EnrichmentDevice",
@@ -1262,6 +1263,7 @@
       "enum": [
         "jinav1",
         "jinav2",
+        "hailo_clip_vit_b32",
         "genai"
       ],
       "title": "SemanticSearchModel",
