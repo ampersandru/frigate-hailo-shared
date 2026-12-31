@@ -74,7 +74,8 @@ def make_runner(
         SimpleNamespace(
             logger=None, devices_for_model=lambda model: list(range(detectors))
         ),
-        detector_config or SimpleNamespace(model=model),
+        detector_config
+        or SimpleNamespace(model=model or SimpleNamespace(height=H, width=W)),
         stop_event,
         threading.Event(),
         SimpleNamespace(value=0),
@@ -563,6 +564,11 @@ class CountingRunner(base.PipelinedDetectorRunner):
         self._halt.set()  # made afresh after unpickling
 
 
+def single_device(model):
+    """A picklable scene resolver for forkserver process tests."""
+    return [None]
+
+
 class TestProcess(unittest.TestCase):
     """As Frigate runs it: started by ObjectDetectProcess under forkserver."""
 
@@ -575,7 +581,7 @@ class TestProcess(unittest.TestCase):
 
     def start(self, runner_cls) -> base.ObjectDetectProcess:
         cfg = SimpleNamespace(type="test", model=SimpleNamespace(height=4, width=4))
-        config = SimpleNamespace(logger=None, devices_for_model=lambda model: [None])
+        config = SimpleNamespace(logger=None, devices_for_model=single_device)
         with (
             patch.dict(api_types, {"test": self.api}),
             patch.object(base, "PipelinedDetectorRunner", runner_cls),
