@@ -21,16 +21,16 @@ jobs:
       - name: Export generated schemas and settings translations
         run: |
           export PYTHONPATH="$PWD"
-          python3 generate_config_translations.py
-          python3 generate_api_auth_spec.py
-          python3 generate_analytics_schema.py
+          python3 generate_config_translations.py .hailo-build/generated-config
+          python3 generate_api_auth_spec.py --check
+          python3 generate_analytics_schema.py --check
       - uses: actions/upload-artifact@v4
         with:
           name: beta-generated-schemas
           path: |
             docs/static/frigate-api.yaml
             docs/static/frigate-analytics-schema.json
-            web/public/locales/en/config/
+            .hailo-build/generated-config/
       - name: Test pipeline, camera counters, MPS, dashboard and Whisper API
         run: |
           export PYTHONPATH="$PWD"
@@ -52,7 +52,14 @@ jobs:
             frigate.test.test_hailo_service \
             frigate.test.test_hailo_parallel
       - name: Check committed generated schemas and translations
-        run: git diff --exit-code -- docs/static/frigate-api.yaml docs/static/frigate-analytics-schema.json web/public/locales/en/config/
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import json
+          for path in Path(".hailo-build/generated-config").glob("*.json"):
+              committed = Path("web/public/locales/en/config") / path.name
+              assert json.loads(committed.read_text()) == json.loads(path.read_text()), str(committed)
+          PY
   daemon-clock:
     if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-24.04

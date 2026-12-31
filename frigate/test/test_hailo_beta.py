@@ -133,7 +133,20 @@ class TestBetaMigration(unittest.TestCase):
             config = FrigateConfig.parse_object(
                 {
                     "mqtt": {"enabled": False},
-                    "cameras": {},
+                    "cameras": {
+                        name: {
+                            "ffmpeg": {
+                                "inputs": [
+                                    {"path": "rtsp://test/stream", "roles": ["detect"]}
+                                ]
+                            },
+                            "detect": {"width": 320, "height": 180, "scene": scene},
+                        }
+                        for name, scene in (
+                            ("front", "default"),
+                            ("thermal_cam", "thermal"),
+                        )
+                    },
                     "models": [
                         {
                             "devices": ["hailo:PCIe"],
@@ -145,6 +158,8 @@ class TestBetaMigration(unittest.TestCase):
                 }
             )
             hailo, cpu = config.models
+            self.assertIs(config.model_for_camera("front"), hailo)
+            self.assertIs(config.model_for_camera("thermal_cam"), cpu)
             self.assertTrue(all_pipelined(model_detectors(config, hailo)))
             self.assertEqual(regions_in_flight(model_detectors(config, hailo)), 2)
             self.assertFalse(all_pipelined(model_detectors(config, cpu)))
