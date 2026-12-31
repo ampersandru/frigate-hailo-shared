@@ -15,6 +15,7 @@ from unittest.mock import MagicMock, patch
 
 import numpy as np
 
+from frigate.camera import CameraCounters
 from frigate.embeddings.maintainer import EmbeddingMaintainer
 from frigate.events.types import EventStateEnum, EventTypeEnum
 from frigate.track.object_processing import TrackedObjectProcessor
@@ -362,6 +363,7 @@ class TestCaptureFrames(unittest.TestCase):
             Value("d", 0.0),
             Value("d", 0.0),
             Value("d", 0.0),
+            CameraCounters(),
             stop_event,
         )
 

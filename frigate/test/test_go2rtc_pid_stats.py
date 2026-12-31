@@ -1,9 +1,9 @@
 """Tests for resolving the go2rtc pid from cpu usages."""
 
 import unittest
-from types import SimpleNamespace
 from unittest.mock import Mock, patch
 
+from frigate.config import FrigateConfig
 from frigate.stats.util import get_go2rtc_pid, stats_snapshot
 
 
@@ -39,10 +39,7 @@ class TestGo2rtcPidInSnapshot(unittest.TestCase):
                 }
             }
 
-        config = SimpleNamespace(
-            cameras={},
-            telemetry=SimpleNamespace(stats=SimpleNamespace(network_bandwidth=False)),
-        )
+        config = FrigateConfig(mqtt={"enabled": False}, cameras={})
         hardware_stats = Mock()
         hardware_stats.update_stats.side_effect = update_stats
 
@@ -56,6 +53,7 @@ class TestGo2rtcPidInSnapshot(unittest.TestCase):
     def test_snapshot_follows_go2rtc_restart(self):
         tracking = {
             "camera_metrics": {},
+            "camera_counters": {},
             "detectors": {},
             "started": 0,
             "latest_frigate_version": "",

@@ -7,6 +7,10 @@ class EmbeddingTypeEnum(str, Enum):
 
 
 class EnrichmentModelTypeEnum(str, Enum):
+    hailo_bird = "hailo_bird"
+    hailo_lprnet = "hailo_lprnet"
+    hailo_ppocr = "hailo_ppocr"
+    hailo_clip = "hailo_clip"
     arcface = "arcface"
     facenet = "facenet"
     jina_v1 = "jina_v1"
@@ -17,10 +21,10 @@ class EnrichmentModelTypeEnum(str, Enum):
 
 # which enrichment each model type belongs to; the single place this lives
 ENRICHMENT_FOR_MODEL_TYPE: dict[str, str] = {
-    "hailo_bird": "bird_classification",
-    "hailo_lprnet": "lpr",
-    "hailo_ppocr": "lpr",
-    "hailo_clip": "semantic_search",
+    EnrichmentModelTypeEnum.hailo_bird.value: "bird_classification",
+    EnrichmentModelTypeEnum.hailo_lprnet.value: "lpr",
+    EnrichmentModelTypeEnum.hailo_ppocr.value: "lpr",
+    EnrichmentModelTypeEnum.hailo_clip.value: "semantic_search",
     EnrichmentModelTypeEnum.arcface.value: "face_recognition",
     EnrichmentModelTypeEnum.facenet.value: "face_recognition",
     EnrichmentModelTypeEnum.jina_v1.value: "semantic_search",

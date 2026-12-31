@@ -19,6 +19,25 @@ class TestFoldRuntimeDevices(unittest.TestCase):
                 "jina_v2",
                 "paddleocr",
                 "yolov9_license_plate",
+                "hailo_bird",
+                "hailo_lprnet",
+                "hailo_ppocr",
+                "hailo_clip",
+            },
+        )
+
+    def test_hailo_models_report_their_actual_enrichments(self):
+        loaded = {
+            "/m/bird.hef": ("hailo_bird", "Hailo MPS"),
+            "/m/ocr.hef": ("hailo_ppocr", "Hailo MPS"),
+            "/m/clip.hef": ("hailo_clip", "Hailo MPS"),
+        }
+        self.assertEqual(
+            fold_runtime_devices(loaded),
+            {
+                "bird_classification": "Hailo MPS",
+                "lpr": "Hailo MPS",
+                "semantic_search": "Hailo MPS",
             },
         )
 

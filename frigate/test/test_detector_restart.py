@@ -20,6 +20,7 @@ def _make_detector(
     detector.config = Mock()
     detector.detector_config = SimpleNamespace(type="onnx")
     detector.stop_event = stop_event
+    detector.restart_event = None
     return detector
 
 

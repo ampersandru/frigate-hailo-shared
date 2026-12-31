@@ -5,6 +5,7 @@ import unittest
 from datetime import UTC, datetime, timedelta
 from unittest.mock import MagicMock, call, patch
 
+from frigate.camera import CameraCounters
 from frigate.config import FrigateConfig
 from frigate.const import STREAM_TYPE_MAIN, STREAM_TYPE_SUB
 from frigate.video.ffmpeg import RECORD_GRACE_SECONDS, CameraWatchdog
@@ -51,16 +52,17 @@ def build_watchdog(
         patch("frigate.video.ffmpeg.CameraConfigUpdateSubscriber"),
     ):
         watchdog = CameraWatchdog(
-            camera_config,
-            1,
-            MagicMock(),
-            MagicMock(),
-            MagicMock(),
-            MagicMock(),
-            MagicMock(),
-            MagicMock(),
-            MagicMock(),
-            MagicMock(),
+            config=camera_config,
+            shm_frame_count=1,
+            frame_queue=MagicMock(),
+            camera_fps=MagicMock(),
+            skipped_fps=MagicMock(),
+            ffmpeg_pid=MagicMock(),
+            stalls=MagicMock(),
+            reconnects=MagicMock(),
+            detection_frame=MagicMock(),
+            camera_counters=CameraCounters(),
+            stop_event=MagicMock(),
         )
 
     return watchdog
