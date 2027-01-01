@@ -66,6 +66,7 @@ COPY --from=hailort-build /opt/hailort-mps /opt/hailort-mps
 ENV LD_LIBRARY_PATH=/opt/hailort-mps/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}
 WORKDIR /opt/frigate
 COPY frigate/ /opt/frigate/frigate/
+COPY tools/hailo/test_face_landmarks.py /opt/frigate/tools/hailo/test_face_landmarks.py
 COPY --from=web-build /web/dist/ /opt/frigate/web/
 COPY docker/hailo-mps/ /opt/frigate/docker/hailo-mps/
 COPY docker/hailo-external/ /opt/frigate/docker/hailo-external/
