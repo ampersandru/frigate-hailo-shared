@@ -56,7 +56,7 @@ def main():
     bad = np.array([0, 0, 300, 300, 0.99, *malformed.flatten()], np.float32)
     good = np.array([0, 0, 112, 112, 0.99, *ARCFACE_TEMPLATE.flatten()], np.float32)
     report["host_controls"] = {
-        "collapsed_rejected": np.isinf(scrfd_landmark_error(np.zeros((5, 2)))),
+        "collapsed_rejected": bool(np.isinf(scrfd_landmark_error(np.zeros((5, 2))))),
         "malformed_rejected": select_scrfd_face(np.array([bad])) is None,
         "valid_alternative_selected": bool(
             np.array_equal(select_scrfd_face(np.array([bad, good])), good)

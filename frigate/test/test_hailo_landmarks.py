@@ -1,8 +1,13 @@
 """Reject implausible SCRFD candidates before live or gallery alignment."""
 
+import json
+import os
+import tempfile
 import unittest
-from unittest.mock import Mock
+from pathlib import Path
+from unittest.mock import Mock, patch
 
+import cv2
 import numpy as np
 
 from frigate.data_processing.common.face.hailo import HailoFaceRecognizer
@@ -23,6 +28,46 @@ def row(points, size=112):
 
 
 class TestHailoLandmarks(unittest.TestCase):
+    def test_probe_writes_serializable_results_and_closes_client(self):
+        from tools.hailo import test_face_landmarks as probe
+
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            image, hef, output = (
+                root / "face.png",
+                root / "scrfd.hef",
+                root / "out.json",
+            )
+            cv2.imwrite(str(image), np.zeros((112, 112, 3), np.uint8))
+            hef.write_bytes(b"test-only mocked HEF")
+            args = [
+                "probe",
+                "--hef",
+                str(hef),
+                "--service-address",
+                "service:50051",
+                "--images",
+                str(image),
+                "--output",
+                str(output),
+            ]
+            with (
+                patch.dict(os.environ),
+                patch("sys.argv", args),
+                patch.object(probe, "MPSModel") as model,
+                patch.object(
+                    probe.HailoFaceModels,
+                    "detect",
+                    return_value=np.array([row(ARCFACE_TEMPLATE)]),
+                ),
+            ):
+                probe.main()
+            result = json.loads(output.read_text())
+            self.assertTrue(result["complete"])
+            self.assertTrue(all(result["host_controls"].values()))
+            self.assertTrue(result["fixtures"][0]["new_would_align"])
+            model.return_value.close.assert_called_once()
+
     def test_template_survives_translation_scale_and_rotation(self):
         rotation = np.array([[0.8, -0.6], [0.6, 0.8]])
         points = ARCFACE_TEMPLATE @ rotation.T * 0.4 + [20, 30]
