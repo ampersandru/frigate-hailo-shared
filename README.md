@@ -1,8 +1,10 @@
 # frigate-hailo-shared: parallel requests over native HailoRT MPS
 
+**Beta migration:** Read [the 0.19 migration and detector audit](docs/hailo-019-beta1.md) before upgrading. Database rollback requires the pre-upgrade backup; the separately mounted database needs ownership for the new runtime user.
+
 **Primary branch: `hailo-mps-parallel`.** This is the consolidated implementation for bundled or external native HailoRT MPS, with async object requests optional. Start here for new deployments. Earlier implementations are preserved as [checkpoint tags](docs/hailo-checkpoints.md); their branches remain temporarily for reference, not as separate recommended installation paths.
 
-The **`hailo-mps-parallel`** branch extends `hailo-mps-external` with opt-in object request pipelining, bounded batch/concurrency controls, parallel camera regions, and a service dashboard with resource graphs and optional explicit no-token access. One Frigate 0.18.4 image runs **Hailo's official `hailort_service` inside Frigate by default**. Setting an external address in config disables its bundled daemon and connects native clients to a separate service instead; optional Whisper clients can share that external service. The native inference protocol is unchanged. The default build includes a small, explicitly recorded daemon-only monotonic keepalive patch; see [recovery and vendor provenance](docs/hailo-recovery.md). This addition was added with help from Brian B's created code.
+The **`hailo-mps-parallel`** branch extends `hailo-mps-external` with opt-in object request pipelining, bounded batch/concurrency controls, parallel camera regions, and a service dashboard with resource graphs and optional explicit no-token access. One Frigate 0.19.0-beta1 image runs **Hailo's official `hailort_service` inside Frigate by default**. Setting an external address in config disables its bundled daemon and connects native clients to a separate service instead; optional Whisper clients can share that external service. The native inference protocol is unchanged. The default build includes a small, explicitly recorded daemon-only monotonic keepalive patch; see [recovery and vendor provenance](docs/hailo-recovery.md). This addition was added with help from Brian B's created code.
 
 **Hardware status:** operator-reported DXP2800 Hailo-8 tests through December 7, 2026 include bounded async load tests, concurrent Whisper transcription, live R50 face recognition, and offline LPRNet/CLIP inference. See the [benchmark record](benchmarks/README.md) for timing scopes, accuracy limits and historical controls. This does not establish long-term reliability or a universal throughput gain. Live bird classification remains unverified. Optional prebuilt presets download on demand; weights are not bundled in the image. This is an independent experimental fork, not an official Frigate release.
 
@@ -28,7 +30,7 @@ flowchart TB
   subgraph F["Frigate container"]
     C["Camera processes<br/>Prepare detection regions"]
     R["Per-camera request slots<br/>parallel_regions: 1 to 4"]
-    Q["Detection queue<br/>Unique request IDs"]
+    Q["Per-scene detection queue<br/>Unique request IDs"]
     P["Pipelined object runner<br/>Submit without waiting for every result"]
     B["Per-request input/output bindings<br/>max_in_flight bounds outstanding work"]
     CB["Completion callback<br/>Decode/copy NMS before buffer reuse"]
@@ -55,21 +57,23 @@ flowchart TB
 Each request owns its native buffers until completion. The callback converts NMS output before reusing those buffers, and request IDs prevent superseded replies being mistaken for current requests. `parallel_regions` supplies additional regions from one camera frame; multiple cameras can already supply concurrent requests with it set to 1.
 
 ```yaml
-detectors:
-  hailo:
-    type: hailo8l
-    multi_process_service: true
-    async_mode: true       # Default false: retain the serial runner
-    batch_size: 4          # Maximum burst, range 1 to 16
-    max_in_flight: 16      # Requested outstanding limit, range 1 to 64
-    parallel_regions: 1   # Regions per camera frame, range 1 to 4
+models:
+  - scene: default
+    devices: ["hailo:PCIe"]
+    path: /config/model_cache/hailo/object.hef  # Use your existing HEF or plus:// model
+    hailo:
+      multi_process_service: true
+      async_mode: true       # Default false: retain the serial runner
+      batch_size: 4          # Maximum burst, range 1 to 16
+      max_in_flight: 16      # Requested outstanding limit, range 1 to 64
+      parallel_regions: 1   # Regions per camera frame, range 1 to 4
 networking:
   hailo_service_address: ""  # Built-in MPS; set host:port for external MPS
 ```
 
-Settings require a Frigate restart and are available in the schema-driven detector settings UI. The effective burst/concurrency limits depend on SDK capacity. The tested batch-4 deployment requested 16 outstanding requests but reported **8 effective slots**. That is an observation for that configuration, not a universal 2×batch rule.
+Settings require a Frigate restart and are available in the schema-driven model settings UI. The effective burst/concurrency limits depend on SDK capacity. The tested batch-4 deployment requested 16 outstanding requests but reported **8 effective slots**. That is an observation for that configuration, not a universal 2×batch rule.
 
-The current pipeline supports **one configured object detector**, while continuing to share MPS with face, bird and Whisper clients. Larger bursts can increase other models' wait times, so measure those workloads too. No HEF recompilation or host driver update is required by these changes.
+The current pipeline supports **one detection process per async model scene**, while continuing to share MPS with face, bird and Whisper clients. Larger bursts can increase other models' wait times, so measure those workloads too. No HEF recompilation or host driver update is required by these changes.
 
 ## Optional external-service container layout
 
@@ -165,7 +169,7 @@ docker compose -f docker/hailo-external/compose.yaml --profile whisper build
 
 | Build target | Compose image |
 | --- | --- |
-| `frigate-mps` | `frigate-hailo-mps:0.18.4-test` (bundled or external, selected in config) |
+| `frigate-mps` | `frigate-hailo-mps:0.19.0-beta1-test` (bundled or external, selected in config) |
 | `hailort-service` | `frigate-hailort-service:4.21.0-test` |
 | `whisper` | `hailo-whisper-mps:4.21.0-test` |
 
@@ -400,4 +404,4 @@ child-process fault containment. These new paths require hardware validation.
 
 ### Service recovery and security baseline
 
-Current builds include upstream **Frigate 0.18.4**, including its security fixes. [Recovery and vendor provenance](docs/hailo-recovery.md) covers service-generation guards, completion-status validation, isolated-enrichment cooldowns, and the optional daemon keepalive clock patch. These changes have software regression coverage; hardware performance figures above describe the original tested revisions, not this PR.
+This beta branch includes upstream **Frigate 0.19.0-beta1** and its full configuration, runtime-user and database migrations. [Recovery and vendor provenance](docs/hailo-recovery.md) covers service-generation guards, completion-status validation, isolated-enrichment cooldowns, and the optional daemon keepalive clock patch. These changes have software regression coverage; hardware performance figures above describe the original tested revisions, not this PR.

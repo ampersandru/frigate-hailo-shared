@@ -6,7 +6,6 @@ input frame's pixel value as its score, so a result written for the wrong
 request is visible.
 """
 
-import datetime
 import multiprocessing as mp
 import os
 import queue
@@ -72,8 +71,11 @@ def make_runner(
         [CAM],
         SimpleNamespace(value=0.0),
         SimpleNamespace(value=0.0),
-        SimpleNamespace(logger=None, detectors=dict.fromkeys(range(detectors))),
-        detector_config or SimpleNamespace(model=model),
+        SimpleNamespace(
+            logger=None, devices_for_model=lambda model: list(range(detectors))
+        ),
+        detector_config
+        or SimpleNamespace(model=model or SimpleNamespace(height=H, width=W)),
         stop_event,
         threading.Event(),
         SimpleNamespace(value=0),
@@ -97,7 +99,13 @@ def start_process(cfg) -> tuple[str, base.ObjectDetectProcess]:
             "d",
             queue.Queue(),
             [],
-            SimpleNamespace(detectors={"d": cfg}),
+            SimpleNamespace(
+                devices_for_model=lambda model: [
+                    __import__(
+                        "frigate.detectors.device", fromlist=["parse_device"]
+                    ).parse_device(cfg.type)
+                ]
+            ),
             cfg,
             threading.Event(),
         )
@@ -167,9 +175,11 @@ class TestSeveralDetectors(unittest.TestCase):
         runner = make_runner(q, threading.Event(), detectors=2)
         self.assertFalse(runner.drain)
         runner._frame_manager = SimpleNamespace(  # type: ignore[assignment]
-            get=lambda name, shape: np.zeros(shape, np.uint8)
+            write=lambda name: bytearray(H * W * 3)
         )
-        runner.detector_config.model = SimpleNamespace(height=H, width=W)
+        runner.detector_config.model = SimpleNamespace(
+            height=H, width=W, input_dtype="int"
+        )
         sent = []
 
         def send(frame, request):
@@ -213,7 +223,7 @@ class RunnerHarness(unittest.TestCase):
             CAM,
             {0: "thing"},
             self.queue,
-            SimpleNamespace(height=H, width=W),
+            SimpleNamespace(height=H, width=W, input_dtype="int"),
             self.stop_event,
             request_ids=True,
             regions_in_flight=regions_in_flight,
@@ -237,7 +247,9 @@ class TestRoundTrip(RunnerHarness):
         p.start()
         self.addCleanup(p.stop)
         self.runner = make_runner(
-            self.queue, self.stop_event, SimpleNamespace(height=H, width=W)
+            self.queue,
+            self.stop_event,
+            SimpleNamespace(height=H, width=W, input_dtype="int"),
         )
         self.run_in_thread(self.runner)
         self.subscriber = ObjectDetectorSubscriber(CAM)
@@ -279,7 +291,7 @@ class TestRoundTrip(RunnerHarness):
         self.assertEqual(self.runner._waiting, set())
         self.assertEqual(self.runner.start_time.value, 0.0)
 
-        before = datetime.datetime.now().timestamp()
+        before = time.monotonic()
         request = self.send(4)
         self.detector.sent.get(timeout=5)
         self.assertGreaterEqual(self.runner.start_time.value, before, "armed afresh")
@@ -348,7 +360,7 @@ class TestRoundTrip(RunnerHarness):
 
     def test_a_result_before_send_returns_is_accepted(self):
         self.detector.handled = lambda: (
-            self.runner.avg_speed.value != 0.0
+            self.runner.avg_speed.current() != 0.0
             or self.runner.late_results_total.value > 0
         )
         request = self.send(6)
@@ -377,7 +389,7 @@ class TestRoundTrip(RunnerHarness):
 
         # its reply is published, and waits in the camera's socket
         self.detector.results.put((first, result_for(1)))
-        self.assertTrue(wait_until(lambda: self.runner.avg_speed.value != 0.0))
+        self.assertTrue(wait_until(lambda: self.runner.avg_speed.current() != 0.0))
 
         done: queue.Queue = queue.Queue()
         threading.Thread(
@@ -503,8 +515,8 @@ class TestWatchdogClock(unittest.TestCase):
 
 
 class _Frames:
-    def get(self, name, shape):
-        return np.zeros(shape, dtype=np.uint8)
+    def write(self, name):
+        return bytearray(4 * 4 * 3)
 
 
 class _UnansweredSends:
@@ -524,7 +536,7 @@ class QueueRunner(base.PipelinedDetectorRunner):
         self._detector = _UnansweredSends()  # type: ignore[assignment]
         t = threading.Thread(target=self._detect_worker)
         t.start()
-        self.avg_speed.value = 1.0  # running
+        self.avg_speed.update(1.0)  # running
         while not self._stopping():
             time.sleep(0.05)
         self.start_time.value = 1.0  # armed as it stops, by a late send
@@ -552,6 +564,11 @@ class CountingRunner(base.PipelinedDetectorRunner):
         self._halt.set()  # made afresh after unpickling
 
 
+def single_device(model):
+    """A picklable scene resolver for forkserver process tests."""
+    return [None]
+
+
 class TestProcess(unittest.TestCase):
     """As Frigate runs it: started by ObjectDetectProcess under forkserver."""
 
@@ -564,10 +581,11 @@ class TestProcess(unittest.TestCase):
 
     def start(self, runner_cls) -> base.ObjectDetectProcess:
         cfg = SimpleNamespace(type="test", model=SimpleNamespace(height=4, width=4))
-        config = SimpleNamespace(logger=None, detectors={"d": cfg})
+        config = SimpleNamespace(logger=None, devices_for_model=single_device)
         with (
             patch.dict(api_types, {"test": self.api}),
             patch.object(base, "PipelinedDetectorRunner", runner_cls),
+            patch.object(base, "model_detectors", return_value={"d": cfg}),
         ):
             process = base.ObjectDetectProcess(
                 "d", self.queue, [], config, cfg, mp.Event()
@@ -579,6 +597,9 @@ class TestProcess(unittest.TestCase):
         with (
             patch.dict(api_types, {"test": self.api}),
             patch.object(base, "PipelinedDetectorRunner", runner_cls),
+            patch.object(
+                base, "model_detectors", return_value={"d": process.detector_config}
+            ),
         ):
             process.start_or_restart()
 
@@ -601,7 +622,11 @@ class TestProcess(unittest.TestCase):
     def test_the_next_runner_still_gets_requests(self):
         process = self.start(QueueRunner)
         self.wait_running(process)
+        previous_pid = process.detect_process.pid
+        began = time.monotonic()
         self.restart(process, QueueRunner)
+        self.assertNotEqual(process.detect_process.pid, previous_pid)
+        self.assertLess(time.monotonic() - began, 10)
         # disarmed until the new runner sends: not the old runner's clock
         self.assertEqual(process.detection_start.value, 0.0)
         # the old runner did not leave the queue's reader lock held
@@ -675,7 +700,9 @@ class TestSelection(unittest.TestCase):
         for det_type in api_types:
             with self.subTest(det_type=det_type):
                 expected = (
-                    "AsyncDetectorRunner" if det_type == "memryx" else "DetectorRunner"
+                    "AsyncDetectorRunner"
+                    if det_type in ("memryx", "axelera")
+                    else "DetectorRunner"
                 )
                 started, process = start_process(detector_cfg(det_type))
                 self.assertEqual(started, expected)
@@ -683,10 +710,15 @@ class TestSelection(unittest.TestCase):
 
     def test_a_pipelined_detector_sharing_the_queue_is_warned_about(self):
         cfg = detector_cfg("cpu")
-        config = SimpleNamespace(detectors={"a": cfg, "b": detector_cfg("memryx")})
+        config = SimpleNamespace(devices_for_model=lambda model: [None, None])
         with (
             patch.object(api_types["cpu"], "pipelined", classmethod(lambda c, d: True)),
             patch.object(base, "PipelinedDetectorRunner"),
+            patch.object(
+                base,
+                "model_detectors",
+                return_value={"a": cfg, "b": detector_cfg("memryx")},
+            ),
             self.assertLogs(base.logger, "WARNING"),
         ):
             base.ObjectDetectProcess(

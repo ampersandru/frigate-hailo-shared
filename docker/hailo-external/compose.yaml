@@ -30,13 +30,14 @@ services:
     stop_grace_period: 30s
 
   frigate:
-    image: frigate-hailo-mps:0.18.4-test
+    image: frigate-hailo-mps:0.19.0-beta1-test
     build:
       <<: *build
       target: frigate-mps
     depends_on:
       hailort-service:
         condition: service_healthy
+    # 0.19 runs as UID/GID 1000 by default. Pre-own an external database mount.
     shm_size: 512mb
     devices:
       - /dev/dri:/dev/dri

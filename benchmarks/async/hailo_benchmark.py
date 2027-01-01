@@ -410,7 +410,7 @@ def tensors(images, shape, color):
     import cv2
     import numpy as np
 
-    from frigate.detectors.plugins.hailo8l import preprocess_tensor
+    from frigate.detectors.plugins.hailo import preprocess_tensor
 
     prepared = []
     for name, image in images.items():
@@ -568,7 +568,7 @@ def child(args):
     """Own only benchmark clients; production clients and service stay running."""
     import hailo_platform as api
 
-    from frigate.detectors.plugins.hailo8l import (
+    from frigate.detectors.plugins.hailo import (
         HailoPipeline,
         read_output,
         to_detections,

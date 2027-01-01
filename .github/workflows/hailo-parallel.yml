@@ -12,12 +12,25 @@ permissions:
 jobs:
   tests:
     runs-on: ubuntu-24.04
-    container: ghcr.io/blakeblackshear/frigate:0.18.4
+    container: ghcr.io/blakeblackshear/frigate:0.19.0-beta1
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - name: Preserve generated version module from the runtime image
         run: cp /opt/frigate/frigate/version.py frigate/version.py
+      - name: Export generated schemas and settings translations
+        run: |
+          export PYTHONPATH="$PWD"
+          python3 generate_config_translations.py .hailo-build/generated-config
+          python3 generate_api_auth_spec.py --check
+          python3 generate_analytics_schema.py --check
+      - uses: actions/upload-artifact@v4
+        with:
+          name: beta-generated-schemas
+          path: |
+            docs/static/frigate-api.yaml
+            docs/static/frigate-analytics-schema.json
+            .hailo-build/generated-config/
       - name: Test pipeline, camera counters, MPS, dashboard and Whisper API
         run: |
           export PYTHONPATH="$PWD"
@@ -31,14 +44,24 @@ jobs:
             frigate.test.test_object_detector_signaler \
             frigate.test.test_hailo_mps \
             frigate.test.test_hailo_recovery \
+            frigate.test.test_hailo_beta \
+            frigate.test.test_hailo_startup \
+            frigate.test.test_hailo_landmarks \
             frigate.test.test_hailo_ppocr \
             frigate.test.test_hailo_model_download \
             frigate.test.test_hailo_experimental \
             frigate.test.test_hailo_diagnostics \
             frigate.test.test_hailo_service \
             frigate.test.test_hailo_parallel
-      - name: Generate config translations from source models
-        run: python3 generate_config_translations.py
+      - name: Check committed generated schemas and translations
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import json
+          for path in Path(".hailo-build/generated-config").glob("*.json"):
+              committed = Path("web/public/locales/en/config") / path.name
+              assert json.loads(committed.read_text()) == json.loads(path.read_text()), str(committed)
+          PY
   daemon-clock:
     if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-24.04

@@ -138,9 +138,17 @@ class TestCapture(unittest.TestCase):
                 raise item
             return item
 
-        process = SimpleNamespace(stdout=SimpleNamespace(read=read), poll=lambda: None)
+        def readinto(buffer):
+            data = read(len(buffer))
+            buffer[: len(data)] = data
+            return len(data)
+
+        process = SimpleNamespace(
+            stdout=SimpleNamespace(readinto=readinto), poll=lambda: None
+        )
         frame_manager = Mock()
         frame_manager.write.side_effect = lambda name: bytearray(4)
+        frame_manager.frame_times.return_value = [0.0] * 10
         with patch.object(ffmpeg, "CameraConfigUpdateSubscriber"):
             ffmpeg.capture_frames(
                 process,
@@ -246,7 +254,7 @@ class TestCameraLoop(unittest.TestCase):
                 Mock(),
                 frames,
                 camera.frame_shape,
-                config.model,
+                config.model_for_camera("c"),
                 camera,
                 frame_manager,
                 Mock(detect=Mock(return_value=[])),  # no motion
@@ -259,6 +267,8 @@ class TestCameraLoop(unittest.TestCase):
                 SimpleNamespace(
                     frame_time=SimpleNamespace(value=0),
                     autotracker_enabled=SimpleNamespace(value=False),
+                    start_time=SimpleNamespace(value=0.0),
+                    stop_time=SimpleNamespace(value=0.0),
                 ),
                 # one popular cell: the first frame's startup scan has a region
                 [[{"sizes": [0.3], "x": 0, "y": 0, "mean": 0.3}]],
@@ -352,13 +362,27 @@ class TestMissedRegions(unittest.TestCase):
 class TestStats(unittest.TestCase):
     def snapshot(self, counters: dict[str, CameraCounters]) -> dict:
         config = SimpleNamespace(
-            detectors={},
+            telemetry=SimpleNamespace(stats=SimpleNamespace(network_bandwidth=False)),
             face_recognition=SimpleNamespace(enabled=False),
             classification=SimpleNamespace(bird=SimpleNamespace(enabled=False)),
-            cameras={"c": SimpleNamespace(detect=SimpleNamespace(fps=5, enabled=True))},
+            cameras={
+                "c": SimpleNamespace(
+                    enabled=True, detect=SimpleNamespace(fps=5, enabled=True)
+                )
+            },
         )
         metrics = MagicMock()
-        for name in ("camera_fps", "reconnects_last_hour", "stalls_last_hour"):
+        for name in (
+            "camera_fps",
+            "process_fps",
+            "skipped_fps",
+            "dropped_fps",
+            "detection_fps",
+            "reconnects_last_hour",
+            "stalls_last_hour",
+            "audio_rms",
+            "audio_dBFS",
+        ):
             getattr(metrics, name).value = 0
         tracking = {
             "camera_metrics": {"c": metrics},
@@ -369,11 +393,12 @@ class TestStats(unittest.TestCase):
             "processes": {},
         }
         with (
-            patch.object(stats_util, "get_processing_stats"),
             patch.object(stats_util, "calculate_shm_requirements"),
             patch.object(stats_util, "get_fs_type"),
         ):
-            return stats_util.stats_snapshot(config, tracking, {})["cameras"]["c"]
+            return stats_util.stats_snapshot(config, tracking, MagicMock())["cameras"][
+                "c"
+            ]
 
     def test_camera_stats_carry_the_counters(self):
         counters = CameraCounters()

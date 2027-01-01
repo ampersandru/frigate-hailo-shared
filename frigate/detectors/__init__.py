@@ -11,6 +11,16 @@ from .detector_types import DetectorConfig, DetectorTypeEnum, api_types  # noqa:
 logger = logging.getLogger(__name__)
 
 
+def model_detectors(config, model) -> dict:
+    """Resolve the runners sharing a scene queue, independently of other scenes."""
+    from .device import build_detector_config
+
+    return {
+        str(index): build_detector_config(device, model)
+        for index, device in enumerate(config.devices_for_model(model))
+    }
+
+
 def is_pipelined(detector_config) -> bool:
     """Whether a detector runs pipelined (DetectionApi.pipelined)."""
     api = api_types.get(detector_config.type)

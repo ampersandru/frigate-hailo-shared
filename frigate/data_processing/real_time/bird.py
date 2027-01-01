@@ -102,11 +102,12 @@ class BirdRealTimeProcessor(RealTimeProcessorApi):
     def __build_detector(self) -> None:
         # Suppress TFLite delegate creation messages that bypass Python logging
         with suppress_stderr_during("tflite_interpreter_init"):
-            self.interpreter = Interpreter(
+            interpreter = Interpreter(
                 model_path=os.path.join(MODEL_CACHE_DIR, "bird/bird.tflite"),
                 num_threads=2,
             )
-            self.interpreter.allocate_tensors()
+            interpreter.allocate_tensors()
+            self.interpreter = interpreter
         self.tensor_input_details = self.interpreter.get_input_details()
         self.tensor_output_details = self.interpreter.get_output_details()
 

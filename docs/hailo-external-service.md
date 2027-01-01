@@ -6,7 +6,7 @@ This branch provides three Docker build targets. Target `frigate-mps` is the uni
 
 | Target | What runs |
 | --- | --- |
-| `hailort-service` | Unmodified vendor `hailort_service standalone`, owning the Hailo-8 |
+| `hailort-service` | Vendor `hailort_service standalone`, owning the Hailo-8 (optional daemon-only keepalive clock patch) |
 | `frigate-mps` | Unified Frigate: bundled MPS by default, external when configured (`external-frigate` is a compatibility alias) |
 | `whisper` | Separate, opt-in Whisper Tiny/Base transcription HTTP API and file-test CLI |
 

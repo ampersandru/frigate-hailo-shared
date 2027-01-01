@@ -3,13 +3,14 @@
 name: frigate-hailo-mps
 services:
   frigate:
-    image: frigate-hailo-mps:0.18.4-test
+    image: frigate-hailo-mps:0.19.0-beta1-test
     build:
       context: ../..
       dockerfile: docker/hailo-mps/Dockerfile
       target: frigate-mps
       args:
         SOURCE_REVISION: ${FRIGATE_MPS_REVISION:-unknown}
+    # 0.19 runs as UID/GID 1000 by default. Pre-own an external database mount.
     shm_size: 512mb
     devices:
       - /dev/hailo0:/dev/hailo0

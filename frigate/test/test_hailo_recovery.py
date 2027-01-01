@@ -123,7 +123,7 @@ class TestRecovery(unittest.TestCase):
             "np": np,
         }
         # Only these methods are needed; skip SDK imports and constructor annotations.
-        tree = ast.parse((ROOT / "frigate/detectors/plugins/hailo8l.py").read_text())
+        tree = ast.parse((ROOT / "frigate/detectors/plugins/hailo.py").read_text())
         cls = next(
             node
             for node in tree.body
@@ -244,6 +244,8 @@ class TestDetectionOutage(unittest.TestCase):
             "Any": Any,
             "SegmentInfo": object,
             "datetime": datetime,
+            "asyncio": asyncio,
+            "STREAM_TYPE_SUB": "sub",
             "RetainModeEnum": types.SimpleNamespace(all="all", motion="motion"),
         }
         exec(
@@ -258,20 +260,39 @@ class TestDetectionOutage(unittest.TestCase):
                         enabled=True,
                         continuous=types.SimpleNamespace(days=1),
                         motion=types.SimpleNamespace(days=0),
+                        alerts=types.SimpleNamespace(
+                            retain=types.SimpleNamespace(mode="all")
+                        ),
+                        detections=types.SimpleNamespace(
+                            retain=types.SimpleNamespace(mode="all")
+                        ),
                     )
                 )
             }
         )
         start = datetime.datetime.now(datetime.UTC)
         recorder.end_time_cache = {
-            "segment.mp4": (start + datetime.timedelta(seconds=10), 10)
+            "segment.mp4": (
+                start + datetime.timedelta(seconds=10),
+                10,
+                False,
+                None,
+                None,
+                "h264",
+                [],
+                None,
+            )
         }
         recorder.object_recordings_info = {"front": [(start.timestamp() - 30,)]}
         recorder.segment_stats = Mock(
             return_value=Mock(should_discard_segment=lambda mode: False)
         )
         recorder.move_segment = AsyncMock(return_value={"stored": True})
-        recording = {"cache_path": "segment.mp4", "start_time": start}
+        recording = {
+            "cache_path": "segment.mp4",
+            "start_time": start,
+            "stream_type": "main",
+        }
         self.assertIsNone(
             asyncio.run(recorder.validate_and_move_segment("front", [], recording))
         )

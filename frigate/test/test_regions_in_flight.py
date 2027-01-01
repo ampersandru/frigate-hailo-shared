@@ -50,7 +50,7 @@ MODEL_SIZE = 320 * 320 * 3  # detector_cfg's default model
 
 
 def hailo(**fields):
-    return detector_cfg("hailo8l", **fields)
+    return detector_cfg("hailo", **fields)
 
 
 def pipelined(slots: int) -> dict:
@@ -150,12 +150,13 @@ class TestApp(ShmTestCase):
         from frigate.app import FrigateApp
 
         app = SimpleNamespace(
-            config=SimpleNamespace(cameras={self.CAMERA: None}, detectors=detectors),
+            config=stub_maintainer(detectors).config,
             detection_shms=[],
             detectors={},
-            detection_queue=None,
+            detection_queues={"default": None},
             stop_event=None,
         )
+        app.config.cameras = {self.CAMERA: None}
         with patch("frigate.app.ObjectDetectProcess"):
             FrigateApp.start_detectors(app)
         self.addCleanup(lambda: [s.close() for s in app.detection_shms])
@@ -192,9 +193,20 @@ class TestConfigWarning(unittest.TestCase):
     def validate(self, detectors: dict) -> None:
         from frigate.config import FrigateConfig
 
+        first = next(iter(detectors.values()))
+        options = {
+            key: first[key]
+            for key in ("async_mode", "parallel_regions", "batch_size", "max_in_flight")
+            if key in first
+        }
+        model = {
+            "devices": [detector.get("type", "cpu") for detector in detectors.values()]
+        }
+        if first.get("type") == "hailo":
+            model["hailo"] = options
         FrigateConfig(
             mqtt={"host": "mqtt"},
-            detectors=detectors,
+            models=[model],
             cameras={
                 "cam": {
                     "ffmpeg": {
@@ -209,7 +221,7 @@ class TestConfigWarning(unittest.TestCase):
 
     def test_regions_that_cannot_apply_are_warned_about(self):
         cases = {
-            "not pipelined": {"a": {"type": "hailo8l", "parallel_regions": 3}},
+            "not pipelined": {"a": {"type": "hailo", "parallel_regions": 3}},
         }
         for case, detectors in cases.items():
             with self.subTest(case=case):
@@ -223,17 +235,17 @@ class TestConfigWarning(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "exactly one"):
             self.validate(
                 {
-                    "a": {"type": "hailo8l", "async_mode": True, "parallel_regions": 2},
-                    "b": {"type": "hailo8l", "async_mode": True, "parallel_regions": 3},
+                    "a": {"type": "hailo", "async_mode": True, "parallel_regions": 2},
+                    "b": {"type": "hailo", "async_mode": True, "parallel_regions": 3},
                 }
             )
 
     def test_configs_that_apply_or_do_not_ask_warn_about_nothing(self):
         cases = {
             "cpu": {"a": {"type": "cpu"}},
-            "hailo defaults": {"a": {"type": "hailo8l"}},
+            "hailo defaults": {"a": {"type": "hailo"}},
             "pipelined alone": {
-                "a": {"type": "hailo8l", "async_mode": True, "parallel_regions": 4}
+                "a": {"type": "hailo", "async_mode": True, "parallel_regions": 4}
             },
         }
         for case, detectors in cases.items():
@@ -339,23 +351,30 @@ class TestMaintainer(ShmTestCase):
 
 class TestShmSizing(unittest.TestCase):
     def sizing(self, detectors: dict, total_mb: int = 1024, cameras: int = 1):
-        config = SimpleNamespace(
-            birdseye=SimpleNamespace(restream=False),
-            cameras={
-                f"c{i}": SimpleNamespace(
-                    enabled_in_config=True,
-                    detect=SimpleNamespace(width=1280, height=720),
+        from frigate.config import FrigateConfig
+
+        first = next(iter(detectors.values()))
+        model = {"devices": [first.type], "width": 320, "height": 320}
+        if first.type == "hailo":
+            model["hailo"] = {
+                key: getattr(first, key)
+                for key in (
+                    "multi_process_service",
+                    "async_mode",
+                    "parallel_regions",
+                    "batch_size",
+                    "max_in_flight",
                 )
-                for i in range(cameras)
             }
-            # disabled, but the app makes its slots too
-            | {
-                "off": SimpleNamespace(
-                    enabled_in_config=False,
-                    detect=SimpleNamespace(width=1280, height=720),
-                )
-            },
-            detectors=detectors,
+        camera = {
+            "ffmpeg": {"inputs": [{"path": "rtsp://test/stream", "roles": ["detect"]}]},
+            "detect": {"width": 1280, "height": 720},
+        }
+        config = FrigateConfig(
+            mqtt={"enabled": False},
+            models=[model],
+            cameras={f"c{i}": camera for i in range(cameras)}
+            | {"off": {**camera, "enabled": False}},
         )
         size = total_mb * 2**20
         usage = SimpleNamespace(total=size, used=0, free=size)
@@ -438,7 +457,11 @@ class TestCameraWiring(unittest.TestCase):
 
     def test_the_camera_process_passes_its_slots_on(self):
         config = SimpleNamespace(
-            name="c", frame_shape=(1, 1), motion=None, detect=SimpleNamespace(fps=5)
+            name="c",
+            frame_shape=(1, 1),
+            motion=None,
+            detect=SimpleNamespace(fps=5),
+            onvif=SimpleNamespace(autotracking=SimpleNamespace(enabled=False)),
         )
         tracker = video_detect.CameraTracker(
             config,
@@ -493,6 +516,8 @@ class TestProcessFrames(unittest.TestCase):
         tracker = MagicMock(tracked_objects={}, untracked_object_boxes=[])
         ptz = MagicMock()
         ptz.autotracker_enabled.value = False
+        ptz.start_time.value = 0.0
+        ptz.stop_time.value = 0.0
         frame_manager = MagicMock()
         frame_manager.get.return_value = np.zeros((6, 4), np.uint8)
         with patch.multiple(
