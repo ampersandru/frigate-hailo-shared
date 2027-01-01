@@ -46,6 +46,9 @@ COPY web/package.json web/package-lock.json ./
 COPY web/patches/ ./patches/
 RUN npm ci --no-audit --no-fund
 COPY web/ ./
+# Locale URLs must change with the image, including when .git is not copied.
+ARG SOURCE_REVISION=unknown
+ENV VITE_GIT_COMMIT_HASH=${SOURCE_REVISION}
 RUN npm run build \
     && mv dist/BASE_PATH/monacoeditorwork/* dist/assets/ \
     && rm -rf dist/BASE_PATH

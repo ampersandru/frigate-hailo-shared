@@ -201,3 +201,37 @@ recovered production stack running until a corrected image passes preflight.
 - `08dcb63a9` Boot ownership and device grant fixes (#25085)
 - `aa063a28d` Change sync for CUDA to blocking sync, reducing wasted CPU overhead on spinlocks. (#24931)
 - `70387a0c6` Update DEEPX detector to DX-RT 3.5.1 (#25331)
+
+## Translation labels and image rebuilds
+
+Build the Frigate target with `--build-arg SOURCE_REVISION="$(git rev-parse HEAD)"`.
+The web-build stage passes this value to `VITE_GIT_COMMIT_HASH`, so locale requests
+use the source revision instead of sharing `?v=unknown` across releases. This
+argument must be present during the build; setting a container environment
+variable after building does not change the compiled frontend. Only the Frigate
+image needs rebuilding for this change, not the HailoRT service or Whisper.
+
+If labels display as `Objectdetection` or `Title`, they may be missing-translation
+fallbacks rather than a spacing/style problem. In an authenticated browser, open
+Developer Tools, enable Disable cache in Network, and reload System. Inspect the
+actual `/locales/<language>/views/system.json?v=<revision>` requests, including the
+English fallback. Confirm the revision, HTTP status, JSON content type, and the
+`health.title` and `health.hardware.objectDetection` keys. The English values are
+`Health` and `Object detection`. A redirect/login HTML response, missing namespace,
+or failed request needs fixing even when fetching the English URL separately works.
+Also check `/locales/<language>/views/settings.json` for affected Settings labels.
+
+Compare a fresh authenticated browser session with the affected session. Record
+the selected UI language and sanitized request results; do not share cookies or
+authorization headers. Correct server files alone do not prove a browser-cache
+cause. After deploying a stamped image, verify the rendered labels on both desktop
+and mobile before calling the issue resolved. No model, database, or inference
+configuration change is required.
+
+The authenticated desktop investigation reproduced `Title`, `Objectdetection`,
+and `Hardwareacceleration` with document language `en`. The browser's observed
+assets included `/locales/en/views/system.json?v=unknown` and
+`/locales/en/views/settings.json?v=unknown`; reloading left the missing labels
+unchanged. These observations confirm the unversioned locale URLs and the visible
+fallbacks, but do not establish which response the translation loader consumed.
+Post-deployment desktop/mobile verification remains required.
