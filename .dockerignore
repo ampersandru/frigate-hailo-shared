@@ -1,5 +1,6 @@
 README.md
-docs/
+docs/**
+!docs/hailo-ppocr-notices.md
 .gitignore
 debug
 config/
