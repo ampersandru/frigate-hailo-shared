@@ -18,7 +18,7 @@ from frigate.data_processing.common.face.recognizer import (
     similarity_to_confidence,
 )
 from frigate.util.hailo_diagnostics import FaceDiagnostics
-from frigate.util.hailo_face import align_scrfd, validate_image
+from frigate.util.hailo_face import align_scrfd, select_scrfd_face, validate_image
 from frigate.util.hailo_models import HailoFaceModels
 
 logger = logging.getLogger(__name__)
@@ -51,9 +51,9 @@ class HailoFaceRecognizer(FaceRecognizer):
         self.diagnostics.stage(f"{source}_detection", time.monotonic() - started)
         if faces.ndim != 2 or faces.shape[1] != 15 or not np.isfinite(faces).all():
             raise ValueError("Invalid Hailo MPS face response")
-        if not len(faces):
+        face = select_scrfd_face(faces)
+        if face is None:
             return None
-        face = max(faces, key=lambda row: (row[2] - row[0]) * (row[3] - row[1]))
         started = time.monotonic()
         aligned = align_scrfd(image, face[5:].reshape(5, 2))
         rgb = cv2.cvtColor(aligned, cv2.COLOR_BGR2RGB)

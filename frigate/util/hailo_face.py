@@ -3,6 +3,11 @@
 import cv2
 import numpy as np
 
+from frigate.data_processing.common.face.detector import (
+    MAX_LANDMARK_FIT_ERROR,
+    landmark_fit_error,
+)
+
 ARCFACE_TEMPLATE = np.array(
     [
         [38.2946, 51.6963],
@@ -103,6 +108,30 @@ def decode_scrfd(outputs: list[np.ndarray], threshold: float) -> np.ndarray:
     boxes[:, 2:] -= boxes[:, :2]
     keep = cv2.dnn.NMSBoxes(boxes.tolist(), faces[:, 4].tolist(), threshold, 0.4)
     return faces[np.asarray(keep, dtype=int).reshape(-1)]
+
+
+def scrfd_landmark_error(landmarks: np.ndarray) -> float:
+    """Score SCRFD points with the same plausibility gate as native face detection."""
+    if landmarks.shape != (5, 2) or not np.isfinite(landmarks).all():
+        return float("inf")
+    if np.sum((landmarks - landmarks.mean(axis=0)) ** 2) < 1e-6:
+        return float("inf")
+    error = landmark_fit_error(tuple(map(tuple, landmarks)))
+    return error if np.isfinite(error) else float("inf")
+
+
+def select_scrfd_face(faces: np.ndarray) -> np.ndarray | None:
+    """Choose the largest plausible face, skipping bad candidates first."""
+    usable = [
+        face
+        for face in faces
+        if scrfd_landmark_error(face[5:].reshape(5, 2)) <= MAX_LANDMARK_FIT_ERROR
+    ]
+    return (
+        max(usable, key=lambda row: (row[2] - row[0]) * (row[3] - row[1]))
+        if usable
+        else None
+    )
 
 
 def align_scrfd(image: np.ndarray, landmarks: np.ndarray) -> np.ndarray:
